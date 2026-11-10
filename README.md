@@ -25,14 +25,14 @@ CineHub supports the cinema workflow from film submission and showtime schedulin
 
 ## Tech Stack
 
-| Component | Technology |
-| :--- | :--- |
-| Front-end | React 19 + TypeScript + Vite |
-| Back-end | Node.js 24 LTS + Express 5 + TypeScript |
-| Database | PostgreSQL 18 + node-postgres + SQL migrations |
-| AI service | Google Gemini API (server-side via AIProvider adapter) |
-| Task management | JIRA |
-| Source control and collaboration | Git and GitHub |
+| Component                        | Technology                                             |
+| :------------------------------- | :----------------------------------------------------- |
+| Front-end                        | React 19 + TypeScript + Vite                           |
+| Back-end                         | Node.js 24 LTS + Express 5 + TypeScript                |
+| Database                         | PostgreSQL 18 + node-postgres + SQL migrations         |
+| AI service                       | Google Gemini API (server-side via AIProvider adapter) |
+| Task management                  | JIRA                                                   |
+| Source control and collaboration | Git and GitHub                                         |
 
 ## Getting Started
 
@@ -44,9 +44,61 @@ cd CineHub
 # 2. Create the environment file from the template and fill in the values
 cp .env.example .env
 
-# 3. Install dependencies and run
-<install-and-run-commands>
+# 3. Install the pinned dependencies
+npm ci
+
+# 4. Start PostgreSQL for local development
+docker compose up -d db
+
+# 5. Start the back-end in one terminal
+npm run dev:api
+
+# 6. Start the front-end in another terminal
+npm run dev:web
 ```
+
+Open `http://localhost:5173`. The front-end proxies `/api` to the back-end at
+`http://localhost:3000`.
+
+To run the containerized local environment with Nginx, use `docker compose up` and open
+`http://localhost:8080`.
+
+## Project Structure
+
+```text
+.
+├── .github/                 # GitHub templates and repository workflows
+├── backend/                 # Express API and application services
+│   └── src/
+│       ├── config/          # Validated runtime configuration
+│       ├── database/        # PostgreSQL connection pool
+│       └── modules/         # Domain modules: accounts-permissions, movie-catalog, booking-ticketing,
+│                            # distributor-admin, scheduling, ai-assistant, health
+├── docs/                    # Project documentation and exported deliverables
+├── frontend/                # React SPA
+│   └── src/
+│       ├── app/             # App entry and top-level composition
+│       ├── features/        # User-facing features: auth, catalog, booking, distributor, admin, ai
+│       └── shared/          # Shared UI, API client, types and utilities
+├── db/migrations/           # Ordered PostgreSQL schema migrations
+├── infra/nginx/             # Local reverse-proxy configuration
+├── .env.example             # Safe local environment-variable template
+├── compose.yaml             # PostgreSQL, API, web and Nginx for local use
+├── eslint.config.js         # Shared ESLint rules
+├── package.json             # Root npm workspaces and common scripts
+└── tsconfig.base.json       # Shared strict TypeScript settings
+```
+
+The React code lives in `frontend/`; the API and business logic live in `backend/`. SQL schema
+changes belong in `db/migrations/`, while local proxy and container configuration belong in
+`infra/` and `compose.yaml`.
+
+## Quality Commands
+
+- `npm run lint` - check JavaScript and TypeScript conventions
+- `npm run format:check` - check formatting
+- `npm run typecheck` - type-check both workspaces
+- `npm run format` - apply formatting
 
 > Never commit the `.env` file or any other secrets to the repository. Keep the template in `.env.example` and store real credentials locally or in the approved secret-management service.
 
@@ -54,13 +106,13 @@ cp .env.example .env
 
 The project has five sprints (05/10/2026 – 12/12/2026). The phases follow the course schedule: Inception = Sprint 1, Elaboration = Sprints 2–3, and Construction = Sprints 4–5.
 
-| Phase | Sprint | Dates | Milestone (Git tag) |
-|---|---|---|---|
-| Inception | Sprint 1 | 05/10 – 18/10 | – |
-| Elaboration | Sprint 2 | 19/10 – 01/11 | `prototype-s2` |
-| Elaboration | Sprint 3 | 02/11 – 13/11 | `elaboration-baseline` |
-| Construction | Sprint 4 | 14/11 – 27/11 | `build-1` |
-| Construction | Sprint 5 | 28/11 – 12/12 | `build-2` |
+| Phase        | Sprint   | Dates         | Milestone (Git tag)    |
+| ------------ | -------- | ------------- | ---------------------- |
+| Inception    | Sprint 1 | 05/10 – 18/10 | –                      |
+| Elaboration  | Sprint 2 | 19/10 – 01/11 | `prototype-s2`         |
+| Elaboration  | Sprint 3 | 02/11 – 13/11 | `elaboration-baseline` |
+| Construction | Sprint 4 | 14/11 – 27/11 | `build-1`              |
+| Construction | Sprint 5 | 28/11 – 12/12 | `build-2`              |
 
 The milestone tags identify project snapshots:
 
@@ -92,13 +144,13 @@ The `main` branch is protected and must remain buildable. All changes enter `mai
 
 ## Team
 
-| Member | Student ID | Role |
-|---|---|---|
-| Nguyen Thanh Ha Uyen | 24120243 | Team lead, project manager; Developer |
-| Duong Thi Bich Diep | 24120247 | Configuration and build manager; Developer |
-| Ngo Thanh Khang | 24120066 | Requirements analyst, documentation manager; Developer |
-| Doan Ham Triem | 24120473 | Test team leader; Developer |
-| Nguyen Quoc Dat | 24120282 | Architecture and AI integration technical leader; Developer |
+| Member               | Student ID | Role                                                        |
+| -------------------- | ---------- | ----------------------------------------------------------- |
+| Nguyen Thanh Ha Uyen | 24120243   | Team lead, project manager; Developer                       |
+| Duong Thi Bich Diep  | 24120247   | Configuration and build manager; Developer                  |
+| Ngo Thanh Khang      | 24120066   | Requirements analyst, documentation manager; Developer      |
+| Doan Ham Triem       | 24120473   | Test team leader; Developer                                 |
+| Nguyen Quoc Dat      | 24120282   | Architecture and AI integration technical leader; Developer |
 
 All members contribute as developers across the project.
 
