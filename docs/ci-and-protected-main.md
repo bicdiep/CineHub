@@ -7,7 +7,7 @@ The `CI` workflow runs for pull requests targeting `main` and every push to
 linting, formatting and TypeScript types, runs the backend health service tests,
 then builds the frontend and backend.
 
-The single required check is **`CI / build-lint-test`**. Configure it as a
+The single required check is **`build-lint-test`** (displayed as `CI / build-lint-test` in the UI). Configure it as a
 required status check only after the first workflow run publishes that check on
 GitHub.
 
@@ -28,9 +28,9 @@ exists or that GitHub and Jira are connected to each other.
 
 ## Enable GitHub enforcement
 
-Import `.github/rulesets/main-protection.json` in the repository's **Settings →
+Import `.github/rulesets/protect-main.json` in the repository's **Settings →
 Rules → Rulesets**, then confirm the resulting ruleset targets `main`, requires
-the `CI / build-lint-test` check and one approving review, dismisses stale
+the `build-lint-test` check and one approving review, dismisses stale
 approvals, requires resolved conversations, and blocks deletion and force
 pushes. The JSON is a configuration template; adding it to the repository does
 not activate a GitHub ruleset by itself. GitHub must run the workflow once
