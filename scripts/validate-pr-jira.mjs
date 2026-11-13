@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import process from 'node:process';
+import console from 'node:console';
 
 function parseArgs() {
   const args = {};
