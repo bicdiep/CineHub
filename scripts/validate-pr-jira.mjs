@@ -43,7 +43,9 @@ function validate() {
   if (!branchName && !prTitle && !prBody) {
     console.log('[INFO] Running locally with no PR event context. Skipping enforcement.');
     console.log('To test locally, use:');
-    console.log('  node scripts/validate-pr-jira.mjs --branch=feature/SCRUM-62-test --title="feat: test [SCRUM-62]" --body="https://jira.example.com/browse/SCRUM-62"');
+    console.log(
+      '  node scripts/validate-pr-jira.mjs --branch=feature/SCRUM-62-test --title="feat: test [SCRUM-62]" --body="https://jira.example.com/browse/SCRUM-62"',
+    );
     process.exit(0);
   }
 
@@ -60,7 +62,7 @@ function validate() {
 
   if (!branchMatch) {
     errors.push(
-      `Branch name "${branchName}" does not match required format: <feature|docs|tests>/SCRUM-<number>-<short-name> (lowercase, hyphens).`
+      `Branch name "${branchName}" does not match required format: <feature|docs|tests>/SCRUM-<number>-<short-name> (lowercase, hyphens).`,
     );
   }
 
@@ -68,12 +70,14 @@ function validate() {
 
   // 2. Validate PR Title
   if (!branchKey) {
-    errors.push('Cannot validate PR Title because Jira key could not be extracted from branch name.');
+    errors.push(
+      'Cannot validate PR Title because Jira key could not be extracted from branch name.',
+    );
   } else {
     const titleKeyRegex = new RegExp(`\\b${branchKey}\\b`, 'i');
     if (!titleKeyRegex.test(prTitle)) {
       errors.push(
-        `PR Title must contain the matching Jira key "${branchKey}". Current title: "${prTitle}".`
+        `PR Title must contain the matching Jira key "${branchKey}". Current title: "${prTitle}".`,
       );
     }
   }
@@ -85,7 +89,7 @@ function validate() {
     );
     if (!urlPattern.test(prBody || '')) {
       errors.push(
-        `PR Body must contain a direct Jira issue URL referencing "${branchKey}" (e.g. https://.../browse/${branchKey}).`
+        `PR Body must contain a direct Jira issue URL referencing "${branchKey}" (e.g. https://.../browse/${branchKey}).`,
       );
     }
   }
@@ -96,7 +100,9 @@ function validate() {
     for (const error of errors) {
       console.error(`  - ${error}`);
     }
-    console.error('\nPlease update the branch name, PR title, or PR description to comply with project guidelines.');
+    console.error(
+      '\nPlease update the branch name, PR title, or PR description to comply with project guidelines.',
+    );
     process.exit(1);
   }
 
