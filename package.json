@@ -11,8 +11,8 @@
     "dev:web": "npm run dev --workspace @cinehub/web",
     "dev:api": "npm run dev --workspace @cinehub/api",
     "lint": "eslint .",
-    "format": "prettier --write \"frontend/**/*\" \"backend/**/*\" \"db/**/*\" README.md package.json tsconfig.base.json eslint.config.js compose.yaml .prettierrc.json",
-    "format:check": "prettier --check \"frontend/**/*\" \"backend/**/*\" \"db/**/*\" README.md package.json tsconfig.base.json eslint.config.js compose.yaml .prettierrc.json",
+    "format": "prettier --write \"frontend/**/*\" \"backend/**/*\" \"db/**/*\" \"scripts/**/*\" \".github/**/*\" \"docs/**/*\" README.md package.json tsconfig.base.json eslint.config.js compose.yaml .prettierrc.json",
+    "format:check": "prettier --check \"frontend/**/*\" \"backend/**/*\" \"db/**/*\" \"scripts/**/*\" \".github/**/*\" \"docs/**/*\" README.md package.json tsconfig.base.json eslint.config.js compose.yaml .prettierrc.json",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces"
