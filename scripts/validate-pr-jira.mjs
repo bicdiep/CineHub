@@ -82,7 +82,9 @@ function validate() {
 
   // 3. Validate Jira URL in PR Body
   if (branchKey) {
-    const urlPattern = new RegExp(`https?:\\/\\/[^\\s)\\]>]*\\b${branchKey}\\b`, 'i');
+    const urlPattern = new RegExp(
+      `https://nmcnpm-nhom10\\.atlassian\\.net/(?:jira/)?browse/${branchKey}\\b`,
+    );
     if (!urlPattern.test(prBody || '')) {
       errors.push(
         `PR Body must contain a direct Jira issue URL referencing "${branchKey}" (e.g. https://.../browse/${branchKey}).`
