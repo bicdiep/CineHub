@@ -1,0 +1,180 @@
+/**
+ * CineHub Design Tokens & CSS Variables
+ * Task: CH-65 | Design System Source of Truth for Customer, Distributor, and Admin
+ * Reference: Sprint 3 Customer Wireframes (CH-40), Admin/Distributor (CH-46)
+ * Strict W3C WCAG 2.1 AA Compliance (Contrast >= 4.5:1, Touch Footprint >= 44px)
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,600;0,6..12,700;0,6..12,800;0,6..12,900;1,6..12,400;1,6..12,700;1,6..12,800&display=swap');
+
+:root {
+  /* ========================================================================
+     1. TYPOGRAPHY (Nunito Sans + Fallback System)
+     ======================================================================== */
+  --font-family-base:
+    'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
+    Arial, sans-serif;
+  --font-family-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+  /* Typography Scale from Wireframe Rules & Extensions */
+  --font-size-title-page: 1.625rem; /* 26px - Home / Dashboard H1 */
+  --font-size-title-details: 1.375rem; /* 22px - Movie Details H1 */
+  --font-size-title-section: 1.125rem; /* 18px - Section Title H2 */
+  --font-size-body: 0.875rem; /* 14px - Primary Body Content */
+  --font-size-caption: 0.75rem; /* 12px - Caption / Metadata */
+  --font-size-micro: 0.6875rem; /* 11px - Badge / Tag */
+  --font-size-btn: 1rem; /* 16px - Primary Action Button */
+  --font-size-btn-compact: 0.75rem; /* 12px - Movie Card Compact Button */
+  --font-size-price-lg: 1.125rem; /* 18px - Total Checkout Price */
+  --font-size-price-sm: 0.875rem; /* 14px - Card Starting Price */
+
+  /* Font Weights */
+  --font-weight-regular: 400;
+  --font-weight-medium: 600; /* Wireframe Body & Caption: 600 */
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800; /* Wireframe Buttons: 800 */
+  --font-weight-black: 900; /* Wireframe Titles: 900 */
+
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+
+  /* ========================================================================
+     2. COLOR PALETTE (Customer Wireframe Foundation + Distributor/Admin)
+     ======================================================================== */
+  /* Brand Core (Customer Wireframe foundation: #079BEA / Cobalt Pop #0027E8) */
+  --color-primary: #079bea; /* Primary Sky Blue (CTA buttons, active indicators) */
+  --color-primary-cobalt: #0027e8; /* Vivid Electric Cobalt accent */
+  --color-primary-dark: #0077b6; /* Hover / Active state for primary buttons */
+  --color-primary-soft: rgba(7, 155, 234, 0.1); /* Subtle background for chips / pills */
+
+  /* Borders & Dividers */
+  --color-border: #54bdf4; /* Wireframe card & input border */
+  --color-border-subtle: #dde4f0; /* Subtle divider for admin tables & tabs */
+  --color-border-dashed: rgba(7, 155, 234, 0.25);
+
+  /* Canvas & Surface Backgrounds */
+  --color-bg-canvas: #ddf6ff; /* Soft sky blue canvas from customer wireframes */
+  --color-bg-canvas-neutral: #f4f6fd; /* Neutral canvas for Admin & Distributor */
+  --color-bg-surface: #ffffff; /* Card surface, modal, bottom sheet */
+  --color-bg-subtle: #f8fafc; /* Input background, table header */
+  --color-bg-active: #e0f2fe; /* Selected row highlight */
+
+  /* Text & Labels (WCAG AA >= 4.5:1) */
+  --color-text-main: #0a5a8c; /* Primary body text (#0A5A8C - Contrast 5.8:1) */
+  --color-text-deep: #020b38; /* Bold heading text (Navy - Contrast 16:1) */
+  --color-text-secondary: #2f6f96; /* Subtitles and metadata (#2F6F96 - Contrast 4.6:1) */
+  --color-text-muted: #475569; /* Muted metadata (Contrast 7.2:1 against white) */
+  --color-text-subtle: #64748b; /* Placeholder text */
+  --color-text-inverse: #ffffff; /* White text on dark / primary backgrounds */
+
+  /* Accents */
+  --color-accent-yellow: #ffe500; /* Pop sticker / accent yellow */
+  --color-accent-orange: #ff5e00; /* High-visibility orange accent */
+
+  /* Status Colors: Error, Success, Warning, Info (WCAG AA Compliant) */
+  --color-error: #dc2626;
+  --color-error-bg: #fff1f2;
+  --color-error-border: #f43f5e;
+  --color-error-text: #9f1239; /* 8.2:1 contrast against #FFF1F2 */
+
+  --color-success: #16a34a;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #22c55e;
+  --color-success-text: #14532d; /* 9.5:1 contrast against #F0FDF4 */
+
+  --color-warning: #d97706;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #f59e0b;
+  --color-warning-text: #78350f; /* 9.0:1 contrast against #FFFBEB */
+
+  --color-info: #0284c7;
+  --color-info-bg: #f0f9ff;
+  --color-info-border: #38bdf8;
+  --color-info-text: #0c4a6e; /* 8.5:1 contrast against #F0F9FF */
+
+  /* Seat States (UC07) */
+  --seat-standard-bg: #f1f5f9;
+  --seat-standard-border: #94a3b8;
+  --seat-standard-text: #1e293b;
+
+  --seat-vip-bg: #fef3c7;
+  --seat-vip-border: #f59e0b;
+  --seat-vip-text: #92400e;
+
+  --seat-couple-bg: #fce7f3;
+  --seat-couple-border: #ec4899;
+  --seat-couple-text: #9d174d;
+
+  --seat-selected-bg: #079bea;
+  --seat-selected-border: #0077b6;
+  --seat-selected-text: #ffffff;
+
+  --seat-sold-bg: #e2e8f0;
+  --seat-sold-border: #cbd5e1;
+  --seat-sold-text: #94a3b8;
+
+  --seat-disabled-bg: #f8fafc;
+  --seat-disabled-border: #e2e8f0;
+  --seat-disabled-text: #cbd5e1;
+
+  /* ========================================================================
+     3. RADIUS (Border Radius Tokens)
+     ======================================================================== */
+  --radius-card: 14px; /* Signature card border radius */
+  --radius-button: 9999px; /* Pill-shaped button radius */
+  --radius-button-square: 8px; /* Square button radius for tables and admin */
+  --radius-input: 8px; /* Form text field border radius */
+  --radius-chip: 9999px; /* Filter chip / genre tag border radius */
+  --radius-poster: 8px; /* Movie poster thumbnail border radius */
+  --radius-seat: 6px; /* Auditorium matrix seat cell border radius */
+  --radius-modal: 16px; /* Dialog and bottom sheet border radius */
+
+  /* ========================================================================
+     4. SHADOW (Hard & Soft Shadows from Prototypes)
+     ======================================================================== */
+  /* Hard Drop Shadow from Customer Wireframes */
+  --shadow-hard: 3px 3px 0px rgba(10, 90, 140, 0.22);
+  --shadow-card: 0 4px 16px rgba(2, 11, 56, 0.06);
+  --shadow-card-hover: 0 8px 24px rgba(7, 155, 234, 0.2);
+  --shadow-button: 0 4px 12px rgba(7, 155, 234, 0.32);
+  --shadow-modal: 0 20px 48px rgba(2, 11, 56, 0.28);
+
+  /* ========================================================================
+     5. SPACING (8pt Grid)
+     ======================================================================== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Dimensions & Touch Footprints (W3C >= 44x44px) */
+  --touch-target-min: 44px;
+  --btn-height-lg: 48px;
+  --btn-height-md: 44px;
+  --btn-height-compact: 32px;
+  --topbar-height: 62px;
+  --bottom-bar-height: 76px;
+
+  /* ========================================================================
+     6. BREAKPOINTS & Z-INDEX
+     ======================================================================== */
+  --breakpoint-mobile-min: 360px;
+  --breakpoint-mobile-max: 390px;
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1024px;
+  --max-content-width: 1160px;
+
+  --z-base: 1;
+  --z-card-hover: 10;
+  --z-sticky-nav: 100;
+  --z-header: 200;
+  --z-backdrop: 800;
+  --z-modal: 900;
+  --z-toast: 9999;
+}

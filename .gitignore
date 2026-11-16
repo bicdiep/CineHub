@@ -147,3 +147,7 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Local design preview & mockups (internal reference only - not pushed to git)
+_design-preview/
+
