@@ -1,0 +1,36 @@
+import type { Router } from 'express';
+import type { Pool } from 'pg';
+import { createAccountsMiddleware } from './accounts.middleware.js';
+import { accountsErrorHandler, createAccountsRouter } from './accounts.routes.js';
+import { AccountsService } from './accounts.service.js';
+import type { AccountsConfig, SessionRevocationHook } from './accounts.types.js';
+
+export interface AccountsModuleDeps {
+  pool: Pool;
+  config: AccountsConfig;
+  allowedOrigins: string[];
+  secureCookies: boolean;
+  /** Required, not optional: without it, logout would leave seats held. */
+  revocation: SessionRevocationHook;
+}
+
+export interface AccountsModule {
+  router: Router;
+  service: AccountsService;
+  originGuard: ReturnType<typeof createAccountsMiddleware>['originGuard'];
+  authenticate: ReturnType<typeof createAccountsMiddleware>['authenticate'];
+  requireCsrf: ReturnType<typeof createAccountsMiddleware>['requireCsrf'];
+  requireRole: ReturnType<typeof createAccountsMiddleware>['requireRole'];
+  /** Register after routes if originGuard/authenticate are used outside `router`. */
+  errorHandler: typeof accountsErrorHandler;
+}
+
+export function createAccountsModule(deps: AccountsModuleDeps): AccountsModule {
+  const service = new AccountsService(deps.pool, deps.config, deps.revocation);
+  const mw = createAccountsMiddleware(service, deps.allowedOrigins);
+  const router = createAccountsRouter(service, mw, {
+    secureCookies: deps.secureCookies,
+    sessionTtlSeconds: deps.config.sessionTtlSeconds,
+  });
+  return { router, service, errorHandler: accountsErrorHandler, ...mw };
+}

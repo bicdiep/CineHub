@@ -8,6 +8,21 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   DATABASE_URL: z.string().url(),
+  JWT_SECRET: z.string().min(32),
+  JWT_ISSUER: z.string().min(1).default('cinehub'),
+  JWT_AUDIENCE: z.string().min(1).default('cinehub-web'),
+  CSRF_SECRET: z.string().min(32),
+  SESSION_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
+  BCRYPT_COST: z.coerce.number().int().min(10).max(14).default(10),
+  ALLOWED_ORIGINS: z
+    .string()
+    .default('http://localhost:5173,http://localhost:8080')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
 });
 
 export const env = envSchema.parse(process.env);
