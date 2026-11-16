@@ -35,8 +35,14 @@ seat ownership or bookings. A later run fills new calendar days and retains
 existing screenings, including history. If a planned slot conflicts with another
 screening, the database rejects the seed and the transaction rolls back.
 
-Film titles were selected from the public Rapchieuphim
-[cinema listings](https://rapchieuphim.com/phim-chieu-rap) and
-[upcoming listings](https://rapchieuphim.com/phim-sap-chieu). Release dates,
-durations, genres and schedules are demo fixtures. The script uses no external API
-or media and works offline once dependencies are installed.
+## Film sources
+
+The six films were selected from Rapchieuphim’s public film pages. The documented
+now-showing endpoint returned an empty list. `movies-source.json` records the title,
+duration, genres, Vietnam release date and source page for each film. It is a
+reference snapshot. The runner loads `demo.sql`.
+
+Seed dates for Coming Soon films are at least eight days ahead of the seed date
+so they stay beyond the seven-day demo schedule. Dune uses the Vietnam re-release
+date. The database uses demo descriptions, prices and showtimes. The seed runs
+offline once dependencies are installed.

@@ -71,15 +71,15 @@ BEGIN
                       AND existing.effective_from <= transaction_timestamp())
   ON CONFLICT (seat_type_id, effective_from) DO NOTHING;
 
-  -- Movie titles come from Rapchieuphim's public catalogue. All other values are fixtures.
+  -- Film metadata from the public catalogue. Dune uses the Vietnam re-release date.
   FOR movie IN SELECT * FROM (VALUES
-    (1, 'Ebenezer Phép Màu Đêm Giáng Sinh', 'Fantasy', 105, -4),
-    (2, 'Thám Tử Siêu Mông: Ngôi Sao Và Mặt Trăng', 'Animation', 85, -3),
-    (3, 'Dune: Hành Tinh Cát – Phần Một', 'Science Fiction', 155, -2),
-    (4, 'Trong Từng Con Sóng', 'Drama', 110, 8),
-    (5, 'Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân', 'Adventure', 130, 9),
-    (6, 'Ma Mút Con Vượt Kỷ Băng Hà', 'Animation', 90, 10)
-  ) AS m(position, title, genre, minutes, release_offset) ORDER BY position
+    (1, 'Ebenezer Phép Màu Đêm Giáng Sinh', ARRAY['Thần Thoại'], 116, DATE '2026-11-13'),
+    (2, 'Thám Tử Siêu Mông: Ngôi Sao Và Mặt Trăng', ARRAY['Hoạt hình'], 77, DATE '2026-11-13'),
+    (3, 'Dune: Hành Tinh Cát – Phần Một', ARRAY['Hành Động', 'Khoa Học Viễn Tưởng'], 165, DATE '2026-11-13'),
+    (4, 'Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân', ARRAY['Hành Động', 'Giả Tưởng'], 158, DATE '2026-11-20'),
+    (5, 'Amrum', ARRAY['Tâm Lý', 'Lịch Sử'], 93, DATE '2026-11-24'),
+    (6, 'Mẹ Mìn: Giao Kèo Với Quỷ', ARRAY['Tâm Lý', 'Hồi Hộp', 'Bí Ẩn'], 112, DATE '2026-11-27')
+  ) AS m(position, title, genres, minutes, source_release_date) ORDER BY position
   LOOP
     movie_key := NULL;
     SELECT id INTO movie_key FROM movies
@@ -88,21 +88,25 @@ BEGIN
       INSERT INTO movies (distributor_id, title, synopsis, duration_min, release_date,
                           status, reviewed_by, reviewed_at)
       VALUES (demo_distributor_id, movie.title, 'CineHub booking demo fixture: ' || movie.title,
-              movie.minutes, local_day + movie.release_offset, 'APPROVED', admin_id,
+              movie.minutes,
+              CASE WHEN movie.position <= 3 THEN LEAST(movie.source_release_date, local_day)
+                   ELSE GREATEST(movie.source_release_date, local_day + 8) END,
+              'APPROVED', admin_id,
               transaction_timestamp())
       RETURNING id INTO movie_key;
     ELSIF NOT EXISTS (SELECT 1 FROM movies WHERE id = movie_key AND status = 'APPROVED') THEN
       RAISE EXCEPTION 'Existing demo movie is not approved: %', movie.title;
     ELSIF movie.position > 3 THEN
       -- Keep the unbooked Coming Soon fixtures in the future across demo weeks.
-      UPDATE movies SET release_date = local_day + movie.release_offset, updated_at = transaction_timestamp()
+      UPDATE movies SET release_date = GREATEST(movie.source_release_date, local_day + 8),
+          updated_at = transaction_timestamp()
       WHERE id = movie_key AND release_date <= local_day
         AND NOT EXISTS (SELECT 1 FROM showtimes WHERE movie_id = movie_key);
     END IF;
 
-    INSERT INTO genres (name) VALUES (movie.genre) ON CONFLICT (name) DO NOTHING;
+    INSERT INTO genres (name) SELECT unnest(movie.genres) ON CONFLICT (name) DO NOTHING;
     INSERT INTO movie_genres (movie_id, genre_id)
-    SELECT movie_key, id FROM genres WHERE name = movie.genre ON CONFLICT DO NOTHING;
+    SELECT movie_key, id FROM genres WHERE name = ANY(movie.genres) ON CONFLICT DO NOTHING;
     IF movie.position <= 3 THEN
       showing_ids := array_append(showing_ids, movie_key);
     END IF;
