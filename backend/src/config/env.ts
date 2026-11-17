@@ -25,6 +25,11 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  SEAT_HOLD_SWEEP_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  SEAT_HOLD_SWEEP_INTERVAL_MS: z.coerce.number().int().min(10).max(60_000).default(1000),
 });
 
 export const env = envSchema.parse(process.env);
