@@ -1,6 +1,9 @@
 import express from 'express';
 
+import { env } from './config/env.js';
 import { pool } from './database/pool.js';
+import { accountsConfigFromEnv } from './modules/accounts-permissions/accounts.config.js';
+import { createAccountsModule } from './modules/accounts-permissions/accounts.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { PgHealthRepository } from './modules/health/health.repository.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
@@ -10,15 +13,28 @@ const healthRepository = new PgHealthRepository(pool);
 const healthService = new HealthService(healthRepository);
 const healthController = new HealthController(healthService);
 
+const accounts = createAccountsModule({
+  pool,
+  config: accountsConfigFromEnv(env),
+  allowedOrigins: env.ALLOWED_ORIGINS,
+  secureCookies: env.NODE_ENV === 'production',
+  // TODO(SCRUM-71): replace with SeatHoldingService once seat holding is merged.
+  revocation: { async releaseHoldsOfSession() {} },
+});
+
 export const app = express();
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
+app.use(accounts.originGuard);
 app.use('/api/v1', createHealthRouter(healthController));
+app.use('/api/v1/auth', accounts.router);
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
 });
+
+app.use(accounts.errorHandler);
 
 app.use(
   (
