@@ -33,7 +33,7 @@ const taxCode = z
 
 // .strict(): a body carrying `role`, `status`, ... is rejected rather than silently ignored.
 // Định nghĩa thêm validate cho số điện thoại (điều chỉnh regex theo chuẩn dự án của bạn)
-const phoneSchema = z.string().trim().min(9, "Số điện thoại không hợp lệ").max(15);
+const phoneSchema = z.string().trim().min(9, 'Số điện thoại không hợp lệ').max(15);
 
 export const registerCustomerInput = z
   .object({
@@ -45,8 +45,8 @@ export const registerCustomerInput = z
   })
   .strict()
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Mật khẩu xác nhận không khớp",
-    path: ["confirmPassword"],
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['confirmPassword'],
   });
 
 export const registerDistributorInput = z
@@ -62,8 +62,8 @@ export const registerDistributorInput = z
   })
   .strict()
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Mật khẩu xác nhận không khớp",
-    path: ["confirmPassword"],
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['confirmPassword'],
   });
 export const loginInput = z.object({ email, password: z.string().min(1).max(1024) }).strict();
 
