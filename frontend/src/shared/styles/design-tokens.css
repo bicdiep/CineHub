@@ -21,7 +21,9 @@
   --font-size-title-page: 1.625rem; /* 26px - Home / Dashboard H1 */
   --font-size-title-details: 1.375rem; /* 22px - Movie Details H1 */
   --font-size-title-section: 1.125rem; /* 18px - Section Title H2 */
+  --font-size-title-card: 0.9375rem; /* 15px - Movie Card Title H3 */
   --font-size-body: 0.875rem; /* 14px - Primary Body Content */
+  --font-size-nav-tab: 0.8125rem; /* 13px - Navigation Tab */
   --font-size-caption: 0.75rem; /* 12px - Caption / Metadata */
   --font-size-micro: 0.6875rem; /* 11px - Badge / Tag */
   --font-size-btn: 1rem; /* 16px - Primary Action Button */
@@ -43,9 +45,10 @@
      2. COLOR PALETTE (Customer Wireframe Foundation + Distributor/Admin)
      ======================================================================== */
   /* Brand Core (Customer Wireframe foundation: #079BEA / Cobalt Pop #0027E8) */
-  --color-primary: #079bea; /* Primary Sky Blue (CTA buttons, active indicators) */
+  --color-primary: #079bea; /* Primary Sky Blue (active indicators, accents) */
   --color-primary-cobalt: #0027e8; /* Vivid Electric Cobalt accent */
-  --color-primary-dark: #0077b6; /* Hover / Active state for primary buttons */
+  --color-primary-dark: #0077b6; /* Primary button background (WCAG AA 4.87:1 with white text) */
+  --color-primary-hover: #005f92; /* Hover / Active state for primary buttons (WCAG AA 6.5:1 with white text) */
   --color-primary-soft: rgba(7, 155, 234, 0.1); /* Subtle background for chips / pills */
 
   /* Borders & Dividers */
@@ -61,10 +64,10 @@
   --color-bg-active: #e0f2fe; /* Selected row highlight */
 
   /* Text & Labels (WCAG AA >= 4.5:1) */
-  --color-text-main: #0a5a8c; /* Primary body text (#0A5A8C - Contrast 5.8:1) */
-  --color-text-deep: #020b38; /* Bold heading text (Navy - Contrast 16:1) */
-  --color-text-secondary: #2f6f96; /* Subtitles and metadata (#2F6F96 - Contrast 4.6:1) */
-  --color-text-muted: #475569; /* Muted metadata (Contrast 7.2:1 against white) */
+  --color-text-main: #0a5a8c; /* Primary body text (#0A5A8C - Contrast 7.36:1 on #FFFFFF) */
+  --color-text-deep: #020b38; /* Bold heading text (Navy - Contrast 18.96:1 on #FFFFFF) */
+  --color-text-secondary: #2f6f96; /* Subtitles and metadata (#2F6F96 - Contrast 5.48:1 on #FFFFFF) */
+  --color-text-muted: #475569; /* Muted metadata (Contrast 7.58:1 against #FFFFFF) */
   --color-text-subtle: #64748b; /* Placeholder text */
   --color-text-inverse: #ffffff; /* White text on dark / primary backgrounds */
 
@@ -76,22 +79,22 @@
   --color-error: #dc2626;
   --color-error-bg: #fff1f2;
   --color-error-border: #f43f5e;
-  --color-error-text: #9f1239; /* 8.2:1 contrast against #FFF1F2 */
+  --color-error-text: #9f1239; /* 7.30:1 contrast against #FFF1F2 */
 
   --color-success: #16a34a;
   --color-success-bg: #f0fdf4;
   --color-success-border: #22c55e;
-  --color-success-text: #14532d; /* 9.5:1 contrast against #F0FDF4 */
+  --color-success-text: #14532d; /* 8.70:1 contrast against #F0FDF4 */
 
   --color-warning: #d97706;
   --color-warning-bg: #fffbeb;
   --color-warning-border: #f59e0b;
-  --color-warning-text: #78350f; /* 9.0:1 contrast against #FFFBEB */
+  --color-warning-text: #78350f; /* 8.75:1 contrast against #FFFBEB */
 
   --color-info: #0284c7;
   --color-info-bg: #f0f9ff;
   --color-info-border: #38bdf8;
-  --color-info-text: #0c4a6e; /* 8.5:1 contrast against #F0F9FF */
+  --color-info-text: #0c4a6e; /* 8.87:1 contrast against #F0F9FF */
 
   /* Seat States (UC07) */
   --seat-standard-bg: #f1f5f9;
