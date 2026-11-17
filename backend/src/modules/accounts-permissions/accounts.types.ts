@@ -32,10 +32,39 @@ const taxCode = z
   .regex(/^[0-9-]+$/);
 
 // .strict(): a body carrying `role`, `status`, ... is rejected rather than silently ignored.
-export const registerCustomerInput = z.object({ email, password, fullName }).strict();
+// Định nghĩa thêm validate cho số điện thoại (điều chỉnh regex theo chuẩn dự án của bạn)
+const phoneSchema = z.string().trim().min(9, "Số điện thoại không hợp lệ").max(15);
+
+export const registerCustomerInput = z
+  .object({
+    email,
+    password,
+    confirmPassword: z.string(),
+    fullName,
+    phone: phoneSchema, // Bổ sung theo Vision F1.1
+  })
+  .strict()
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Mật khẩu xác nhận không khớp",
+    path: ["confirmPassword"],
+  });
+
 export const registerDistributorInput = z
-  .object({ email, password, fullName, companyName, representativeName, taxCode })
-  .strict();
+  .object({
+    email,
+    password,
+    confirmPassword: z.string(),
+    fullName,
+    phone: phoneSchema, // Bổ sung theo Vision F1.1
+    companyName,
+    representativeName,
+    taxCode,
+  })
+  .strict()
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Mật khẩu xác nhận không khớp",
+    path: ["confirmPassword"],
+  });
 export const loginInput = z.object({ email, password: z.string().min(1).max(1024) }).strict();
 
 /** Verified identity. Structurally compatible with booking-ticketing's CustomerSession. */

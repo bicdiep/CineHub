@@ -12,7 +12,9 @@ const envSchema = z.object({
   JWT_ISSUER: z.string().min(1).default('cinehub'),
   JWT_AUDIENCE: z.string().min(1).default('cinehub-web'),
   CSRF_SECRET: z.string().min(32),
-  SESSION_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
+  // 24 giờ = 1440 phút | 30 ngày = 43200 phút
+  SESSION_TTL_MINUTES: z.coerce.number().int().min(1).max(43200).default(1440),
+  REMEMBER_ME_TTL_MINUTES: z.coerce.number().int().min(1).max(43200).default(43200),
   BCRYPT_COST: z.coerce.number().int().min(10).max(14).default(10),
   ALLOWED_ORIGINS: z
     .string()
