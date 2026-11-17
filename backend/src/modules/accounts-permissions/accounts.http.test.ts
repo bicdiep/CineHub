@@ -110,12 +110,20 @@ describe(
 
     const registerCustomer = (email = 'cus@example.com', password = PASSWORD) =>
       call('POST', '/api/v1/auth/register/customer', {
-        body: { email, password, fullName: 'Test Customer' },
+        body: {
+          email,
+          password,
+          confirmPassword: password, // Bổ sung xác nhận mật khẩu khớp với password
+          fullName: 'Test Customer',
+          phone: '0912345678', // Bổ sung số điện thoại theo yêu cầu schema mới
+        },
       });
     const distributorBody = (over: Record<string, unknown> = {}) => ({
       email: 'dist@example.com',
       password: PASSWORD,
+      confirmPassword: PASSWORD, // Bổ sung xác nhận mật khẩu
       fullName: 'Nguyen Van A',
+      phone: '0912345678', // Bổ sung số điện thoại bắt buộc cho distributor
       companyName: 'Acme Films',
       representativeName: 'Nguyen Van A',
       taxCode: '0312345678',
