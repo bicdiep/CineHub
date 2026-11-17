@@ -52,30 +52,30 @@ The canonical token system is declared at:
 
 ### 2.3 Consolidated Design Token Table
 
-| Token Group           | CSS Variable Name           | Base Value                         | Context & Usage Description                                         |
-| :-------------------- | :-------------------------- | :--------------------------------- | :------------------------------------------------------------------ |
+| Token Group           | CSS Variable Name           | Base Value                         | Context & Usage Description                                            |
+| :-------------------- | :-------------------------- | :--------------------------------- | :--------------------------------------------------------------------- |
 | **Primary Color**     | `--color-primary`           | `#079BEA`                          | Primary sky blue from customer wireframes (active indicators, accents) |
-| **Cobalt Accent**     | `--color-primary-cobalt`    | `#0027E8`                          | High-contrast Electric Cobalt accent (active icons, badges)         |
-| **Primary Button**    | `--color-primary-dark`      | `#0077B6`                          | Nền nút chính / CTA (đạt 4.87:1 với chữ trắng, đạt chuẩn WCAG AA)   |
-| **Hover Button**      | `--color-primary-hover`     | `#005F92`                          | Hover / active state cho nút chính (6.5:1 với chữ trắng)             |
-| **Soft Tint**         | `--color-primary-soft`      | `rgba(7, 155, 234, 0.10)`          | Subtle background for genre chips and format tags                   |
-| **Card Border**       | `--color-border`            | `#54BDF4`                          | Characteristic cyan border from customer wireframes                 |
-| **Subtle Border**     | `--color-border-subtle`     | `#DDE4F0`                          | Admin table dividers and tab separators                             |
-| **Canvas Background** | `--color-bg-canvas`         | `#DDF6FF`                          | Soft pastel blue background from customer wireframes                |
-| **Neutral Canvas**    | `--color-bg-canvas-neutral` | `#F4F6FD`                          | Neutral canvas background for Admin & Distributor portals           |
-| **Surface Card**      | `--color-bg-surface`        | `#FFFFFF`                          | Background for cards, modals, sheets, and auth forms                |
-| **Body Text**         | `--color-text-main`         | `#0A5A8C`                          | Primary content text (7.36:1 contrast on `#FFFFFF`, WCAG AA)        |
-| **Heading Text**      | `--color-text-deep`         | `#020B38`                          | Deep navy heading text (18.96:1 contrast on `#FFFFFF`)              |
-| **Secondary Text**    | `--color-text-secondary`    | `#2F6F96`                          | Subtitles and metadata (5.48:1 contrast on `#FFFFFF`)               |
-| **Muted Text**        | `--color-text-muted`        | `#475569`                          | Running time, cinema address (7.58:1 contrast on `#FFFFFF`)         |
-| **Card Radius**       | `--radius-card`             | `14px`                             | Standard border radius for movie cards and containers               |
-| **Button Radius**     | `--radius-button`           | `9999px`                           | Pill-shaped rounded buttons                                         |
-| **Input Radius**      | `--radius-input`            | `8px`                              | Rounded corners for text fields and inputs                          |
-| **Chip Radius**       | `--radius-chip`             | `9999px`                           | Fully rounded genre and showtime filter tags                        |
-| **Poster Radius**     | `--radius-poster`           | `8px`                              | Rounded corners for movie poster thumbnails                         |
-| **Seat Radius**       | `--radius-seat`             | `6px`                              | Rounded corners for auditorium seat cells                           |
-| **Hard Shadow**       | `--shadow-hard`             | `3px 3px 0px rgba(10,90,140,0.22)` | Signature retro hard drop shadow from customer wireframes           |
-| **Soft Shadow**       | `--shadow-card`             | `0 4px 16px rgba(2,11,56,0.06)`    | Elevated soft shadow for modals, sheets, and admin cards            |
+| **Cobalt Accent**     | `--color-primary-cobalt`    | `#0027E8`                          | High-contrast Electric Cobalt accent (active icons, badges)            |
+| **Primary Button**    | `--color-primary-dark`      | `#0077B6`                          | Nền nút chính / CTA (đạt 4.87:1 với chữ trắng, đạt chuẩn WCAG AA)      |
+| **Hover Button**      | `--color-primary-hover`     | `#005F92`                          | Hover / active state cho nút chính (6.5:1 với chữ trắng)               |
+| **Soft Tint**         | `--color-primary-soft`      | `rgba(7, 155, 234, 0.10)`          | Subtle background for genre chips and format tags                      |
+| **Card Border**       | `--color-border`            | `#54BDF4`                          | Characteristic cyan border from customer wireframes                    |
+| **Subtle Border**     | `--color-border-subtle`     | `#DDE4F0`                          | Admin table dividers and tab separators                                |
+| **Canvas Background** | `--color-bg-canvas`         | `#DDF6FF`                          | Soft pastel blue background from customer wireframes                   |
+| **Neutral Canvas**    | `--color-bg-canvas-neutral` | `#F4F6FD`                          | Neutral canvas background for Admin & Distributor portals              |
+| **Surface Card**      | `--color-bg-surface`        | `#FFFFFF`                          | Background for cards, modals, sheets, and auth forms                   |
+| **Body Text**         | `--color-text-main`         | `#0A5A8C`                          | Primary content text (7.36:1 contrast on `#FFFFFF`, WCAG AA)           |
+| **Heading Text**      | `--color-text-deep`         | `#020B38`                          | Deep navy heading text (18.96:1 contrast on `#FFFFFF`)                 |
+| **Secondary Text**    | `--color-text-secondary`    | `#2F6F96`                          | Subtitles and metadata (5.48:1 contrast on `#FFFFFF`)                  |
+| **Muted Text**        | `--color-text-muted`        | `#475569`                          | Running time, cinema address (7.58:1 contrast on `#FFFFFF`)            |
+| **Card Radius**       | `--radius-card`             | `14px`                             | Standard border radius for movie cards and containers                  |
+| **Button Radius**     | `--radius-button`           | `9999px`                           | Pill-shaped rounded buttons                                            |
+| **Input Radius**      | `--radius-input`            | `8px`                              | Rounded corners for text fields and inputs                             |
+| **Chip Radius**       | `--radius-chip`             | `9999px`                           | Fully rounded genre and showtime filter tags                           |
+| **Poster Radius**     | `--radius-poster`           | `8px`                              | Rounded corners for movie poster thumbnails                            |
+| **Seat Radius**       | `--radius-seat`             | `6px`                              | Rounded corners for auditorium seat cells                              |
+| **Hard Shadow**       | `--shadow-hard`             | `3px 3px 0px rgba(10,90,140,0.22)` | Signature retro hard drop shadow from customer wireframes              |
+| **Soft Shadow**       | `--shadow-card`             | `0 4px 16px rgba(2,11,56,0.06)`    | Elevated soft shadow for modals, sheets, and admin cards               |
 
 ---
 
