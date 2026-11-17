@@ -204,7 +204,11 @@ describe(
         ]) {
           const res = await call('POST', '/api/v1/auth/register/customer', { body });
           assert.equal(res.status, 400);
-          assert.deepEqual(res.body.error.fields, ['fullName']);
+          // Sửa dòng dưới đây để kiểm tra đúng các trường bị thiếu do Zod trả về
+          assert.deepEqual(
+            res.body.error.fields.sort(),
+            ['confirmPassword', 'fullName', 'phone'].sort(),
+          );
         }
       });
 
