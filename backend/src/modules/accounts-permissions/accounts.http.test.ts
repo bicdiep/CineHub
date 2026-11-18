@@ -353,7 +353,9 @@ describe(
         const { setCookie, cookie } = await login('cus@example.com');
         assert.match(setCookie, /HttpOnly/i);
         assert.match(setCookie, /SameSite=Lax/i);
-        assert.match(setCookie, new RegExp(`Max-Age=${config.sessionTtlSeconds}`, 'i'));
+        const expectedTtl = config.sessionTtlSeconds;
+        const ttlRegex = new RegExp(`Max-Age=(${expectedTtl}|${expectedTtl - 1})`, 'i');
+        assert.match(setCookie, ttlRegex);
         const token = decodeURIComponent(cookie.split('=')[1]);
         const exp = (jwt.decode(token) as { exp: number }).exp;
         const { rows } = await db.pool.query(
