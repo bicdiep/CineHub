@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { pool } from './database/pool.js';
 import { accountsConfigFromEnv } from './modules/accounts-permissions/accounts.config.js';
 import { createAccountsModule } from './modules/accounts-permissions/accounts.module.js';
+import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { PgHealthRepository } from './modules/health/health.repository.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
@@ -22,6 +23,8 @@ const accounts = createAccountsModule({
   revocation: { async releaseHoldsOfSession() {} },
 });
 
+const catalog = createCatalogModule({ pool });
+
 export const app = express();
 
 app.disable('x-powered-by');
@@ -29,6 +32,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(accounts.originGuard);
 app.use('/api/v1', createHealthRouter(healthController));
 app.use('/api/v1/auth', accounts.router);
+app.use('/api/v1', catalog.router);
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });

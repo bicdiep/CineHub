@@ -4,7 +4,7 @@ import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { TextField } from '../../shared/components/Input/TextField.js';
 import { Link } from '../../app/Link.js';
-import { navigate } from '../../app/router.js';
+import { navigate, safeNextPath } from '../../app/router.js';
 import { useAuth } from './AuthContext.js';
 import { validateLogin } from './validation.js';
 import type { Errors } from './validation.js';
@@ -33,8 +33,10 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
     try {
       const s = await signIn(form.email.trim(), form.password, remember);
       // Role redirect (UC02). Distributor non-ACTIVE still lands on /distributor and sees the notice.
+      // A Customer who was sent here from a showtime continues the booking (UC06 A4).
+      const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       navigate(
-        s.role === 'ADMIN' ? '/admin' : s.role === 'DISTRIBUTOR' ? '/distributor' : '/',
+        s.role === 'ADMIN' ? '/admin' : s.role === 'DISTRIBUTOR' ? '/distributor' : (next ?? '/'),
         true,
       );
     } catch (err) {
@@ -51,6 +53,11 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
   return (
     <section className="auth-card">
       <h1>Đăng nhập</h1>
+      {new URLSearchParams(window.location.search).has('next') && !registered && (
+        <p className="notice notice-info" role="status">
+          Vui lòng đăng nhập để tiếp tục đặt vé.
+        </p>
+      )}
       {registered && (
         <p className="notice notice-success" role="status">
           <span aria-hidden="true">✓ </span>Đăng ký thành công. Vui lòng đăng nhập.
