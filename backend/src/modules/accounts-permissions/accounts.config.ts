@@ -7,6 +7,7 @@ export interface AccountsEnv {
   JWT_AUDIENCE: string;
   CSRF_SECRET: string;
   SESSION_TTL_MINUTES: number;
+  REMEMBER_ME_TTL_MINUTES?: number;
   BCRYPT_COST: number;
 }
 
@@ -17,6 +18,7 @@ export function accountsConfigFromEnv(env: AccountsEnv): AccountsConfig {
     jwtAudience: env.JWT_AUDIENCE,
     csrfSecret: env.CSRF_SECRET,
     sessionTtlSeconds: env.SESSION_TTL_MINUTES * 60,
+    rememberMeTtlSeconds: (env.REMEMBER_ME_TTL_MINUTES ?? 43_200) * 60,
     bcryptCost: env.BCRYPT_COST,
   };
 }

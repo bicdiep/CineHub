@@ -54,7 +54,8 @@ export function createAccountsRouter(
       const result = await service.login(req.body);
       res.cookie(SESSION_COOKIE, result.token, {
         ...cookieOptions,
-        maxAge: options.sessionTtlSeconds * 1000,
+        // Cookie lifetime follows the session row (24 h, or 30 days with Remember Me).
+        maxAge: result.expiresAt.getTime() - Date.now(),
       });
       res.json({
         user: result.user,

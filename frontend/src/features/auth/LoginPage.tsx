@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { ApiError } from '../../shared/api/http.js';
+import { Button } from '../../shared/components/Button/Button.js';
+import { TextField } from '../../shared/components/Input/TextField.js';
+import { Link } from '../../app/Link.js';
+import { navigate } from '../../app/router.js';
+import { useAuth } from './AuthContext.js';
+import { validateLogin } from './validation.js';
+import type { Errors } from './validation.js';
+
+const SERVER_MESSAGES: Record<string, string> = {
+  INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
+  ACCOUNT_NOT_ACTIVE: 'Tài khoản đã bị khóa. Vui lòng liên hệ Quản trị viên.',
+  NETWORK_ERROR: 'Không thể kết nối máy chủ. Vui lòng thử lại.',
+};
+
+export function LoginPage({ registered = false }: { registered?: boolean }) {
+  const { signIn } = useAuth();
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [remember, setRemember] = useState(false);
+  const [errors, setErrors] = useState<Errors<typeof form>>({});
+  const [serverError, setServerError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setServerError('');
+    const v = validateLogin(form);
+    setErrors(v);
+    if (Object.keys(v).length > 0) return;
+    setBusy(true);
+    try {
+      const s = await signIn(form.email.trim(), form.password, remember);
+      // Role redirect (UC02). Distributor non-ACTIVE still lands on /distributor and sees the notice.
+      navigate(
+        s.role === 'ADMIN' ? '/admin' : s.role === 'DISTRIBUTOR' ? '/distributor' : '/',
+        true,
+      );
+    } catch (err) {
+      setServerError(
+        err instanceof ApiError
+          ? (SERVER_MESSAGES[err.code] ?? 'Đã có lỗi xảy ra. Vui lòng thử lại.')
+          : 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="auth-card">
+      <h1>Đăng nhập</h1>
+      {registered && (
+        <p className="notice notice-success" role="status">
+          <span aria-hidden="true">✓ </span>Đăng ký thành công. Vui lòng đăng nhập.
+        </p>
+      )}
+      {serverError && (
+        <p className="notice notice-error" role="alert">
+          <span aria-hidden="true">(!) </span>
+          {serverError}
+        </p>
+      )}
+      <form onSubmit={onSubmit} noValidate>
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={form.email}
+          error={errors.email}
+          onChange={(email) => setForm({ ...form, email })}
+        />
+        <TextField
+          label="Mật khẩu"
+          type="password"
+          autoComplete="current-password"
+          value={form.password}
+          error={errors.password}
+          onChange={(password) => setForm({ ...form, password })}
+        />
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          Ghi nhớ đăng nhập
+        </label>
+        <Button type="submit" loading={busy}>
+          Đăng nhập
+        </Button>
+      </form>
+      <p className="auth-alt">
+        Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
+      </p>
+    </section>
+  );
+}

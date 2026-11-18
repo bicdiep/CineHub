@@ -65,7 +65,9 @@ export const registerDistributorInput = z
     message: 'Mật khẩu xác nhận không khớp',
     path: ['confirmPassword'],
   });
-export const loginInput = z.object({ email, password: z.string().min(1).max(1024) }).strict();
+export const loginInput = z
+  .object({ email, password: z.string().min(1).max(1024), rememberMe: z.boolean().optional() })
+  .strict();
 
 /** Verified identity. Structurally compatible with booking-ticketing's CustomerSession. */
 export interface AuthContext {
@@ -96,6 +98,8 @@ export interface AccountsConfig {
   jwtAudience: string;
   csrfSecret: string;
   sessionTtlSeconds: number;
+  /** Remember Me session length (UC02); falls back to 30 days when unset. */
+  rememberMeTtlSeconds?: number;
   bcryptCost: number;
 }
 
