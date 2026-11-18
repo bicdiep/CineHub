@@ -4,11 +4,15 @@ import { PgSeatHoldRepository } from './seat-hold.repository.js';
 import { createHoldInput, databaseId, releaseHoldInput, SeatHoldError } from './seat-hold.types.js';
 import type {
   BusinessConflict,
+  CheckoutHoldView,
   CustomerSession,
   HoldItem,
   HoldResult,
+  HoldStatusView,
   HoldView,
   ReleaseView,
+  SeatMapSeat,
+  SeatMapView,
 } from './seat-hold.types.js';
 
 interface Outcome<T> {
@@ -126,6 +130,7 @@ export class SeatHoldingService {
         if (seats.some((s) => !amounts.has(s.seat_type_id)))
           return { status: 409, data: { code: 'PRICE_UNAVAILABLE' } };
         const expiry = new Date(now.getTime() + 600_000);
+        const remainingSeconds = Math.max(0, Math.floor((expiry.getTime() - now.getTime()) / 1000));
         const hold = (
           await tx.query<{ id: string }>(
             'INSERT INTO holds(showtime_id,user_id,session_id,expires_at,created_at) VALUES($1,$2,$3,$4,$5) RETURNING id',
@@ -156,6 +161,8 @@ export class SeatHoldingService {
             holdId: hold.id,
             showtimeId: show.id,
             expiresAt: expiry.toISOString(),
+            serverTime: now.toISOString(),
+            remainingSeconds,
             items,
             totalAmount: items.reduce((sum, item) => sum + BigInt(item.unitPrice), 0n).toString(),
           },
@@ -187,10 +194,227 @@ export class SeatHoldingService {
           data: {
             holdId: hold.id,
             releasedSeatIds: await this.repo.releaseExpected(tx, hold, 'RELEASED'),
+            status: 'RELEASED',
           },
         };
       },
     );
+  }
+
+  async getHold(ctx: CustomerSession, holdId: string): Promise<HoldStatusView> {
+    databaseId.parse(holdId);
+    databaseId.parse(ctx.userId);
+    return this.transaction(async (tx) => {
+      await this.repo.guardSession(tx, ctx);
+      const now = await this.repo.now(tx);
+      const hold = (
+        await tx.query<{
+          id: string;
+          showtime_id: string;
+          user_id: string;
+          status: string;
+          expires_at: Date;
+          created_at: Date;
+          closed_at: Date | null;
+        }>(
+          'SELECT id, showtime_id, user_id, status, expires_at, created_at, closed_at FROM holds WHERE id=$1 AND user_id=$2',
+          [holdId, ctx.userId],
+        )
+      ).rows[0];
+      if (!hold) throw new SeatHoldError(404, 'HOLD_NOT_FOUND');
+
+      const items = (
+        await tx.query<{
+          seat_id: string;
+          seat_type_id: string;
+          seat_type: string;
+          unit_price: string;
+        }>(
+          `SELECT hi.seat_id, hi.seat_type_id, st.code AS seat_type, hi.unit_price::text
+           FROM hold_items hi
+           JOIN seats s ON s.id=hi.seat_id
+           JOIN seat_types st ON st.id=hi.seat_type_id
+           WHERE hi.hold_id=$1 ORDER BY hi.seat_id`,
+          [holdId],
+        )
+      ).rows;
+
+      const effectiveStatus =
+        hold.status === 'ACTIVE' && hold.expires_at <= now ? 'EXPIRED' : hold.status;
+      const remainingSeconds =
+        effectiveStatus === 'ACTIVE'
+          ? Math.max(0, Math.floor((hold.expires_at.getTime() - now.getTime()) / 1000))
+          : 0;
+
+      return {
+        holdId: hold.id,
+        showtimeId: hold.showtime_id,
+        status: effectiveStatus,
+        expiresAt: hold.expires_at.toISOString(),
+        serverTime: now.toISOString(),
+        remainingSeconds,
+        items: items.map((i) => ({
+          seatId: i.seat_id,
+          seatTypeId: i.seat_type_id,
+          seatType: i.seat_type,
+          unitPrice: i.unit_price,
+        })),
+        totalAmount: items.reduce((sum, item) => sum + BigInt(item.unit_price), 0n).toString(),
+      };
+    });
+  }
+
+  /** Alias for `getHold` to provide explicit naming for countdown & checkout status checks. */
+  async getHoldStatus(ctx: CustomerSession, holdId: string): Promise<HoldStatusView> {
+    return this.getHold(ctx, holdId);
+  }
+
+  /**
+   * For SCRUM-89 (Khang - Payment Checkout).
+   * Validates and locks hold within the checkout transaction `tx`.
+   * Lock order matches all other booking operations: showtime (FOR SHARE) -> hold (FOR UPDATE) -> inventory (ORDER BY seat_id FOR UPDATE).
+   * Guarantees that hold is ACTIVE, not expired, and all seats are still HELD for this hold.
+   */
+  async validateAndLockForCheckout(
+    holdId: string,
+    tx: PoolClient,
+    customerId?: string,
+  ): Promise<CheckoutHoldView> {
+    databaseId.parse(holdId);
+    if (customerId) databaseId.parse(customerId);
+
+    const ref = (
+      await tx.query<{ showtime_id: string }>(
+        `SELECT showtime_id FROM holds WHERE id=$1 ${customerId ? 'AND user_id=$2' : ''}`,
+        customerId ? [holdId, customerId] : [holdId],
+      )
+    ).rows[0];
+    if (!ref) throw new SeatHoldError(404, 'HOLD_NOT_FOUND');
+
+    // 1. Lock showtime FOR SHARE before locking hold/inventory (consistent deadlock-free lock order)
+    await this.repo.showtime(tx, ref.showtime_id);
+
+    // 2. Lock hold FOR UPDATE
+    const hold = (
+      await tx.query<{
+        id: string;
+        showtime_id: string;
+        user_id: string;
+        status: string;
+        expires_at: Date;
+      }>(
+        `SELECT id, showtime_id, user_id, status, expires_at FROM holds
+         WHERE id=$1 ${customerId ? 'AND user_id=$2' : ''} FOR UPDATE`,
+        customerId ? [holdId, customerId] : [holdId],
+      )
+    ).rows[0];
+
+    if (!hold) throw new SeatHoldError(404, 'HOLD_NOT_FOUND');
+
+    // 3. Lock inventory seats FOR UPDATE in ascending seat_id order
+    const inventory = (
+      await tx.query<{
+        seat_id: string;
+        state: string;
+        hold_id: string;
+      }>(
+        `SELECT seat_id, state, hold_id FROM showtime_seat_inventory
+         WHERE showtime_id=$1 AND hold_id=$2 ORDER BY seat_id FOR UPDATE`,
+        [hold.showtime_id, hold.id],
+      )
+    ).rows;
+
+    // 4. Sample database clock AFTER acquiring all row locks
+    const now = await this.repo.now(tx);
+    if (hold.status !== 'ACTIVE' || hold.expires_at <= now) {
+      throw new SeatHoldError(409, 'HOLD_EXPIRED');
+    }
+
+    const items = (
+      await tx.query<{
+        seat_id: string;
+        seat_type_id: string;
+        seat_type: string;
+        unit_price: string;
+      }>(
+        `SELECT hi.seat_id, hi.seat_type_id, st.code AS seat_type, hi.unit_price::text
+         FROM hold_items hi
+         JOIN seats s ON s.id=hi.seat_id
+         JOIN seat_types st ON st.id=hi.seat_type_id
+         WHERE hi.hold_id=$1 ORDER BY hi.seat_id`,
+        [holdId],
+      )
+    ).rows;
+
+    if (
+      inventory.length !== items.length ||
+      inventory.some((i) => i.state !== 'HELD' || i.hold_id !== hold.id)
+    ) {
+      throw new SeatHoldError(409, 'SEAT_INVENTORY_MISMATCH');
+    }
+
+    const remainingSeconds = Math.max(
+      0,
+      Math.floor((hold.expires_at.getTime() - now.getTime()) / 1000),
+    );
+
+    return {
+      holdId: hold.id,
+      showtimeId: hold.showtime_id,
+      userId: hold.user_id,
+      expiresAt: hold.expires_at.toISOString(),
+      remainingSeconds,
+      items: items.map((i) => ({
+        seatId: i.seat_id,
+        seatTypeId: i.seat_type_id,
+        seatType: i.seat_type,
+        unitPrice: i.unit_price,
+      })),
+      totalAmount: items.reduce((sum, item) => sum + BigInt(item.unit_price), 0n).toString(),
+    };
+  }
+
+  /**
+   * For SCRUM-89 (Khang - Payment Checkout).
+   * Commits the hold conversion into permanent booking within checkout transaction `tx`.
+   */
+  async convertHoldToBooking(holdId: string, bookingId: string, tx: PoolClient): Promise<void> {
+    databaseId.parse(holdId);
+    databaseId.parse(bookingId);
+    const now = await this.repo.now(tx);
+
+    const hold = (
+      await tx.query<{ id: string; showtime_id: string; status: string }>(
+        'SELECT id, showtime_id, status FROM holds WHERE id=$1 FOR UPDATE',
+        [holdId],
+      )
+    ).rows[0];
+
+    if (!hold) throw new SeatHoldError(404, 'HOLD_NOT_FOUND');
+    if (hold.status !== 'ACTIVE') throw new SeatHoldError(409, 'HOLD_NOT_ACTIVE');
+
+    const expectedCount = Number(
+      (
+        await tx.query<{ count: string }>(
+          'SELECT count(*)::text AS count FROM hold_items WHERE hold_id=$1',
+          [hold.id],
+        )
+      ).rows[0].count,
+    );
+
+    // Convert inventory seats from HELD to SOLD
+    const updateResult = await tx.query(
+      `UPDATE showtime_seat_inventory
+       SET state='SOLD', booking_id=$3, hold_id=NULL, expires_at=NULL
+       WHERE showtime_id=$1 AND hold_id=$2 AND state='HELD'`,
+      [hold.showtime_id, hold.id, bookingId],
+    );
+    if ((updateResult.rowCount ?? 0) === 0 || updateResult.rowCount !== expectedCount) {
+      throw new SeatHoldError(500, 'SEAT_CONVERSION_FAILED');
+    }
+
+    // Mark hold as CONVERTED
+    await tx.query("UPDATE holds SET status='CONVERTED', closed_at=$2 WHERE id=$1", [hold.id, now]);
   }
 
   async expireHolds(limit = 100): Promise<number> {
@@ -234,10 +458,15 @@ export class SeatHoldingService {
     ).rows[0].ready;
   }
 
-  async getSeatMap(ctx: CustomerSession, showtimeId: string) {
+  async getSeatMap(
+    ctx: CustomerSession | null | undefined,
+    showtimeId: string,
+  ): Promise<SeatMapView> {
     databaseId.parse(showtimeId);
     return this.transaction(async (tx) => {
-      await this.repo.guardSession(tx, ctx);
+      if (ctx) {
+        await this.repo.guardSession(tx, ctx);
+      }
       const now = await this.repo.now(tx);
       const show = (
         await tx.query<{ start_time: Date; status: string; room_id: string; room_status: string }>(
@@ -246,13 +475,7 @@ export class SeatHoldingService {
         )
       ).rows[0];
       if (!show) throw new SeatHoldError(404, 'SHOWTIME_NOT_FOUND');
-      const seats = await tx.query<{
-        seatId: string;
-        seatType: string;
-        state: string;
-        heldByMe: boolean;
-        unitPrice: string | null;
-      }>(
+      const seats = await tx.query<SeatMapSeat>(
         `SELECT s.id AS "seatId",st.code AS "seatType",
          CASE WHEN s.is_blocked THEN 'BLOCKED' WHEN i.seat_id IS NULL THEN 'UNAVAILABLE'
               WHEN i.state='HELD' AND i.expires_at<=$2 THEN 'AVAILABLE' ELSE i.state END AS state,
@@ -262,7 +485,7 @@ export class SeatHoldingService {
          FROM seats s JOIN seat_types st ON st.id=s.seat_type_id
          LEFT JOIN showtime_seat_inventory i ON i.seat_id=s.id AND i.showtime_id=$1
          LEFT JOIN holds h ON h.id=i.hold_id WHERE s.room_id=$4 AND s.is_active ORDER BY s.id`,
-        [showtimeId, now, ctx.userId, show.room_id],
+        [showtimeId, now, ctx ? ctx.userId : null, show.room_id],
       );
       return {
         showtimeId,

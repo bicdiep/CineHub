@@ -40,15 +40,72 @@ export interface HoldView {
   holdId: string;
   showtimeId: string;
   expiresAt: string;
+  serverTime?: string;
+  remainingSeconds?: number;
   items: HoldItem[];
   totalAmount: string;
 }
 export interface ReleaseView {
   holdId: string;
   releasedSeatIds: string[];
+  status?: string;
+  serverTime?: string;
 }
+export interface HoldStatusView {
+  holdId: string;
+  showtimeId: string;
+  status: 'ACTIVE' | 'EXPIRED' | 'RELEASED' | 'CONVERTED' | string;
+  expiresAt: string;
+  serverTime: string;
+  remainingSeconds: number;
+  items: HoldItem[];
+  totalAmount: string;
+}
+export interface CheckoutHoldView {
+  holdId: string;
+  showtimeId: string;
+  userId: string;
+  expiresAt: string;
+  remainingSeconds: number;
+  items: HoldItem[];
+  totalAmount: string;
+}
+export interface SeatMapSeat {
+  seatId: string;
+  seatType: string;
+  state: string;
+  heldByMe: boolean;
+  unitPrice: string | null;
+}
+export interface SeatMapView {
+  showtimeId: string;
+  serverTime: string;
+  bookable: boolean;
+  seats: SeatMapSeat[];
+}
+export type HoldErrorCode =
+  | 'SESSION_INVALID'
+  | 'CUSTOMER_REQUIRED'
+  | 'FORBIDDEN'
+  | 'CSRF_INVALID'
+  | 'ORIGIN_NOT_ALLOWED'
+  | 'SHOWTIME_NOT_FOUND'
+  | 'SHOWTIME_UNAVAILABLE'
+  | 'INVALID_INPUT'
+  | 'INVALID_SEATS'
+  | 'SEAT_CONFLICT'
+  | 'HOLD_NOT_FOUND'
+  | 'HOLD_EXPIRED'
+  | 'SEAT_INVENTORY_MISMATCH'
+  | 'HOLD_NOT_ACTIVE'
+  | 'SEAT_CONVERSION_FAILED'
+  | 'PRICE_UNAVAILABLE'
+  | 'IDEMPOTENCY_KEY_REUSED'
+  | 'REQUEST_PENDING';
+
 export interface BusinessConflict {
   code: string;
+  message?: string;
   unavailableSeatIds?: string[];
 }
 export interface HoldResult<T> {

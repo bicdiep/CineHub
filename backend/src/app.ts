@@ -5,6 +5,13 @@ import { pool } from './database/pool.js';
 import { accountsConfigFromEnv } from './modules/accounts-permissions/accounts.config.js';
 import { createAccountsModule } from './modules/accounts-permissions/accounts.module.js';
 import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
+import {
+  getSeatHoldErrorMessage,
+  SeatHoldController,
+} from './modules/booking-ticketing/seat-hold.controller.js';
+import { createSeatHoldRouter } from './modules/booking-ticketing/seat-hold.routes.js';
+import { SeatHoldingService } from './modules/booking-ticketing/seat-hold.service.js';
+import { SeatHoldError } from './modules/booking-ticketing/seat-hold.types.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { PgHealthRepository } from './modules/health/health.repository.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
@@ -14,16 +21,19 @@ const healthRepository = new PgHealthRepository(pool);
 const healthService = new HealthService(healthRepository);
 const healthController = new HealthController(healthService);
 
-const accounts = createAccountsModule({
+export const seatHoldingService = new SeatHoldingService(pool);
+
+export const accounts = createAccountsModule({
   pool,
   config: accountsConfigFromEnv(env),
   allowedOrigins: env.ALLOWED_ORIGINS,
   secureCookies: env.NODE_ENV === 'production',
-  // TODO(SCRUM-71): replace with SeatHoldingService once seat holding is merged.
-  revocation: { async releaseHoldsOfSession() {} },
+  revocation: seatHoldingService,
 });
 
 const catalog = createCatalogModule({ pool });
+const seatHoldController = new SeatHoldController(seatHoldingService);
+const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
 
 export const app = express();
 
@@ -33,6 +43,8 @@ app.use(accounts.originGuard);
 app.use('/api/v1', createHealthRouter(healthController));
 app.use('/api/v1/auth', accounts.router);
 app.use('/api/v1', catalog.router);
+app.use('/api/v1', seatHoldRouter);
+app.use('/api', seatHoldRouter);
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
@@ -48,6 +60,15 @@ app.use(
     _next: express.NextFunction,
   ) => {
     void _next;
+    if (error instanceof SeatHoldError) {
+      response.status(error.status).json({
+        error: {
+          code: error.code,
+          message: getSeatHoldErrorMessage(error.code),
+        },
+      });
+      return;
+    }
     console.error('Unhandled request error', error);
     response
       .status(500)
