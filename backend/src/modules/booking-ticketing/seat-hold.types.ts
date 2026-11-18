@@ -4,8 +4,9 @@ import { z } from 'zod';
 export const databaseId = z
   .string()
   .regex(/^[1-9]\d{0,18}$/)
-  .refine((v) => BigInt(v) <= 9223372036854775807n);
-const requestKey = z
+  // Zod 4 still runs refine() after a failed regex, and BigInt('abc') throws SyntaxError (HTTP 500).
+  .refine((v) => !/^[1-9]\d{0,18}$/.test(v) || BigInt(v) <= 9223372036854775807n);
+export const requestKey = z
   .string()
   .min(1)
   .max(128)
