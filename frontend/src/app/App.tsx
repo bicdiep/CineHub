@@ -1,55 +1,77 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
+import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
+import { LoginPage } from '../features/auth/LoginPage.js';
+import { RegisterPage } from '../features/auth/RegisterPage.js';
+import { Link } from './Link.js';
+import { navigate, usePath } from './router.js';
 
-type HealthResponse = {
-  data: { status: string };
-};
+function Header() {
+  const { session, signOut } = useAuth();
+  return (
+    <header className="app-header">
+      <Link to="/" className="brand">
+        CINE<span>HUB</span>
+      </Link>
+      <nav>
+        {session ? (
+          <>
+            <span className="who">{session.email ?? 'Tài khoản'}</span>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => void signOut().then(() => navigate('/login', true))}
+            >
+              Đăng xuất
+            </button>
+          </>
+        ) : (
+          <>
+            <Link to="/login">Đăng nhập</Link>
+            <Link to="/register" className="btn btn-primary">
+              Đăng ký
+            </Link>
+          </>
+        )}
+      </nav>
+    </header>
+  );
+}
+
+function Routes() {
+  const path = usePath();
+  const { session, loading } = useAuth();
+  const guarded = path === '/distributor' && !loading && session?.role !== 'DISTRIBUTOR';
+  useEffect(() => {
+    if (guarded) navigate('/login', true);
+  }, [guarded]);
+  if (loading)
+    return (
+      <p className="center-note" role="status">
+        Đang tải…
+      </p>
+    );
+  if (path === '/login')
+    return <LoginPage registered={window.location.search.includes('registered=1')} />;
+  if (path === '/register') return <RegisterPage />;
+  if (path === '/distributor') {
+    return guarded ? null : <DistributorPortalPage />;
+  }
+  return (
+    <section className="auth-card wide">
+      <h1>CineHub</h1>
+      <p>{session ? 'Bạn đã đăng nhập.' : 'Đăng nhập để đặt vé xem phim.'}</p>
+    </section>
+  );
+}
 
 export function App() {
-  const [apiStatus, setApiStatus] = useState('Checking');
-
-  useEffect(() => {
-    let active = true;
-
-    fetch(`${import.meta.env.VITE_API_BASE_URL ?? '/api/v1'}/health`)
-      .then((response) => {
-        if (!response.ok) throw new Error('API request failed');
-        return response.json() as Promise<HealthResponse>;
-      })
-      .then(({ data }) => {
-        if (active) setApiStatus(data.status);
-      })
-      .catch(() => {
-        if (active) setApiStatus('Unavailable');
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
-    <main className="page-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="CineHub home">
-          CINE<span>HUB</span>
-        </a>
-        <span className="topbar-label">Cinema, connected</span>
-      </header>
-
-      <section className="hero" aria-labelledby="welcome-title">
-        <p className="eyebrow">Your next movie night starts here</p>
-        <h1 id="welcome-title">
-          A little more <span>cinema.</span>
-        </h1>
-        <p className="intro">
-          CineHub brings movie discovery, showtimes, and ticket booking together.
-        </p>
-        <div className="status-card" role="status">
-          <span className={`status-dot ${apiStatus === 'ok' ? 'is-online' : ''}`} />
-          <span>API status: {apiStatus}</span>
-        </div>
-      </section>
-      <footer>Project skeleton · CineHub</footer>
-    </main>
+    <AuthProvider>
+      <Header />
+      <main className="app-main">
+        <Routes />
+      </main>
+    </AuthProvider>
   );
 }

@@ -81,13 +81,14 @@ export class PgAccountsRepository {
     jti: string,
     userId: string,
     ttlSeconds: number,
+    rememberMe = false,
   ): Promise<{ expiresAt: Date }> {
     const row = (
       await db.query<{ expires_at: Date }>(
-        `INSERT INTO sessions(jti,user_id,expires_at)
-         VALUES($1,$2,date_trunc('milliseconds',clock_timestamp())+make_interval(secs=>$3))
+        `INSERT INTO sessions(jti,user_id,expires_at,remember_me)
+         VALUES($1,$2,date_trunc('milliseconds',clock_timestamp())+make_interval(secs=>$3),$4)
          RETURNING expires_at`,
-        [jti, userId, ttlSeconds],
+        [jti, userId, ttlSeconds, rememberMe],
       )
     ).rows[0];
     return { expiresAt: row.expires_at };

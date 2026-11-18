@@ -94,11 +94,16 @@ export class AccountsService {
     if (found.status !== 'ACTIVE') throw new AccountsError(403, 'ACCOUNT_NOT_ACTIVE');
 
     const jti = randomUUID();
+    const rememberMe = req.rememberMe === true;
+    const ttlSeconds = rememberMe
+      ? (this.config.rememberMeTtlSeconds ?? 30 * 24 * 3600)
+      : this.config.sessionTtlSeconds;
     const { expiresAt } = await this.repo.createSession(
       this.pool,
       jti,
       found.id,
-      this.config.sessionTtlSeconds,
+      ttlSeconds,
+      rememberMe,
     );
     await this.repo.touchLastLogin(this.pool, found.id);
     // JWT `exp` is the session row's deadline, so token and database expire together (F1.5).
