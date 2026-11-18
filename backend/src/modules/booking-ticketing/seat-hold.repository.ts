@@ -25,6 +25,11 @@ export interface StoredHold {
   expires_at: Date;
 }
 
+export interface ReleaseOutcome {
+  releasedSeatIds: string[];
+  status: string;
+}
+
 /** SQL only: transaction ownership remains in SeatHoldingService. */
 export class PgSeatHoldRepository {
   async guardSession(tx: PoolClient, ctx: CustomerSession): Promise<void> {
@@ -91,8 +96,8 @@ export class PgSeatHoldRepository {
     tx: PoolClient,
     hold: StoredHold,
     reason: 'RELEASED' | 'EXPIRED',
-  ): Promise<string[]> {
-    if (hold.status !== 'ACTIVE') return [];
+  ): Promise<ReleaseOutcome> {
+    if (hold.status !== 'ACTIVE') return { releasedSeatIds: [], status: hold.status };
     await tx.query(
       'SELECT seat_id FROM showtime_seat_inventory WHERE showtime_id=$1 AND hold_id=$2 ORDER BY seat_id FOR UPDATE',
       [hold.showtime_id, hold.id],
@@ -103,11 +108,13 @@ export class PgSeatHoldRepository {
        WHERE showtime_id=$1 AND hold_id=$2 AND state='HELD' RETURNING seat_id`,
       [hold.showtime_id, hold.id],
     );
-    await tx.query('UPDATE holds SET status=$2,closed_at=$3 WHERE id=$1', [
-      hold.id,
-      hold.expires_at <= now ? 'EXPIRED' : reason,
-      now,
-    ]);
-    return rows.rows.map((row) => row.seat_id);
+    const updated = await tx.query<{ status: string }>(
+      'UPDATE holds SET status=$2,closed_at=$3 WHERE id=$1 RETURNING status',
+      [hold.id, hold.expires_at <= now ? 'EXPIRED' : reason, now],
+    );
+    return {
+      releasedSeatIds: rows.rows.map((row) => row.seat_id),
+      status: updated.rows[0].status,
+    };
   }
 }

@@ -153,6 +153,9 @@ describe(
       app.use('/api/v1/auth', accounts.router);
       app.use('/api/v1', seatHoldRouter);
       app.use('/api', seatHoldRouter);
+      app.use((_req, res) => {
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
+      });
       app.use(accounts.errorHandler);
 
       await new Promise<void>((resolve) => {
@@ -564,6 +567,311 @@ describe(
         await tx3.query('ROLLBACK');
         tx3.release();
       }
+    });
+
+    test('Regression #1: DELETE /api/v1/holds/:holdId on CONVERTED hold returns 409 HOLD_NOT_ACTIVE and replays idempotently', async () => {
+      const holdRes = await call('POST', '/api/v1/showtimes/1/holds', {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+        body: { seatIds: ['1', '2'] },
+      });
+      assert.equal(holdRes.status, 201);
+      const holdId = String(holdRes.body.holdId);
+
+      // Convert hold to permanent booking
+      const tx = await pool.connect();
+      await tx.query('BEGIN');
+      try {
+        await service.validateAndLockForCheckout(holdId, tx, alice.userId);
+        await tx.query('INSERT INTO bookings(id, showtime_id) VALUES(501, 1)');
+        await service.convertHoldToBooking(holdId, '501', tx);
+        await tx.query('COMMIT');
+      } finally {
+        tx.release();
+      }
+
+      const key = randomUUID();
+      const firstDel = await call('DELETE', `/api/v1/holds/${holdId}`, {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+        extraHeaders: { 'Idempotency-Key': key },
+      });
+      assert.equal(firstDel.status, 409);
+      assert.equal(firstDel.body.error.code, 'HOLD_NOT_ACTIVE');
+      assert.equal(firstDel.headers.get('Idempotent-Replay'), 'false');
+
+      // Replay with same key preserves 409 HOLD_NOT_ACTIVE
+      const replayDel = await call('DELETE', `/api/v1/holds/${holdId}`, {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+        extraHeaders: { 'Idempotency-Key': key },
+      });
+      assert.equal(replayDel.status, 409);
+      assert.equal(replayDel.body.error.code, 'HOLD_NOT_ACTIVE');
+      assert.equal(replayDel.headers.get('Idempotent-Replay'), 'true');
+
+      // Verify DB retains CONVERTED hold and SOLD inventory
+      const holdRow = (await pool.query('SELECT status FROM holds WHERE id=$1', [holdId])).rows[0];
+      assert.equal(holdRow.status, 'CONVERTED');
+      const invRows = (
+        await pool.query(
+          'SELECT state, booking_id FROM showtime_seat_inventory WHERE showtime_id=1 AND seat_id=ANY($1::bigint[])',
+          [['1', '2']],
+        )
+      ).rows;
+      assert.ok(invRows.every((r) => r.state === 'SOLD' && r.booking_id === '501'));
+    });
+
+    test('Regression #2: DELETE /api/v1/holds/:holdId on pre-worker expired hold returns 200 with status EXPIRED and frees seats', async () => {
+      const holdRes = await call('POST', '/api/v1/showtimes/1/holds', {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+        body: { seatIds: ['3'] },
+      });
+      assert.equal(holdRes.status, 201);
+      const holdId = String(holdRes.body.holdId);
+
+      // Force hold expiry in DB before background worker runs
+      await pool.query(
+        "UPDATE holds SET expires_at=clock_timestamp()-interval '5 seconds' WHERE id=$1",
+        [holdId],
+      );
+      await pool.query(
+        'UPDATE showtime_seat_inventory SET expires_at=(SELECT expires_at FROM holds WHERE id=$1) WHERE hold_id=$1',
+        [holdId],
+      );
+
+      const delRes = await call('DELETE', `/api/v1/holds/${holdId}`, {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+      });
+      assert.equal(delRes.status, 200);
+      assert.equal(delRes.body.status, 'EXPIRED');
+      assert.deepEqual(delRes.body.releasedSeatIds, ['3']);
+
+      const holdRow = (await pool.query('SELECT status FROM holds WHERE id=$1', [holdId])).rows[0];
+      assert.equal(holdRow.status, 'EXPIRED');
+      const invRow = (
+        await pool.query(
+          'SELECT state, hold_id FROM showtime_seat_inventory WHERE showtime_id=1 AND seat_id=3',
+        )
+      ).rows[0];
+      assert.equal(invRow.state, 'AVAILABLE');
+      assert.equal(invRow.hold_id, null);
+    });
+
+    test('Regression #3: DELETE /api/v1/holds/:holdId on post-worker EXPIRED hold returns 200 with status EXPIRED and empty releasedSeatIds', async () => {
+      const holdRes = await call('POST', '/api/v1/showtimes/1/holds', {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+        body: { seatIds: ['4'] },
+      });
+      assert.equal(holdRes.status, 201);
+      const holdId = String(holdRes.body.holdId);
+
+      await pool.query(
+        "UPDATE holds SET expires_at=clock_timestamp()-interval '5 seconds' WHERE id=$1",
+        [holdId],
+      );
+      await pool.query(
+        'UPDATE showtime_seat_inventory SET expires_at=(SELECT expires_at FROM holds WHERE id=$1) WHERE hold_id=$1',
+        [holdId],
+      );
+      assert.equal(await service.expireHolds(), 1);
+
+      const delRes = await call('DELETE', `/api/v1/holds/${holdId}`, {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+      });
+      assert.equal(delRes.status, 200);
+      assert.equal(delRes.body.status, 'EXPIRED');
+      assert.deepEqual(delRes.body.releasedSeatIds, []);
+    });
+
+    test('Regression #4: validateAndLockForCheckout rejects CANCELLED showtime and INACTIVE room with 409 SHOWTIME_UNAVAILABLE', async () => {
+      // Cancelled showtime
+      const hold1Res = await call('POST', '/api/v1/showtimes/1/holds', {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+        body: { seatIds: ['1'] },
+      });
+      assert.equal(hold1Res.status, 201);
+      await pool.query("UPDATE showtimes SET status='CANCELLED' WHERE id=1");
+
+      const tx1 = await pool.connect();
+      await tx1.query('BEGIN');
+      try {
+        await assert.rejects(
+          () => service.validateAndLockForCheckout(String(hold1Res.body.holdId), tx1, alice.userId),
+          (err: unknown) =>
+            err instanceof SeatHoldError &&
+            err.status === 409 &&
+            err.code === 'SHOWTIME_UNAVAILABLE',
+        );
+      } finally {
+        await tx1.query('ROLLBACK');
+        tx1.release();
+      }
+
+      // Inactive room (using showtime 2 in room 1)
+      const hold2Res = await call('POST', '/api/v1/showtimes/2/holds', {
+        cookie: bob.cookie,
+        csrf: bob.csrf,
+        body: { seatIds: ['2'] },
+      });
+      assert.equal(hold2Res.status, 201);
+      await pool.query("UPDATE rooms SET status='INACTIVE' WHERE id=1");
+
+      const tx2 = await pool.connect();
+      await tx2.query('BEGIN');
+      try {
+        await assert.rejects(
+          () => service.validateAndLockForCheckout(String(hold2Res.body.holdId), tx2, bob.userId),
+          (err: unknown) =>
+            err instanceof SeatHoldError &&
+            err.status === 409 &&
+            err.code === 'SHOWTIME_UNAVAILABLE',
+        );
+      } finally {
+        await tx2.query('ROLLBACK');
+        tx2.release();
+      }
+    });
+
+    test('Regression #5: convertHoldToBooking standalone rejects expired hold (409 HOLD_EXPIRED) and CANCELLED showtime (409 SHOWTIME_UNAVAILABLE)', async () => {
+      // Case A: Expired hold
+      const hold1Res = await call('POST', '/api/v1/showtimes/1/holds', {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+        body: { seatIds: ['5'] },
+      });
+      assert.equal(hold1Res.status, 201);
+      const hold1Id = String(hold1Res.body.holdId);
+      await pool.query(
+        "UPDATE holds SET expires_at=clock_timestamp()-interval '2 seconds' WHERE id=$1",
+        [hold1Id],
+      );
+
+      const tx1 = await pool.connect();
+      await tx1.query('BEGIN');
+      try {
+        await tx1.query('INSERT INTO bookings(id, showtime_id) VALUES(601, 1)');
+        await assert.rejects(
+          () => service.convertHoldToBooking(hold1Id, '601', tx1),
+          (err: unknown) =>
+            err instanceof SeatHoldError && err.status === 409 && err.code === 'HOLD_EXPIRED',
+        );
+      } finally {
+        await tx1.query('ROLLBACK');
+        tx1.release();
+      }
+
+      // Case B: Cancelled showtime
+      const hold2Res = await call('POST', '/api/v1/showtimes/2/holds', {
+        cookie: bob.cookie,
+        csrf: bob.csrf,
+        body: { seatIds: ['6'] },
+      });
+      assert.equal(hold2Res.status, 201);
+      const hold2Id = String(hold2Res.body.holdId);
+      await pool.query("UPDATE showtimes SET status='CANCELLED' WHERE id=2");
+
+      const tx2 = await pool.connect();
+      await tx2.query('BEGIN');
+      try {
+        await tx2.query('INSERT INTO bookings(id, showtime_id) VALUES(602, 2)');
+        await assert.rejects(
+          () => service.convertHoldToBooking(hold2Id, '602', tx2),
+          (err: unknown) =>
+            err instanceof SeatHoldError &&
+            err.status === 409 &&
+            err.code === 'SHOWTIME_UNAVAILABLE',
+        );
+      } finally {
+        await tx2.query('ROLLBACK');
+        tx2.release();
+      }
+    });
+
+    test('Regression #6: security matrix on DELETE & POST /release, pre-worker GET /holds/:id expired, and Malformed JSON', async () => {
+      const holdRes = await call('POST', '/api/v1/showtimes/1/holds', {
+        cookie: alice.cookie,
+        csrf: alice.csrf,
+        body: { seatIds: ['9'] },
+      });
+      assert.equal(holdRes.status, 201);
+      const holdId = String(holdRes.body.holdId);
+
+      // Security matrix for DELETE /api/v1/holds/:id and POST /api/v1/holds/:id/release
+      for (const [method, path] of [
+        ['DELETE', `/api/v1/holds/${holdId}`],
+        ['POST', `/api/v1/holds/${holdId}/release`],
+      ] as const) {
+        const badOrigin = await call(method, path, {
+          cookie: alice.cookie,
+          csrf: alice.csrf,
+          origin: 'https://evil.example',
+        });
+        assert.equal(badOrigin.status, 403);
+        assert.equal(badOrigin.body.error.code, 'ORIGIN_NOT_ALLOWED');
+
+        const missingCsrf = await call(method, path, { cookie: alice.cookie });
+        assert.equal(missingCsrf.status, 403);
+        assert.equal(missingCsrf.body.error.code, 'CSRF_INVALID');
+
+        const adminAttempt = await call(method, path, {
+          cookie: adminUser.cookie,
+          csrf: adminUser.csrf,
+        });
+        assert.equal(adminAttempt.status, 403);
+        assert.equal(adminAttempt.body.error.code, 'FORBIDDEN');
+
+        const distAttempt = await call(method, path, {
+          cookie: distributorUser.cookie,
+          csrf: distributorUser.csrf,
+        });
+        assert.equal(distAttempt.status, 403);
+        assert.equal(distAttempt.body.error.code, 'FORBIDDEN');
+      }
+
+      // GET /api/v1/holds/:id on pre-worker expired hold reports status: EXPIRED & remainingSeconds: 0
+      await pool.query(
+        "UPDATE holds SET expires_at=clock_timestamp()-interval '3 seconds' WHERE id=$1",
+        [holdId],
+      );
+      const getExpired = await call('GET', `/api/v1/holds/${holdId}`, {
+        cookie: alice.cookie,
+        origin: null,
+      });
+      assert.equal(getExpired.status, 200);
+      assert.equal(getExpired.body.status, 'EXPIRED');
+      assert.equal(getExpired.body.remainingSeconds, 0);
+
+      // Malformed JSON -> 400 MALFORMED_JSON
+      const malformedRes = await fetch(`${baseUrl}/api/v1/showtimes/1/holds`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: ORIGIN,
+          cookie: alice.cookie,
+          'x-csrf-token': alice.csrf,
+        },
+        body: '{"seatIds": [',
+      });
+      assert.equal(malformedRes.status, 400);
+      const malformedBody = await malformedRes.json();
+      assert.equal(malformedBody.error.code, 'MALFORMED_JSON');
+    });
+
+    test('Regression #7: route scoping does not leak Cache-Control: no-store to non-seat-hold routes', async () => {
+      const unknownRes = await call('GET', '/api/v1/unknown', { origin: null });
+      assert.equal(unknownRes.status, 404);
+      assert.equal(unknownRes.headers.get('cache-control'), null);
+
+      // Seat-hold routes themselves still set Cache-Control: no-store
+      const seatMapRes = await call('GET', '/api/v1/showtimes/1/seat-map', { origin: null });
+      assert.equal(seatMapRes.status, 200);
+      assert.equal(seatMapRes.headers.get('cache-control'), 'no-store');
     });
   },
 );

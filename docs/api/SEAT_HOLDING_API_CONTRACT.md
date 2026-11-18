@@ -261,6 +261,7 @@ _(Nếu lượt giữ đã quá hạn tại thời điểm truy vấn, server tr
 - **URI:** `DELETE /api/v1/holds/:holdId` _(alias: `POST /api/v1/holds/:holdId/release`)_
 - **Bảo mật:** Cookie `cinehub_session` + `Origin` + `X-CSRF-Token` + role `CUSTOMER`.
 - **Headers tuỳ chọn:** `Idempotency-Key: <uuid-v4>`.
+- **Ghi chú tích hợp Frontend (`SCRUM-88` — Hạ Uyên):** Helper `frontend/src/shared/api/http.ts` hiện hỗ trợ `method?: 'GET' | 'POST'`, nên FE có thể gọi ngay alias `POST /api/v1/holds/:holdId/release` mà không cần sửa `http.ts` (hoặc mở rộng `http.ts` thêm `'DELETE'` nếu muốn dùng `DELETE /api/v1/holds/:holdId`).
 
 #### Response `200 OK`
 
@@ -272,6 +273,20 @@ _(Nếu lượt giữ đã quá hạn tại thời điểm truy vấn, server tr
   "serverTime": "2026-11-18T09:36:15.000Z"
 }
 ```
+
+- Trường `status` luôn phản ánh **đúng trạng thái thực tế trong CSDL** (`"RELEASED"` hoặc `"EXPIRED"`):
+  - Nếu hold đang `ACTIVE` và còn hạn: giải phóng ghế về `AVAILABLE` và trả `status: "RELEASED"`.
+  - Nếu hold đang `ACTIVE` nhưng đã quá `expires_at` (trước khi worker quét): giải phóng ghế về `AVAILABLE`, đóng hold thành `EXPIRED` và trả `status: "EXPIRED"`.
+  - Nếu hold đã `EXPIRED` (sau khi worker quét) hoặc đã `RELEASED` trước đó: trả `200 OK` idempotent với `releasedSeatIds: []` và đúng `status` thực tế (`"EXPIRED"` hoặc `"RELEASED"`).
+
+#### Lỗi Có Thể Gặp
+
+- `400 INVALID_INPUT`: `holdId` không phải BIGINT hợp lệ.
+- `401 SESSION_INVALID`: Phiên đăng nhập không hợp lệ hoặc hết hạn.
+- `403 ORIGIN_NOT_ALLOWED` / `CSRF_INVALID` / `FORBIDDEN`: Sai `Origin`, sai `X-CSRF-Token` hoặc tài khoản không có vai trò `CUSTOMER`.
+- `404 HOLD_NOT_FOUND`: Không tồn tại hoặc lượt giữ thuộc về khách hàng khác.
+- `409 HOLD_NOT_ACTIVE`: Lượt giữ đã được chuyển thành đơn đặt vé hoàn tất (`CONVERTED`) — không thể hủy bằng endpoint nhả giữ ghế.
+- `409 IDEMPOTENCY_KEY_REUSED`: Tái sử dụng cùng `Idempotency-Key` với `holdId` khác.
 
 ---
 
@@ -376,7 +391,8 @@ async validateAndLockForCheckout(
 ```
 
 - Thực hiện khóa đúng thứ tự chống deadlock: `showtimes (FOR SHARE)` → `holds (FOR UPDATE)` → `showtime_seat_inventory ORDER BY seat_id (FOR UPDATE)`.
-- Kiểm tra thời gian sau khi nhận khóa: nếu `status !== 'ACTIVE'` hoặc `expires_at <= clock_timestamp()` sẽ ném `SeatHoldError(409, 'HOLD_EXPIRED')`.
+- Kiểm tra trạng thái suất chiếu và phòng chiếu ngay sau khi khóa `showtimes`: nếu `showtimes.status !== 'SCHEDULED'` hoặc `rooms.status !== 'ACTIVE'` sẽ ném `SeatHoldError(409, 'SHOWTIME_UNAVAILABLE')`. Lưu ý: **không** chặn `start_time <= now` theo đúng thiết kế `db/migrations/004_booking.sql` (hold tạo hợp lệ trước giờ chiếu được giữ đủ 10 phút).
+- Kiểm tra thời gian sau khi nhận đủ khóa: nếu `hold.status !== 'ACTIVE'` hoặc `hold.expires_at <= clock_timestamp()` sẽ ném `SeatHoldError(409, 'HOLD_EXPIRED')`.
 - Xác minh toàn bộ ghế trong `hold_items` vẫn đang `HELD` cho đúng `holdId`; nếu sai lệch ném `SeatHoldError(409, 'SEAT_INVENTORY_MISMATCH')`.
 - Trả về `CheckoutHoldView` chứa `holdId`, `showtimeId`, `userId`, `expiresAt`, `remainingSeconds`, `items` (`seatId`, `seatTypeId`, `seatType`, `unitPrice`) và `totalAmount`.
 
@@ -390,9 +406,12 @@ async convertHoldToBooking(
 ): Promise<void>
 ```
 
+- Thực thi đầy đủ thứ tự khóa chống deadlock 6 bước (`showtimes FOR SHARE` → `holds FOR UPDATE` → `showtime_seat_inventory ORDER BY seat_id FOR UPDATE`) và lấy `clock_timestamp()` **sau khi có đủ khóa**:
+  - Kiểm tra `showtimes.status === 'SCHEDULED'` và `rooms.status === 'ACTIVE'` (`409 SHOWTIME_UNAVAILABLE`).
+  - Kiểm tra `holds.status === 'ACTIVE'` (`409 HOLD_NOT_ACTIVE`) và `holds.expires_at > now` (`409 HOLD_EXPIRED`).
 - Cập nhật `showtime_seat_inventory` từ `HELD` sang `SOLD` (`booking_id = $3, hold_id = NULL, expires_at = NULL`).
 - Kiểm tra bắt buộc số dòng cập nhật phải `> 0` và khớp chính xác với số ghế trong `hold_items`; nếu bất khớp ném `SeatHoldError(500, 'SEAT_CONVERSION_FAILED')` để rollback toàn bộ giao dịch.
-- Cập nhật `holds` sang `status = 'CONVERTED', closed_at = clock_timestamp()`.
+- Cập nhật `holds` sang `status = 'CONVERTED', closed_at = now`.
 
 ### Code Mẫu Tích Hợp Checkout Khớp Schema `db/migrations/004_booking.sql`
 
@@ -524,7 +543,7 @@ export interface SeatMapResponse {
 export interface ReleaseHoldResponse {
   holdId: string;
   releasedSeatIds: string[];
-  status: 'RELEASED';
+  status: 'RELEASED' | 'EXPIRED';
   serverTime: string;
 }
 

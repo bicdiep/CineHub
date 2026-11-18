@@ -48,7 +48,7 @@ export interface HoldView {
 export interface ReleaseView {
   holdId: string;
   releasedSeatIds: string[];
-  status?: string;
+  status: 'RELEASED' | 'EXPIRED' | string;
   serverTime?: string;
 }
 export interface HoldStatusView {

@@ -12,11 +12,11 @@ export type SeatHoldAuth = Pick<
 export function createSeatHoldRouter(controller: SeatHoldController, auth: SeatHoldAuth): Router {
   const router = Router();
 
-  router.use((_req, res, next) => {
+  /** Scoped per-route so mounting on `/api/v1` never leaks `no-store` to unrelated routes. */
+  const noStore: RequestHandler = (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
-  });
-  router.use(auth.originGuard);
+  };
 
   /**
    * Verifies `cinehub_session` cookie via `accounts-permissions` when present on public read routes.
@@ -43,6 +43,8 @@ export function createSeatHoldRouter(controller: SeatHoldController, auth: SeatH
   // Create atomic hold for 1-8 seats (verified CUSTOMER session cookie + CSRF + Origin)
   router.post(
     '/showtimes/:showtimeId/holds',
+    noStore,
+    auth.originGuard,
     auth.authenticate,
     auth.requireCsrf,
     auth.requireRole('CUSTOMER'),
@@ -50,11 +52,19 @@ export function createSeatHoldRouter(controller: SeatHoldController, auth: SeatH
   );
 
   // Query real-time status and remaining countdown (verified CUSTOMER session cookie)
-  router.get('/holds/:holdId', auth.authenticate, auth.requireRole('CUSTOMER'), controller.getHold);
+  router.get(
+    '/holds/:holdId',
+    noStore,
+    auth.authenticate,
+    auth.requireRole('CUSTOMER'),
+    controller.getHold,
+  );
 
   // Early release hold (verified CUSTOMER session cookie + CSRF + Origin)
   router.delete(
     '/holds/:holdId',
+    noStore,
+    auth.originGuard,
     auth.authenticate,
     auth.requireCsrf,
     auth.requireRole('CUSTOMER'),
@@ -62,6 +72,8 @@ export function createSeatHoldRouter(controller: SeatHoldController, auth: SeatH
   );
   router.post(
     '/holds/:holdId/release',
+    noStore,
+    auth.originGuard,
     auth.authenticate,
     auth.requireCsrf,
     auth.requireRole('CUSTOMER'),
@@ -69,8 +81,13 @@ export function createSeatHoldRouter(controller: SeatHoldController, auth: SeatH
   );
 
   // Public seat map availability (optional verified customer session for `heldByMe`)
-  router.get('/showtimes/:showtimeId/seat-map', optionalAuthenticate, controller.getSeatMap);
-  router.get('/showtimes/:showtimeId/seats', optionalAuthenticate, controller.getSeatMap);
+  router.get(
+    '/showtimes/:showtimeId/seat-map',
+    noStore,
+    optionalAuthenticate,
+    controller.getSeatMap,
+  );
+  router.get('/showtimes/:showtimeId/seats', noStore, optionalAuthenticate, controller.getSeatMap);
 
   return router;
 }

@@ -189,12 +189,16 @@ export class SeatHoldingService {
         await this.repo.showtime(tx, ref.showtime_id);
         const hold = await this.repo.ownedHold(tx, req.holdId, ctx.userId);
         if (!hold) return { status: 404, data: { code: 'HOLD_NOT_FOUND' } };
+        if (hold.status === 'CONVERTED') {
+          return { status: 409, data: { code: 'HOLD_NOT_ACTIVE' } };
+        }
+        const released = await this.repo.releaseExpected(tx, hold, 'RELEASED');
         return {
           status: 200,
           data: {
             holdId: hold.id,
-            releasedSeatIds: await this.repo.releaseExpected(tx, hold, 'RELEASED'),
-            status: 'RELEASED',
+            releasedSeatIds: released.releasedSeatIds,
+            status: released.status,
           },
         };
       },
@@ -292,7 +296,10 @@ export class SeatHoldingService {
     if (!ref) throw new SeatHoldError(404, 'HOLD_NOT_FOUND');
 
     // 1. Lock showtime FOR SHARE before locking hold/inventory (consistent deadlock-free lock order)
-    await this.repo.showtime(tx, ref.showtime_id);
+    const show = await this.repo.showtime(tx, ref.showtime_id);
+    if (!show || show.status !== 'SCHEDULED' || show.room_status !== 'ACTIVE') {
+      throw new SeatHoldError(409, 'SHOWTIME_UNAVAILABLE');
+    }
 
     // 2. Lock hold FOR UPDATE
     const hold = (
@@ -377,15 +384,28 @@ export class SeatHoldingService {
   /**
    * For SCRUM-89 (Khang - Payment Checkout).
    * Commits the hold conversion into permanent booking within checkout transaction `tx`.
+   * Enforces the same deadlock-free lock order (showtime -> hold -> inventory) and post-lock clock check.
    */
   async convertHoldToBooking(holdId: string, bookingId: string, tx: PoolClient): Promise<void> {
     databaseId.parse(holdId);
     databaseId.parse(bookingId);
-    const now = await this.repo.now(tx);
 
+    // 1. Read showtime_id from holds
+    const ref = (
+      await tx.query<{ showtime_id: string }>('SELECT showtime_id FROM holds WHERE id=$1', [holdId])
+    ).rows[0];
+    if (!ref) throw new SeatHoldError(404, 'HOLD_NOT_FOUND');
+
+    // 2. Lock showtime FOR SHARE & verify showtime/room status
+    const show = await this.repo.showtime(tx, ref.showtime_id);
+    if (!show || show.status !== 'SCHEDULED' || show.room_status !== 'ACTIVE') {
+      throw new SeatHoldError(409, 'SHOWTIME_UNAVAILABLE');
+    }
+
+    // 3. Lock hold FOR UPDATE & verify ACTIVE status
     const hold = (
-      await tx.query<{ id: string; showtime_id: string; status: string }>(
-        'SELECT id, showtime_id, status FROM holds WHERE id=$1 FOR UPDATE',
+      await tx.query<{ id: string; showtime_id: string; status: string; expires_at: Date }>(
+        'SELECT id, showtime_id, status, expires_at FROM holds WHERE id=$1 FOR UPDATE',
         [holdId],
       )
     ).rows[0];
@@ -393,6 +413,20 @@ export class SeatHoldingService {
     if (!hold) throw new SeatHoldError(404, 'HOLD_NOT_FOUND');
     if (hold.status !== 'ACTIVE') throw new SeatHoldError(409, 'HOLD_NOT_ACTIVE');
 
+    // 4. Lock inventory rows FOR UPDATE in ascending seat_id order
+    await tx.query(
+      `SELECT seat_id FROM showtime_seat_inventory
+       WHERE showtime_id=$1 AND hold_id=$2 ORDER BY seat_id FOR UPDATE`,
+      [hold.showtime_id, hold.id],
+    );
+
+    // 5. Sample database clock AFTER acquiring all locks & verify hold has not expired
+    const now = await this.repo.now(tx);
+    if (hold.expires_at <= now) {
+      throw new SeatHoldError(409, 'HOLD_EXPIRED');
+    }
+
+    // 6. Verify expected seat count, convert HELD -> SOLD, and mark hold CONVERTED
     const expectedCount = Number(
       (
         await tx.query<{ count: string }>(
@@ -402,7 +436,6 @@ export class SeatHoldingService {
       ).rows[0].count,
     );
 
-    // Convert inventory seats from HELD to SOLD
     const updateResult = await tx.query(
       `UPDATE showtime_seat_inventory
        SET state='SOLD', booking_id=$3, hold_id=NULL, expires_at=NULL
@@ -413,7 +446,6 @@ export class SeatHoldingService {
       throw new SeatHoldError(500, 'SEAT_CONVERSION_FAILED');
     }
 
-    // Mark hold as CONVERTED
     await tx.query("UPDATE holds SET status='CONVERTED', closed_at=$2 WHERE id=$1", [hold.id, now]);
   }
 
@@ -431,7 +463,7 @@ export class SeatHoldingService {
         const hold = await this.repo.ownedHold(tx, candidate.id);
         const now = await this.repo.now(tx);
         if (!hold || hold.status !== 'ACTIVE' || hold.expires_at > now) return 0;
-        return (await this.repo.releaseExpected(tx, hold, 'EXPIRED')).length;
+        return (await this.repo.releaseExpected(tx, hold, 'EXPIRED')).releasedSeatIds.length;
       });
     return released;
   }

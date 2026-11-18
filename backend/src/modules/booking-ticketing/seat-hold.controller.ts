@@ -60,7 +60,7 @@ export function getSeatHoldErrorMessage(code: string): string {
     case 'SEAT_INVENTORY_MISMATCH':
       return 'Dữ liệu ghế trong giỏ hàng không khớp với trạng thái kho hiện tại.';
     case 'HOLD_NOT_ACTIVE':
-      return 'Lượt giữ ghế không ở trạng thái sẵn sàng thanh toán.';
+      return 'Lượt giữ ghế không còn ở trạng thái đang giữ.';
     case 'HOLD_NOT_FOUND':
       return 'Không tìm thấy thông tin giữ ghế.';
     case 'HOLD_EXPIRED':
@@ -211,7 +211,6 @@ export class SeatHoldController {
       const released = outcome.data as ReleaseView;
       res.status(outcome.status).json({
         ...released,
-        status: released.status ?? 'RELEASED',
         serverTime: outcome.serverTime,
       });
     } catch (error) {
