@@ -1,112 +1,125 @@
 # CineHub
 
-A responsive web system for cinema management and online ticket booking, with integrated Generative AI features.
+Hệ thống web responsive quản lý rạp chiếu phim và đặt vé trực tuyến, có tích hợp các tính năng Generative AI.
 
-> Course project for **Introduction to Software Engineering** (CQ2024/4), University of Science, VNU-HCM.
+> Đồ án môn **Nhập môn Công nghệ Phần mềm** (CQ2024/4), Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM.
 
-## Overview
+## Tổng quan
 
-CineHub supports the cinema workflow from film submission and showtime scheduling to online ticket booking.
+CineHub hỗ trợ quy trình của rạp chiếu phim, từ khâu gửi phim, xếp lịch chiếu đến đặt vé trực tuyến.
 
-- **Customers:** browse showtimes, choose seats, make simulated payments and receive e-tickets with QR codes.
-- **Film Distributors:** register an account, submit film information, request showtimes and view revenue.
-- **Administrator (Cinema Management):** review requests, assign screening rooms, build the schedule with automatic conflict checking and view statistics.
+- **Khách hàng:** xem lịch chiếu, chọn ghế, thanh toán mô phỏng và nhận vé điện tử có mã QR.
+- **Nhà phát hành phim:** đăng ký tài khoản, gửi thông tin phim, yêu cầu suất chiếu và xem doanh thu.
+- **Quản trị viên (Quản lý rạp):** duyệt yêu cầu, phân phòng chiếu, xếp lịch chiếu có kiểm tra trùng lịch tự động và xem thống kê.
 
-## Key Features
+## Tính năng chính
 
-- Role-based access for Customer, Distributor and Admin.
-- Movie browsing, search and filters.
-- Showtime scheduling with automatic conflict detection. The end time is the start time plus the movie duration plus the cleaning time (15 minutes by default).
-- Temporary seat holding for 10 minutes, with automatic release of expired holds to prevent a seat from being sold twice.
-- Simulated payment and QR code e-tickets.
-- Ticket history and ticket cancellation.
-- Revenue screen for distributors and statistics for Admin.
-- AI features such as spoiler-free movie summaries and personalized movie recommendations. The booking flow is designed to remain usable when the AI service is unavailable.
+- Phân quyền theo vai trò: Khách hàng, Nhà phát hành và Quản trị viên.
+- Xem, tìm kiếm và lọc phim.
+- Xếp lịch chiếu có tự động phát hiện trùng lịch. Giờ kết thúc bằng giờ bắt đầu cộng thời lượng phim cộng thời gian dọn phòng (mặc định 15 phút).
+- Giữ ghế tạm thời trong 10 phút, tự động nhả ghế khi hết hạn để một ghế không bị bán hai lần.
+- Thanh toán mô phỏng và vé điện tử có mã QR.
+- Lịch sử vé và huỷ vé.
+- Màn hình doanh thu cho nhà phát hành và thống kê cho Quản trị viên.
+- Các tính năng AI như tóm tắt phim không spoil và gợi ý phim cá nhân hoá. Luồng đặt vé vẫn dùng được khi dịch vụ AI không hoạt động.
 
-## Tech Stack
+## Công nghệ sử dụng
 
-| Component                        | Technology                                             |
-| :------------------------------- | :----------------------------------------------------- |
-| Front-end                        | React 19 + TypeScript + Vite                           |
-| Back-end                         | Node.js 24 LTS + Express 5 + TypeScript                |
-| Database                         | PostgreSQL 18 + node-postgres + SQL migrations         |
-| AI service                       | Google Gemini API (server-side via AIProvider adapter) |
-| Task management                  | JIRA                                                   |
-| Source control and collaboration | Git and GitHub                                         |
+| Thành phần                   | Công nghệ                                                             |
+| :--------------------------- | :-------------------------------------------------------------------- |
+| Front-end                    | React 19 + TypeScript + Vite                                          |
+| Back-end                     | Node.js 24 LTS + Express 5 + TypeScript                               |
+| Database                     | PostgreSQL (dùng chung trên Supabase) + node-postgres + SQL migration |
+| Dịch vụ AI                   | Google Gemini API (gọi phía server qua adapter AIProvider)            |
+| Quản lý công việc            | JIRA                                                                  |
+| Quản lý mã nguồn và cộng tác | Git và GitHub                                                         |
 
-## Getting Started
+## Bắt đầu
 
 ```bash
-# 1. Clone the repository
+# 1. Clone repository
 git clone https://github.com/bicdiep/CineHub.git
 cd CineHub
 
-# 2. Create the environment file from the template and fill in the values
+# 2. Tạo file môi trường từ file mẫu
 cp .env.example .env
 
-# 3. Install the pinned dependencies
+# 3. Đặt DATABASE_URL trong .env bằng connection string Supabase của nhóm
+#    (hỏi chủ project; xem docs/supabase-setup.md)
+
+# 4. Cài các dependency theo đúng phiên bản đã khoá
 npm ci
 
-# 4. Start PostgreSQL for local development
-docker compose up -d db
-
-# 5. Start the back-end in one terminal
+# 5. Chạy back-end ở một terminal
 npm run dev:api
 
-# 6. Start the front-end in another terminal
+# 6. Chạy front-end ở một terminal khác
 npm run dev:web
 ```
 
-Open `http://localhost:5173`. The front-end proxies `/api` to the back-end at
+Mở `http://localhost:5173`. Front-end chuyển tiếp (proxy) các request `/api` tới back-end ở
 `http://localhost:3000`.
 
-To run the containerized local environment with Nginx, use `docker compose up` and open
+### Database
+
+Cả nhóm dùng chung một database PostgreSQL trên **Supabase**. Hãy dùng connection string loại
+**Session pooler** và giữ `?uselibpqcompat=true&sslmode=require` ở cuối chuỗi. Cách tạo project
+Supabase mới, tạo schema, nạp dữ liệu demo và xử lý lỗi được hướng dẫn trong
+[docs/supabase-setup.md](docs/supabase-setup.md).
+
+Nếu muốn làm việc offline với database local, chạy `docker compose up -d db`, đặt
+`DATABASE_URL=postgres://cinehub:cinehub_dev@localhost:5432/cinehub` trong `.env` và áp dụng
+`db/migrations/schema.sql` (xem [db/migrations/README.md](db/migrations/README.md)). Test integration
+luôn dùng biến riêng `TEST_DATABASE_URL`; tuyệt đối không trỏ biến này vào database Supabase dùng chung.
+
+Để chạy toàn bộ môi trường local bằng container kèm Nginx, dùng `docker compose up` rồi mở
 `http://localhost:8080`.
 
-## Project Structure
+## Cấu trúc dự án
 
 ```text
 .
-├── .github/                 # GitHub templates and repository workflows
-├── backend/                 # Express API and application services
+├── .github/                 # Template GitHub và các workflow của repository
+├── backend/                 # API Express và các service nghiệp vụ
 │   └── src/
-│       ├── config/          # Validated runtime configuration
-│       ├── database/        # PostgreSQL connection pool
-│       └── modules/         # Domain modules: accounts-permissions, movie-catalog, booking-ticketing,
+│       ├── config/          # Cấu hình runtime đã được kiểm tra hợp lệ
+│       ├── database/        # Connection pool PostgreSQL
+│       └── modules/         # Các module nghiệp vụ: accounts-permissions, movie-catalog, booking-ticketing,
 │                            # distributor-admin, scheduling, ai-assistant, health
-├── docs/                    # Project documentation and exported deliverables
-├── frontend/                # React SPA
+├── docs/                    # Tài liệu dự án và các sản phẩm bàn giao đã xuất
+├── frontend/                # Ứng dụng React SPA
 │   └── src/
-│       ├── app/             # App entry and top-level composition
-│       ├── features/        # User-facing features: auth, catalog, booking, distributor, admin, ai
-│       └── shared/          # Shared UI, API client, types and utilities
-├── db/migrations/           # Ordered PostgreSQL schema migrations
-├── infra/nginx/             # Local reverse-proxy configuration
-├── .env.example             # Safe local environment-variable template
-├── compose.yaml             # PostgreSQL, API, web and Nginx for local use
-├── eslint.config.js         # Shared ESLint rules
-├── package.json             # Root npm workspaces and common scripts
-└── tsconfig.base.json       # Shared strict TypeScript settings
+│       ├── app/             # Điểm khởi động app và bố cục cấp cao nhất
+│       ├── features/        # Các tính năng phía người dùng: auth, catalog, booking, distributor, admin, ai
+│       └── shared/          # UI, API client, kiểu dữ liệu và tiện ích dùng chung
+├── database/seeds/          # Dữ liệu demo (SCRUM-84)
+├── db/migrations/           # Các migration schema PostgreSQL theo thứ tự
+├── infra/nginx/             # Cấu hình reverse proxy cho môi trường local
+├── .env.example             # File mẫu biến môi trường (không chứa bí mật)
+├── compose.yaml             # (Tuỳ chọn) PostgreSQL, API, web và Nginx chạy local
+├── eslint.config.js         # Quy tắc ESLint dùng chung
+├── package.json             # npm workspaces gốc và các script chung
+└── tsconfig.base.json       # Cấu hình TypeScript strict dùng chung
 ```
 
-The React code lives in `frontend/`; the API and business logic live in `backend/`. SQL schema
-changes belong in `db/migrations/`, while local proxy and container configuration belong in
-`infra/` and `compose.yaml`.
+Mã React nằm trong `frontend/`; API và logic nghiệp vụ nằm trong `backend/`. Thay đổi schema SQL
+đặt trong `db/migrations/`, còn cấu hình proxy và container cho môi trường local đặt trong `infra/`
+và `compose.yaml`.
 
-## Quality Commands
+## Lệnh kiểm tra chất lượng
 
-- `npm run lint` - check JavaScript and TypeScript conventions
-- `npm run format:check` - check formatting
-- `npm run typecheck` - type-check both workspaces
-- `npm run format` - apply formatting
+- `npm run lint` - kiểm tra quy ước code JavaScript và TypeScript
+- `npm run format:check` - kiểm tra định dạng
+- `npm run typecheck` - kiểm tra kiểu cho cả hai workspace
+- `npm run format` - tự động định dạng lại code
 
-> Never commit the `.env` file or any other secrets to the repository. Keep the template in `.env.example` and store real credentials locally or in the approved secret-management service.
+> Không bao giờ commit file `.env` hay bất kỳ thông tin bí mật nào lên repository. Chỉ giữ file mẫu `.env.example`, còn thông tin đăng nhập thật thì lưu ở máy mình hoặc trong dịch vụ quản lý bí mật đã được duyệt.
 
-## Project Schedule and Milestones
+## Lịch trình và các mốc dự án
 
-The project has five sprints (05/10/2026 – 12/12/2026). The phases follow the course schedule: Inception = Sprint 1, Elaboration = Sprints 2–3, and Construction = Sprints 4–5.
+Dự án gồm năm sprint (05/10/2026 – 12/12/2026). Các giai đoạn theo lịch của môn học: Inception = Sprint 1, Elaboration = Sprint 2–3, Construction = Sprint 4–5.
 
-| Phase        | Sprint   | Dates         | Milestone (Git tag)    |
+| Giai đoạn    | Sprint   | Thời gian     | Mốc (Git tag)          |
 | ------------ | -------- | ------------- | ---------------------- |
 | Inception    | Sprint 1 | 05/10 – 18/10 | –                      |
 | Elaboration  | Sprint 2 | 19/10 – 01/11 | `prototype-s2`         |
@@ -114,46 +127,46 @@ The project has five sprints (05/10/2026 – 12/12/2026). The phases follow the 
 | Construction | Sprint 4 | 14/11 – 27/11 | `build-1`              |
 | Construction | Sprint 5 | 28/11 – 12/12 | `build-2`              |
 
-The milestone tags identify project snapshots:
+Các tag mốc đánh dấu ảnh chụp (snapshot) của dự án:
 
-- `prototype-s2`: internal prototype at the end of Sprint 2.
-- `elaboration-baseline`: the approved architecture and project baseline at the end of Sprint 3.
-- `build-1`: the beta build and its end-to-end demonstration at the end of Sprint 4.
-- `build-2`: the final build and release at the end of Sprint 5.
+- `prototype-s2`: prototype nội bộ vào cuối Sprint 2.
+- `elaboration-baseline`: kiến trúc và baseline dự án đã được duyệt vào cuối Sprint 3.
+- `build-1`: bản build beta và buổi demo end-to-end vào cuối Sprint 4.
+- `build-2`: bản build cuối cùng và phát hành vào cuối Sprint 5.
 
-Tags are annotated Git tags prepared by the Configuration and Build Manager. Under the normal workflow, each tag points to one integrated, buildable commit on `main`. The detailed scope, tagging procedure and any approved exception are documented in [CONTRIBUTING.md](CONTRIBUTING.md). A tag is a snapshot of the whole project at a milestone, not a separate branch for one feature or one team member.
+Các tag là annotated Git tag do Configuration and Build Manager chuẩn bị. Theo quy trình bình thường, mỗi tag trỏ tới một commit đã tích hợp và build được trên `main`. Phạm vi chi tiết, quy trình gắn tag và các ngoại lệ đã được duyệt được ghi trong [CONTRIBUTING.md](CONTRIBUTING.md). Một tag là ảnh chụp của toàn bộ dự án tại một mốc, không phải một nhánh riêng cho một tính năng hay một thành viên.
 
-## Project Management and Documentation
+## Quản lý dự án và tài liệu
 
-- **JIRA** is used to manage the backlog, work items, bugs and change requests. Problems and change requests are submitted as JIRA issues, reviewed at the weekly team meeting, and given one of these dispositions: **Approved**, **Rejected** or **Deferred**.
-- The team keeps project documents in the shared team folder. Documents are exported to this repository at each submission so that the submitted source code and its related documentation can be reviewed together.
-- Documents follow the naming convention `CineHub-<Type>-v<major>.<minor>` (for example, `CineHub-SDP-v1.2`). Every document change must be recorded in its Revision History.
-- The Git remote and shared team folder are the project backups. Every team member keeps a local Git clone. Tags and submitted documents must not be deleted before the end of the course.
+- **JIRA** được dùng để quản lý backlog, công việc, bug và yêu cầu thay đổi. Vấn đề và yêu cầu thay đổi được tạo thành JIRA issue, xem xét trong buổi họp nhóm hằng tuần và được quyết định một trong các kết quả: **Approved**, **Rejected** hoặc **Deferred**.
+- Nhóm lưu tài liệu dự án trong thư mục chung của nhóm. Tài liệu được xuất vào repository này ở mỗi lần nộp bài để mã nguồn và tài liệu liên quan được xem xét cùng nhau.
+- Tài liệu đặt tên theo quy ước `CineHub-<Type>-v<major>.<minor>` (ví dụ `CineHub-SDP-v1.2`). Mọi thay đổi tài liệu phải được ghi vào Revision History của tài liệu đó.
+- Git remote và thư mục chung của nhóm là bản sao lưu của dự án. Mỗi thành viên giữ một bản clone Git ở máy mình. Không được xoá tag và tài liệu đã nộp trước khi kết thúc môn học.
 
-## Contributing
+## Đóng góp
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before making changes. It explains:
+Vui lòng đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi thay đổi. Tài liệu này giải thích:
 
-- GitHub Flow, branch naming and branch lifecycle.
-- Commit message conventions and Pull Request requirements.
-- Code review, approval and merge responsibilities.
-- JIRA issue handling and document management.
-- Milestone tags, baselines, backup and retention rules.
+- GitHub Flow, quy tắc đặt tên nhánh và vòng đời của nhánh.
+- Quy ước commit message và yêu cầu đối với Pull Request.
+- Trách nhiệm review code, phê duyệt và merge.
+- Cách xử lý JIRA issue và quản lý tài liệu.
+- Tag mốc, baseline, quy tắc sao lưu và lưu giữ.
 
-The `main` branch is protected and must remain buildable. All changes enter `main` through a Pull Request linked to its JIRA key and reviewed by at least one other team member. The Configuration and Build Manager performs the merge after the required conditions are satisfied.
+Nhánh `main` được bảo vệ và phải luôn build được. Mọi thay đổi vào `main` đều qua Pull Request gắn với mã JIRA và được ít nhất một thành viên khác review. Configuration and Build Manager thực hiện merge sau khi đủ các điều kiện bắt buộc.
 
-## Team
+## Thành viên
 
-| Member               | Student ID | Role                                                        |
-| -------------------- | ---------- | ----------------------------------------------------------- |
-| Nguyen Thanh Ha Uyen | 24120243   | Team lead, project manager; Developer                       |
-| Duong Thi Bich Diep  | 24120247   | Configuration and build manager; Developer                  |
-| Ngo Thanh Khang      | 24120066   | Requirements analyst, documentation manager; Developer      |
-| Doan Ham Triem       | 24120473   | Test team leader; Developer                                 |
-| Nguyen Quoc Dat      | 24120282   | Architecture and AI integration technical leader; Developer |
+| Thành viên           | MSSV     | Vai trò                                             |
+| -------------------- | -------- | --------------------------------------------------- |
+| Nguyen Thanh Ha Uyen | 24120243 | Trưởng nhóm, quản lý dự án; Developer               |
+| Duong Thi Bich Diep  | 24120247 | Quản lý cấu hình và build; Developer                |
+| Ngo Thanh Khang      | 24120066 | Phân tích yêu cầu, quản lý tài liệu; Developer      |
+| Doan Ham Triem       | 24120473 | Trưởng nhóm kiểm thử; Developer                     |
+| Nguyen Quoc Dat      | 24120282 | Trưởng kỹ thuật kiến trúc và tích hợp AI; Developer |
 
-All members contribute as developers across the project.
+Tất cả thành viên đều tham gia phát triển trong suốt dự án.
 
-## License
+## Giấy phép
 
-This project is for educational purposes. `<Add a license if needed>`
+Dự án phục vụ mục đích học tập. `<Thêm giấy phép nếu cần>`
