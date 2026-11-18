@@ -4,9 +4,7 @@
     "demo_group": "NOW_SHOWING",
     "source_release_date": "2026-11-13",
     "duration_minutes": 116,
-    "genres": [
-      "Thần Thoại"
-    ],
+    "genres": ["Thần Thoại"],
     "source_url": "https://rapchieuphim.com/phim/ebenezer-phep-mau-dem-giang-sinh"
   },
   {
@@ -14,9 +12,7 @@
     "demo_group": "NOW_SHOWING",
     "source_release_date": "2026-11-13",
     "duration_minutes": 77,
-    "genres": [
-      "Hoạt hình"
-    ],
+    "genres": ["Hoạt hình"],
     "source_url": "https://rapchieuphim.com/phim/phim-dien-anh-tham-tu-sieu-mong-ngoi-sao-va-mat-trang"
   },
   {
@@ -24,10 +20,7 @@
     "demo_group": "NOW_SHOWING",
     "source_release_date": "2026-11-13",
     "duration_minutes": 165,
-    "genres": [
-      "Hành Động",
-      "Khoa Học Viễn Tưởng"
-    ],
+    "genres": ["Hành Động", "Khoa Học Viễn Tưởng"],
     "source_url": "https://rapchieuphim.com/phim/dune-hanh-tinh-cat-phan-mot-chieu-lai"
   },
   {
@@ -35,10 +28,7 @@
     "demo_group": "COMING_SOON",
     "source_release_date": "2026-11-20",
     "duration_minutes": 158,
-    "genres": [
-      "Hành Động",
-      "Giả Tưởng"
-    ],
+    "genres": ["Hành Động", "Giả Tưởng"],
     "source_url": "https://rapchieuphim.com/phim/dau-truong-sinh-tu-binh-minh-ngay-chieu-quan"
   },
   {
@@ -46,10 +36,7 @@
     "demo_group": "COMING_SOON",
     "source_release_date": "2026-11-24",
     "duration_minutes": 93,
-    "genres": [
-      "Tâm Lý",
-      "Lịch Sử"
-    ],
+    "genres": ["Tâm Lý", "Lịch Sử"],
     "source_url": "https://rapchieuphim.com/phim/amrum"
   },
   {
@@ -57,11 +44,7 @@
     "demo_group": "COMING_SOON",
     "source_release_date": "2026-11-27",
     "duration_minutes": 112,
-    "genres": [
-      "Tâm Lý",
-      "Hồi Hộp",
-      "Bí Ẩn"
-    ],
+    "genres": ["Tâm Lý", "Hồi Hộp", "Bí Ẩn"],
     "source_url": "https://rapchieuphim.com/phim/me-min-giao-keo-voi-quy"
   }
 ]
