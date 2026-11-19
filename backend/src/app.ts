@@ -9,6 +9,7 @@ import {
   checkoutErrorHandler,
 } from './modules/booking-ticketing/checkout.routes.js';
 import { CheckoutService } from './modules/booking-ticketing/checkout.service.js';
+import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { PgHealthRepository } from './modules/health/health.repository.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
@@ -29,6 +30,7 @@ const accounts = createAccountsModule({
 
 // `simulate` (UC08 A1 demo hook) is honoured outside production only.
 const checkout = new CheckoutService(pool, env.NODE_ENV !== 'production');
+const catalog = createCatalogModule({ pool });
 
 export const app = express();
 
@@ -38,6 +40,7 @@ app.use(accounts.originGuard);
 app.use('/api/v1', createHealthRouter(healthController));
 app.use('/api/v1/auth', accounts.router);
 app.use('/api/v1', createCheckoutRouter(checkout, accounts));
+app.use('/api/v1', catalog.router);
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
