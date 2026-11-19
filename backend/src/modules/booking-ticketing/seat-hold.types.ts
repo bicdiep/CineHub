@@ -76,11 +76,32 @@ export interface SeatMapSeat {
   state: string;
   heldByMe: boolean;
   unitPrice: string | null;
+  /** Layout for the seating chart (UC07 step 2): label is `${rowLabel}${seatNumber}`. */
+  rowLabel: string;
+  seatNumber: number;
+  gridRow: number;
+  gridCol: number;
+  /** 2 for a couple seat (one seat unit, one ticket, two grid columns). */
+  colSpan: number;
+}
+/** Header of the seat selection page: what is being booked (UC07 step 2, UC08 step 3). */
+export interface SeatMapShowtime {
+  movieId: string | null;
+  movieTitle: string | null;
+  roomName: string;
+  screenType: string;
+  startTime: string;
+  /** Cinema local day (YYYY-MM-DD) and time (HH:mm), as in the catalog showtimes API. */
+  date: string;
+  time: string;
+  gridRows: number;
+  gridCols: number;
 }
 export interface SeatMapView {
   showtimeId: string;
   serverTime: string;
   bookable: boolean;
+  showtime: SeatMapShowtime;
   seats: SeatMapSeat[];
 }
 export type HoldErrorCode =

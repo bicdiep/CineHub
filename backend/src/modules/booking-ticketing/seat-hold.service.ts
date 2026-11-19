@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import { CINEMA_TIME_ZONE } from '../movie-catalog/catalog.types.js';
 import { PgSeatHoldRepository } from './seat-hold.repository.js';
 import { createHoldInput, databaseId, releaseHoldInput, SeatHoldError } from './seat-hold.types.js';
 import type {
@@ -501,8 +502,27 @@ export class SeatHoldingService {
       }
       const now = await this.repo.now(tx);
       const show = (
-        await tx.query<{ start_time: Date; status: string; room_id: string; room_status: string }>(
-          'SELECT s.start_time,s.status,s.room_id,r.status AS room_status FROM showtimes s JOIN rooms r ON r.id=s.room_id WHERE s.id=$1',
+        await tx.query<{
+          start_time: Date;
+          status: string;
+          room_id: string;
+          room_status: string;
+          movie_id: string | null;
+          movie_title: string | null;
+          room_name: string;
+          screen_type: string;
+          grid_rows: number;
+          grid_cols: number;
+          local_date: string;
+          local_time: string;
+        }>(
+          `SELECT s.start_time,s.status,s.room_id,r.status AS room_status,
+             s.movie_id,m.title AS movie_title,r.name AS room_name,r.screen_type,
+             r.grid_rows,r.grid_cols,
+             to_char(s.start_time AT TIME ZONE '${CINEMA_TIME_ZONE}','YYYY-MM-DD') AS local_date,
+             to_char(s.start_time AT TIME ZONE '${CINEMA_TIME_ZONE}','HH24:MI') AS local_time
+           FROM showtimes s JOIN rooms r ON r.id=s.room_id
+           LEFT JOIN movies m ON m.id=s.movie_id WHERE s.id=$1`,
           [showtimeId],
         )
       ).rows[0];
@@ -513,7 +533,9 @@ export class SeatHoldingService {
               WHEN i.state='HELD' AND i.expires_at<=$2 THEN 'AVAILABLE' ELSE i.state END AS state,
          COALESCE(i.state='HELD' AND i.expires_at>$2 AND h.user_id=$3,false) AS "heldByMe",
          (SELECT p.price::text FROM seat_type_prices p WHERE p.seat_type_id=s.seat_type_id
-          AND p.effective_from<=$2 ORDER BY p.effective_from DESC LIMIT 1) AS "unitPrice"
+          AND p.effective_from<=$2 ORDER BY p.effective_from DESC LIMIT 1) AS "unitPrice",
+         s.row_label AS "rowLabel",s.seat_number AS "seatNumber",s.grid_row AS "gridRow",
+         s.grid_col AS "gridCol",s.col_span AS "colSpan"
          FROM seats s JOIN seat_types st ON st.id=s.seat_type_id
          LEFT JOIN showtime_seat_inventory i ON i.seat_id=s.id AND i.showtime_id=$1
          LEFT JOIN holds h ON h.id=i.hold_id WHERE s.room_id=$4 AND s.is_active ORDER BY s.id`,
@@ -524,6 +546,17 @@ export class SeatHoldingService {
         serverTime: now.toISOString(),
         bookable:
           show.status === 'SCHEDULED' && show.room_status === 'ACTIVE' && show.start_time > now,
+        showtime: {
+          movieId: show.movie_id,
+          movieTitle: show.movie_title,
+          roomName: show.room_name,
+          screenType: show.screen_type,
+          startTime: show.start_time.toISOString(),
+          date: show.local_date,
+          time: show.local_time,
+          gridRows: show.grid_rows,
+          gridCols: show.grid_cols,
+        },
         seats: seats.rows,
       };
     });

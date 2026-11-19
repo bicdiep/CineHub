@@ -116,6 +116,42 @@ Mọi phản hồi từ nhóm API giữ ghế đều gắn header `Cache-Control
 }
 ```
 
+#### Bố Cục Sơ Đồ & Thông Tin Suất Chiếu (bổ sung bởi SCRUM-88 / CH-71)
+
+Mỗi ghế có thêm `rowLabel`, `seatNumber` (nhãn hiển thị `A1`), `gridRow`, `gridCol` và `colSpan` (`2` = ghế đôi, vẫn tính là 1 ghế trong giới hạn 8 ghế). Phản hồi có thêm đối tượng `showtime` để hiển thị tiêu đề trang chọn ghế:
+
+```json
+{
+  "showtime": {
+    "movieId": "2",
+    "movieTitle": "Tên phim",
+    "roomName": "Demo R1",
+    "screenType": "2D",
+    "startTime": "2026-11-20T07:00:00.000Z",
+    "date": "2026-11-20",
+    "time": "14:00",
+    "gridRows": 3,
+    "gridCols": 6
+  },
+  "seats": [
+    {
+      "seatId": "13",
+      "seatType": "COUPLE",
+      "state": "AVAILABLE",
+      "heldByMe": false,
+      "unitPrice": "200000",
+      "rowLabel": "C",
+      "seatNumber": 1,
+      "gridRow": 3,
+      "gridCol": 1,
+      "colSpan": 2
+    }
+  ]
+}
+```
+
+`date` / `time` là ngày giờ địa phương của rạp (`Asia/Ho_Chi_Minh`), giống API suất chiếu của catalog. Frontend làm mới sơ đồ ghế mỗi 1 giây (F3.2 / NFR2: thay đổi hiển thị trong vòng 2 giây).
+
 #### Quy Tắc Trạng Thái Ghế (`state`)
 
 - `AVAILABLE`: Ghế trống, có thể chọn (bao gồm ghế từng bị giữ nhưng đã quá hạn `expires_at <= serverTime`).
@@ -531,12 +567,28 @@ export interface SeatMapItem {
   state: 'AVAILABLE' | 'HELD' | 'SOLD' | 'BLOCKED' | 'UNAVAILABLE';
   heldByMe: boolean;
   unitPrice: string | null;
+  rowLabel: string;
+  seatNumber: number;
+  gridRow: number;
+  gridCol: number;
+  colSpan: number; // 2 = ghế đôi
 }
 
 export interface SeatMapResponse {
   showtimeId: string;
   serverTime: string;
   bookable: boolean;
+  showtime: {
+    movieId: string | null;
+    movieTitle: string | null;
+    roomName: string;
+    screenType: string;
+    startTime: string;
+    date: string; // YYYY-MM-DD, giờ địa phương của rạp
+    time: string; // HH:mm
+    gridRows: number;
+    gridCols: number;
+  };
   seats: SeatMapItem[];
 }
 
