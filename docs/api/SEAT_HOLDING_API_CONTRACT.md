@@ -176,6 +176,42 @@ Mọi phản hồi từ nhóm API giữ ghế đều gắn header `Cache-Control
   - Ghế đôi (`COUPLE`) chiếm 2 vị trí liền kề trên giao diện với `colSpan = 2` (Screen 06).
   - **Lối đi & ô trống (Screen A5, tr. 51):** Bất kỳ vị trí toạ độ `(r, c)` nào trong khoảng `1 <= r <= gridRows` và `1 <= c <= gridCols` không có bản ghi ghế tương ứng sẽ được coi là lối đi (aisle/walkway) hoặc khoảng trống được thiết lập bởi Quản trị viên. Frontend dựng CSS Grid `grid-template-columns: repeat(gridCols, ...)` và đặt ghế theo `gridRow`/`gridCol`/`colSpan`.
 
+#### Bố Cục Sơ Đồ & Thông Tin Suất Chiếu (bổ sung bởi SCRUM-88 / CH-71)
+
+Mỗi ghế có thêm `rowLabel` (cùng giá trị với `rowCode`), `seatNumber` (nhãn hiển thị `A1`), `gridRow`, `gridCol` và `colSpan` (`2` = ghế đôi, vẫn tính là 1 ghế trong giới hạn 8 ghế). Ngoài `room`, phản hồi có thêm đối tượng `showtime` để hiển thị tiêu đề trang chọn ghế:
+
+```json
+{
+  "showtime": {
+    "movieId": "2",
+    "movieTitle": "Tên phim",
+    "roomName": "Demo R1",
+    "screenType": "2D",
+    "startTime": "2026-11-20T07:00:00.000Z",
+    "date": "2026-11-20",
+    "time": "14:00",
+    "gridRows": 3,
+    "gridCols": 6
+  },
+  "seats": [
+    {
+      "seatId": "13",
+      "seatType": "COUPLE",
+      "state": "AVAILABLE",
+      "heldByMe": false,
+      "unitPrice": "200000",
+      "rowLabel": "C",
+      "seatNumber": 1,
+      "gridRow": 3,
+      "gridCol": 1,
+      "colSpan": 2
+    }
+  ]
+}
+```
+
+`date` / `time` là ngày giờ địa phương của rạp (`Asia/Ho_Chi_Minh`), giống API suất chiếu của catalog. Frontend làm mới sơ đồ ghế mỗi 1 giây (F3.2 / NFR2: thay đổi hiển thị trong vòng 2 giây).
+
 #### Quy Tắc Trạng Thái Ghế (`state`)
 
 - `AVAILABLE`: Ghế trống, có thể chọn (bao gồm ghế từng bị giữ nhưng đã quá hạn `expires_at <= serverTime`).
@@ -603,14 +639,15 @@ export interface HoldStatusResponse {
 
 export interface SeatMapItem {
   seatId: string;
-  rowCode: string;
+  rowLabel: string;
+  rowCode: string; // alias của rowLabel
   row_code: string;
   seatNumber: number;
   seat_number: number;
   label: string; // e.g. "A1", "C4"
   gridRow: number;
   gridCol: number;
-  colSpan: number;
+  colSpan: number; // 2 = ghế đôi
   seatType: 'STANDARD' | 'VIP' | 'COUPLE' | string;
   state: 'AVAILABLE' | 'HELD' | 'SOLD' | 'BLOCKED' | 'UNAVAILABLE';
   heldByMe: boolean;
@@ -629,7 +666,18 @@ export interface SeatMapResponse {
   showtimeId: string;
   serverTime: string;
   bookable: boolean;
-  room?: SeatMapRoom;
+  showtime: {
+    movieId: string | null;
+    movieTitle: string | null;
+    roomName: string;
+    screenType: string;
+    startTime: string;
+    date: string; // YYYY-MM-DD, giờ địa phương của rạp
+    time: string; // HH:mm
+    gridRows: number;
+    gridCols: number;
+  };
+  room: SeatMapRoom;
   seats: SeatMapItem[];
 }
 

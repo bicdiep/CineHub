@@ -5,6 +5,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly fields: string[] = [],
+    /** Extra fields of the error body, e.g. `unavailableSeatIds` of SEAT_CONFLICT (UC07 A1). */
+    readonly details: Record<string, unknown> = {},
   ) {
     super(code);
   }
@@ -40,9 +42,14 @@ export async function apiRequest<T>(
 
   if (response.status === 204) return undefined as T;
   const payload = (await response.json().catch(() => ({}))) as {
-    error?: { code?: string; fields?: string[] };
+    error?: { code?: string; fields?: string[] } & Record<string, unknown>;
   };
   if (!response.ok)
-    throw new ApiError(response.status, payload.error?.code ?? 'UNKNOWN', payload.error?.fields);
+    throw new ApiError(
+      response.status,
+      payload.error?.code ?? 'UNKNOWN',
+      payload.error?.fields,
+      payload.error ?? {},
+    );
   return payload as T;
 }

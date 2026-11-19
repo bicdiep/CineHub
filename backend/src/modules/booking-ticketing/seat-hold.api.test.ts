@@ -32,11 +32,12 @@ const accountsConfig: AccountsConfig = {
 };
 
 const BOOKING_TABLES_SQL = `
-CREATE TABLE rooms (id bigint PRIMARY KEY, name text NOT NULL DEFAULT 'Room 1', screen_type text NOT NULL DEFAULT '2D', grid_rows integer NOT NULL DEFAULT 10, grid_cols integer NOT NULL DEFAULT 10, status text NOT NULL);
+CREATE TABLE rooms (id bigint PRIMARY KEY, name text NOT NULL DEFAULT 'Test room', screen_type text NOT NULL DEFAULT '2D', grid_rows integer NOT NULL DEFAULT 1, grid_cols integer NOT NULL DEFAULT 10, status text NOT NULL);
+CREATE TABLE movies (id bigint PRIMARY KEY, title text NOT NULL);
 CREATE TABLE seat_types (id bigint PRIMARY KEY, code text NOT NULL CHECK (code IN ('STANDARD','VIP','COUPLE')));
 CREATE TABLE seat_type_prices (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, seat_type_id bigint REFERENCES seat_types(id), price bigint NOT NULL CHECK (price>=0), effective_from timestamptz NOT NULL, UNIQUE(seat_type_id,effective_from));
 CREATE TABLE seats (id bigint PRIMARY KEY, room_id bigint REFERENCES rooms(id), row_label text NOT NULL DEFAULT 'A', seat_number integer NOT NULL DEFAULT 1, seat_type_id bigint REFERENCES seat_types(id), grid_row integer NOT NULL DEFAULT 1, grid_col integer NOT NULL DEFAULT 1, col_span integer NOT NULL DEFAULT 1, is_active boolean NOT NULL DEFAULT true, is_blocked boolean NOT NULL DEFAULT false);
-CREATE TABLE showtimes (id bigint PRIMARY KEY, room_id bigint REFERENCES rooms(id), start_time timestamptz NOT NULL, status text NOT NULL DEFAULT 'SCHEDULED');
+CREATE TABLE showtimes (id bigint PRIMARY KEY, room_id bigint REFERENCES rooms(id), start_time timestamptz NOT NULL, status text NOT NULL DEFAULT 'SCHEDULED', movie_id bigint REFERENCES movies(id));
 CREATE TABLE holds (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, showtime_id bigint REFERENCES showtimes(id), user_id bigint REFERENCES users(id), session_id text REFERENCES sessions(jti), status text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','EXPIRED','RELEASED','CONVERTED')), expires_at timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT clock_timestamp(), closed_at timestamptz, UNIQUE(id,showtime_id));
 CREATE TABLE hold_items (hold_id bigint REFERENCES holds(id), seat_id bigint REFERENCES seats(id), seat_type_id bigint REFERENCES seat_types(id), unit_price bigint NOT NULL CHECK (unit_price>=0), PRIMARY KEY(hold_id,seat_id));
 CREATE TABLE bookings (id bigint PRIMARY KEY, showtime_id bigint REFERENCES showtimes(id), UNIQUE(id,showtime_id));
@@ -277,6 +278,14 @@ describe(
       assert.equal(guestRes.body.seats[0].state, 'AVAILABLE');
       assert.equal(guestRes.body.seats[0].heldByMe, false);
       assert.equal(guestRes.body.seats[0].unitPrice, '90000');
+      // Layout and header used by the UC07 seating chart (SCRUM-88).
+      assert.equal(guestRes.body.seats[0].rowLabel, 'A');
+      assert.equal(guestRes.body.seats[0].gridRow, 1);
+      assert.equal(guestRes.body.seats[0].colSpan, 1);
+      assert.equal(guestRes.body.showtime.roomName, 'Test room');
+      assert.equal(guestRes.body.showtime.gridCols, 10);
+      assert.match(guestRes.body.showtime.date, /^\d{4}-\d{2}-\d{2}$/);
+      assert.match(guestRes.body.showtime.time, /^\d{2}:\d{2}$/);
 
       // Alice acquires hold using real session cookie + CSRF + Origin
       const holdRes = await call('POST', '/api/v1/showtimes/1/holds', {
