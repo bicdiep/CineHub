@@ -7,6 +7,7 @@ dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) }
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(20),
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(32),
   JWT_ISSUER: z.string().min(1).default('cinehub'),

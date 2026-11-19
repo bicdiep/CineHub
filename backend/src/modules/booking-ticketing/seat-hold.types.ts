@@ -3,9 +3,18 @@ import { z } from 'zod';
 // PostgreSQL BIGINT identifiers and amounts cross JSON boundaries as decimal strings.
 export const databaseId = z
   .string()
-  .regex(/^[1-9]\d{0,18}$/)
-  // Zod 4 still runs refine() after a failed regex, and BigInt('abc') throws SyntaxError (HTTP 500).
-  .refine((v) => !/^[1-9]\d{0,18}$/.test(v) || BigInt(v) <= 9223372036854775807n);
+  .regex(/^[1-9]\d{0,18}$/, { message: 'Database ID must be a positive integer decimal string' })
+  .refine(
+    (v) => {
+      if (!/^[1-9]\d{0,18}$/.test(v)) return false;
+      try {
+        return BigInt(v) <= 9223372036854775807n;
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Database ID exceeds maximum allowed 64-bit signed integer' },
+  );
 export const requestKey = z
   .string()
   .min(1)
@@ -36,20 +45,98 @@ export interface HoldItem {
   seatTypeId: string;
   seatType: string;
   unitPrice: string;
+  rowCode?: string;
+  row_code?: string;
+  seatNumber?: number;
+  seat_number?: number;
+  label?: string;
 }
 export interface HoldView {
   holdId: string;
   showtimeId: string;
   expiresAt: string;
+  serverTime?: string;
+  remainingSeconds?: number;
   items: HoldItem[];
   totalAmount: string;
 }
 export interface ReleaseView {
   holdId: string;
   releasedSeatIds: string[];
+  status: 'RELEASED' | 'EXPIRED' | string;
+  serverTime?: string;
 }
+export interface HoldStatusView {
+  holdId: string;
+  showtimeId: string;
+  status: 'ACTIVE' | 'EXPIRED' | 'RELEASED' | 'CONVERTED' | string;
+  expiresAt: string;
+  serverTime: string;
+  remainingSeconds: number;
+  items: HoldItem[];
+  totalAmount: string;
+}
+export interface CheckoutHoldView {
+  holdId: string;
+  showtimeId: string;
+  userId: string;
+  expiresAt: string;
+  remainingSeconds: number;
+  items: HoldItem[];
+  totalAmount: string;
+}
+export interface SeatMapSeat {
+  seatId: string;
+  seatType: string;
+  state: string;
+  heldByMe: boolean;
+  unitPrice: string | null;
+  rowCode: string;
+  row_code: string;
+  seatNumber: number;
+  seat_number: number;
+  label: string;
+  gridRow: number;
+  gridCol: number;
+  colSpan: number;
+}
+export interface SeatMapRoom {
+  id: string;
+  name: string;
+  screenType: string;
+  gridRows: number;
+  gridCols: number;
+}
+export interface SeatMapView {
+  showtimeId: string;
+  serverTime: string;
+  bookable: boolean;
+  room?: SeatMapRoom;
+  seats: SeatMapSeat[];
+}
+export type HoldErrorCode =
+  | 'SESSION_INVALID'
+  | 'CUSTOMER_REQUIRED'
+  | 'FORBIDDEN'
+  | 'CSRF_INVALID'
+  | 'ORIGIN_NOT_ALLOWED'
+  | 'SHOWTIME_NOT_FOUND'
+  | 'SHOWTIME_UNAVAILABLE'
+  | 'INVALID_INPUT'
+  | 'INVALID_SEATS'
+  | 'SEAT_CONFLICT'
+  | 'HOLD_NOT_FOUND'
+  | 'HOLD_EXPIRED'
+  | 'SEAT_INVENTORY_MISMATCH'
+  | 'HOLD_NOT_ACTIVE'
+  | 'SEAT_CONVERSION_FAILED'
+  | 'PRICE_UNAVAILABLE'
+  | 'IDEMPOTENCY_KEY_REUSED'
+  | 'REQUEST_PENDING';
+
 export interface BusinessConflict {
   code: string;
+  message?: string;
   unavailableSeatIds?: string[];
 }
 export interface HoldResult<T> {
