@@ -69,12 +69,7 @@ function Routes() {
   }
   if (checkout) return guarded ? null : <CheckoutPage holdId={checkout[1]} />;
   if (ticket) return guarded ? null : <ETicketPage bookingId={ticket[1]} />;
-  return (
-    <section className="auth-card wide">
-      <h1>CineHub</h1>
-      <p>{session ? 'Bạn đã đăng nhập.' : 'Đăng nhập để đặt vé xem phim.'}</p>
-    </section>
-  );
+
   // UC06: movie details (step 1/5) and showtimes (step 2/5); keyed so each movie loads fresh.
   const details = matchPath('/movies/:id', path);
   if (details) return <MovieDetailsPage key={details.id} movieId={details.id!} />;
