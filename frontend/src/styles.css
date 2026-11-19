@@ -322,3 +322,169 @@ body {
 .center-note {
   text-align: center;
 }
+
+/* ---- CH-72: checkout and e-ticket (tokens only, see docs/design_rules.md §2.1) ---- */
+.checkout-movie {
+  margin: 0;
+  font-size: var(--font-size-title-section);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-deep);
+}
+.checkout-meta {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+.hold-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-input);
+  color: var(--color-info-text);
+}
+.hold-timer strong {
+  font-size: var(--font-size-price-lg);
+  font-variant-numeric: tabular-nums;
+}
+.hold-timer.is-urgent {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
+}
+.seat-lines {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.seat-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-target-min);
+  align-items: center;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.seat-lines-total {
+  font-size: var(--font-size-price-lg);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-deep);
+}
+.pay-methods {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+.pay-methods legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-deep);
+}
+.pay-method {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target-min);
+  margin-bottom: var(--space-2);
+  padding: 0 var(--space-3);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+.pay-method:has(input:checked) {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+}
+.pay-note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+.checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.checkout-actions .btn {
+  flex: 1 1 8rem;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(32rem, calc(100% - var(--space-8)));
+  padding: var(--space-3) var(--space-4);
+  transform: translateX(-50%);
+  border: 1px solid;
+  border-radius: var(--radius-input);
+  box-shadow: var(--shadow-modal);
+}
+.toast-error {
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error-text);
+}
+.toast-success {
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+.toast-warning {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
+}
+.toast-info {
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
+.toast-close {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  margin-left: auto;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.ticket-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+.ticket-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border-dashed);
+  border-radius: var(--radius-card);
+}
+.ticket-seat {
+  margin: 0;
+  font-size: var(--font-size-title-section);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-deep);
+}
+.qr-code {
+  display: block;
+  width: 10rem;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-input);
+}

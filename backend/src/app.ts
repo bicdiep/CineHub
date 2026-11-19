@@ -4,6 +4,11 @@ import { env } from './config/env.js';
 import { pool } from './database/pool.js';
 import { accountsConfigFromEnv } from './modules/accounts-permissions/accounts.config.js';
 import { createAccountsModule } from './modules/accounts-permissions/accounts.module.js';
+import {
+  createCheckoutRouter,
+  checkoutErrorHandler,
+} from './modules/booking-ticketing/checkout.routes.js';
+import { CheckoutService } from './modules/booking-ticketing/checkout.service.js';
 import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { PgHealthRepository } from './modules/health/health.repository.js';
@@ -23,6 +28,8 @@ const accounts = createAccountsModule({
   revocation: { async releaseHoldsOfSession() {} },
 });
 
+// `simulate` (UC08 A1 demo hook) is honoured outside production only.
+const checkout = new CheckoutService(pool, env.NODE_ENV !== 'production');
 const catalog = createCatalogModule({ pool });
 
 export const app = express();
@@ -32,6 +39,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(accounts.originGuard);
 app.use('/api/v1', createHealthRouter(healthController));
 app.use('/api/v1/auth', accounts.router);
+app.use('/api/v1', createCheckoutRouter(checkout, accounts));
 app.use('/api/v1', catalog.router);
 
 app.use((_request, response) => {
@@ -39,6 +47,7 @@ app.use((_request, response) => {
 });
 
 app.use(accounts.errorHandler);
+app.use(checkoutErrorHandler);
 
 app.use(
   (
