@@ -9,9 +9,15 @@ export function useCountdown(expiresAt: string, serverTime: string): number | nu
   useEffect(() => {
     const expires = Date.parse(expiresAt);
     const skew = Date.parse(serverTime) - Date.now();
-    const tick = () => setRemaining(Math.max(0, expires - (Date.now() + skew)));
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const tick = () => {
+      const left = Math.max(0, expires - (Date.now() + skew));
+      setRemaining(left);
+      // The hold has expired: stop ticking in the background.
+      if (left === 0) clearInterval(timer);
+    };
     const first = setTimeout(tick, 0);
-    const timer = setInterval(tick, 500);
+    timer = setInterval(tick, 500);
     return () => {
       clearTimeout(first);
       clearInterval(timer);

@@ -50,13 +50,14 @@ function goToLogin() {
 
 /** Step 3/5 of the booking flow: UC07 Select Seats & Hold 10 min (included by UC08). */
 export function SeatSelectionPage({ showtimeId }: { showtimeId: string }) {
-  const { session } = useAuth();
+  const { session, loading } = useAuth();
 
-  // UC06 A4 / UC08 A6: booking needs a logged-in Customer.
+  // UC06 A4 / UC08 A6: booking needs a logged-in Customer. Wait for the session to be restored
+  // on reload (F5) before deciding, or a logged-in customer is sent to the login page.
   useEffect(() => {
-    if (!session) goToLogin();
-  }, [session]);
-  if (!session) return null;
+    if (!loading && !session) goToLogin();
+  }, [loading, session]);
+  if (loading || !session) return null;
   if (session.role !== 'CUSTOMER')
     return (
       <div className="booking-page">
@@ -210,7 +211,8 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
 
   // UC07 steps 6-7: confirm the selection, then the server holds all seats or none.
   async function confirm() {
-    if (!map || !selected.length) return;
+    // Ignore a double click while the hold request is still in flight.
+    if (busy || !map || !selected.length) return;
     const seats = [...selected].sort().join(',');
     if (holdKey.current?.seats !== seats) holdKey.current = { seats, key: crypto.randomUUID() };
     setBusy(true);
