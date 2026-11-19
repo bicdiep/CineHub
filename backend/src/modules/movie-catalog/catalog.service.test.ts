@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { CatalogRepository, MovieDetailsRow, ShowtimeRow } from './catalog.repository.js';
+import { CatalogService, safeHttpUrl } from './catalog.service.js';
+import { CatalogError } from './catalog.types.js';
+
+const NOW = new Date('2026-11-18T03:00:00Z');
+
+const movie: MovieDetailsRow = {
+  id: '7',
+  title: 'Dune',
+  duration_min: 165,
+  release_date: '2026-11-13',
+  poster_path: null,
+  genres: ['Hành Động'],
+  is_released: true,
+  synopsis: 'Sa mạc.',
+  trailer_url: 'https://www.youtube.com/watch?v=abc',
+};
+
+function fakeRepo(overrides: Partial<CatalogRepository> = {}) {
+  const calls: unknown[][] = [];
+  const repo: CatalogRepository = {
+    async listMovies(...args) {
+      calls.push(args);
+      return { rows: [movie], total: 1 };
+    },
+    async findPublishedMovie(id) {
+      return id === '7' ? movie : null;
+    },
+    async listUpcomingShowtimes() {
+      return [];
+    },
+    ...overrides,
+  };
+  return { repo, calls };
+}
+
+test('listMovies applies defaults and maps rows to the API shape', async () => {
+  const { repo, calls } = fakeRepo();
+  const page = await new CatalogService(repo, () => NOW).listMovies({});
+  assert.deepEqual(calls[0], ['NOW_SHOWING', 12, 0, NOW]);
+  assert.deepEqual(page, {
+    data: [
+      {
+        id: '7',
+        title: 'Dune',
+        durationMin: 165,
+        releaseDate: '2026-11-13',
+        posterUrl: null,
+        genres: ['Hành Động'],
+        group: 'NOW_SHOWING',
+      },
+    ],
+    meta: { page: 1, pageSize: 12, total: 1 },
+  });
+});
+
+test('listMovies converts page to offset for Coming Soon', async () => {
+  const { repo, calls } = fakeRepo();
+  await new CatalogService(repo, () => NOW).listMovies({
+    group: 'COMING_SOON',
+    page: '3',
+    pageSize: '5',
+  });
+  assert.deepEqual(calls[0], ['COMING_SOON', 5, 10, NOW]);
+});
+
+test('listMovies rejects an unknown group or an oversized page', async () => {
+  const service = new CatalogService(fakeRepo().repo, () => NOW);
+  for (const query of [{ group: 'ALL' }, { pageSize: '500' }, { page: '0' }]) {
+    await assert.rejects(service.listMovies(query), (e: unknown) => {
+      assert.ok(e instanceof CatalogError);
+      assert.equal(e.status, 400);
+      return true;
+    });
+  }
+});
+
+test('getMovie returns details and 404 for missing or malformed ids (UC06 A1)', async () => {
+  const service = new CatalogService(fakeRepo().repo, () => NOW);
+  const details = await service.getMovie('7');
+  assert.equal(details.synopsis, 'Sa mạc.');
+  assert.equal(details.trailerUrl, 'https://www.youtube.com/watch?v=abc');
+  for (const id of ['8', 'abc', '0', '1; DROP TABLE movies']) {
+    await assert.rejects(service.getMovie(id), (e: unknown) => {
+      assert.ok(e instanceof CatalogError);
+      assert.equal(e.code, 'MOVIE_NOT_FOUND');
+      return true;
+    });
+  }
+});
+
+test('poster and trailer links never expose non-http schemes', async () => {
+  assert.equal(safeHttpUrl('javascript:alert(1)'), null);
+  assert.equal(safeHttpUrl('not a url'), null);
+  const { repo } = fakeRepo({
+    async findPublishedMovie() {
+      return { ...movie, poster_path: '//evil.example/x.png', trailer_url: 'javascript:alert(1)' };
+    },
+  });
+  const details = await new CatalogService(repo, () => NOW).getMovie('7');
+  assert.equal(details.posterUrl, null);
+  assert.equal(details.trailerUrl, null);
+});
+
+test('listShowtimes maps rows and requires a published movie', async () => {
+  const row: ShowtimeRow = {
+    id: '42',
+    start_time: new Date('2026-11-19T07:00:00Z'),
+    local_date: '2026-11-19',
+    local_time: '14:00',
+    room_id: '1',
+    room_name: 'Demo R1',
+    screen_type: '2D',
+    available_seats: '15',
+    prices: [{ seatType: 'STANDARD', price: 90000 }],
+  };
+  let asOfSeen: Date | null = null;
+  const { repo } = fakeRepo({
+    async listUpcomingShowtimes(_id, asOf) {
+      asOfSeen = asOf;
+      return [row];
+    },
+  });
+  const service = new CatalogService(repo, () => NOW);
+  assert.deepEqual(await service.listShowtimes('7'), [
+    {
+      id: '42',
+      startTime: '2026-11-19T07:00:00.000Z',
+      date: '2026-11-19',
+      time: '14:00',
+      room: { id: '1', name: 'Demo R1', screenType: '2D' },
+      availableSeats: 15,
+      prices: [{ seatType: 'STANDARD', price: 90000 }],
+    },
+  ]);
+  assert.equal(asOfSeen, NOW);
+  await assert.rejects(service.listShowtimes('8'), CatalogError);
+});
