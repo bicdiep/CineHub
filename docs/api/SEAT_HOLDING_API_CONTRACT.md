@@ -5,7 +5,7 @@
 >
 > - **Nguyễn Thanh Hạ Uyên** (`SCRUM-88` / CH-71: Giao diện sơ đồ ghế & bộ đếm ngược 10 phút)
 > - **Ngô Thành Khang** (`SCRUM-89` / CH-72: Giao dịch thanh toán giả lập & xuất vé QR)
-> - **Bùi Thế Triêm** (`SCRUM-97` / `SCRUM-92`: Kiểm thử tích hợp & kiểm thử đồng thời)  
+> - **Đoàn Hàm Triêm** (`SCRUM-97` / `SCRUM-92`: Kiểm thử tích hợp & kiểm thử đồng thời)  
 >   **Tác giả:** Nguyễn Quốc Đạt (`SCRUM-87` Owner)  
 >   **Phiên bản đồng bộ:** Khớp 100% với `accounts-permissions` (`SCRUM-70`) và schema `db/migrations/001`–`004` trên `main`
 
@@ -76,9 +76,24 @@ Mọi phản hồi từ nhóm API giữ ghế đều gắn header `Cache-Control
   "showtimeId": "1",
   "serverTime": "2026-11-18T09:32:00.000Z",
   "bookable": true,
+  "room": {
+    "id": "1",
+    "name": "Screen 01 - Cinema A",
+    "screenType": "2D",
+    "gridRows": 10,
+    "gridCols": 12
+  },
   "seats": [
     {
       "seatId": "1",
+      "rowCode": "A",
+      "row_code": "A",
+      "seatNumber": 1,
+      "seat_number": 1,
+      "label": "A1",
+      "gridRow": 1,
+      "gridCol": 1,
+      "colSpan": 1,
       "seatType": "STANDARD",
       "state": "AVAILABLE",
       "heldByMe": false,
@@ -86,6 +101,14 @@ Mọi phản hồi từ nhóm API giữ ghế đều gắn header `Cache-Control
     },
     {
       "seatId": "7",
+      "rowCode": "B",
+      "row_code": "B",
+      "seatNumber": 1,
+      "seat_number": 1,
+      "label": "B1",
+      "gridRow": 2,
+      "gridCol": 1,
+      "colSpan": 1,
       "seatType": "VIP",
       "state": "HELD",
       "heldByMe": true,
@@ -93,6 +116,14 @@ Mọi phản hồi từ nhóm API giữ ghế đều gắn header `Cache-Control
     },
     {
       "seatId": "8",
+      "rowCode": "C",
+      "row_code": "C",
+      "seatNumber": 4,
+      "seat_number": 4,
+      "label": "C4",
+      "gridRow": 3,
+      "gridCol": 7,
+      "colSpan": 2,
       "seatType": "COUPLE",
       "state": "HELD",
       "heldByMe": true,
@@ -100,6 +131,14 @@ Mọi phản hồi từ nhóm API giữ ghế đều gắn header `Cache-Control
     },
     {
       "seatId": "9",
+      "rowCode": "C",
+      "row_code": "C",
+      "seatNumber": 5,
+      "seat_number": 5,
+      "label": "C5",
+      "gridRow": 3,
+      "gridCol": 9,
+      "colSpan": 1,
       "seatType": "STANDARD",
       "state": "SOLD",
       "heldByMe": false,
@@ -107,6 +146,14 @@ Mọi phản hồi từ nhóm API giữ ghế đều gắn header `Cache-Control
     },
     {
       "seatId": "10",
+      "rowCode": "D",
+      "row_code": "D",
+      "seatNumber": 1,
+      "seat_number": 1,
+      "label": "D1",
+      "gridRow": 4,
+      "gridCol": 1,
+      "colSpan": 1,
       "seatType": "STANDARD",
       "state": "BLOCKED",
       "heldByMe": false,
@@ -116,9 +163,22 @@ Mọi phản hồi từ nhóm API giữ ghế đều gắn header `Cache-Control
 }
 ```
 
+#### Quy Tắc Mapping Sơ Đồ & Nhãn Ghế (UI Prototype v1.0 §4.7 & §4.21)
+
+- **Nhãn ghế (`label` / `rowCode` / `seatNumber`):**
+  - `rowCode` (alias `row_code`): Chữ cái hàng ghế (A, B, C...).
+  - `seatNumber` (alias `seat_number`): Số thứ tự ghế trong hàng (1, 2, 3...).
+  - `label`: Chuỗi định danh ghế trực quan cho khách hàng (kết hợp `rowCode + seatNumber`, VD: `"A1"`, `"B1"`, `"C4"`, `"C5"` theo Screen 06 tr. 26–27).
+- **Toạ độ lưới phòng chiếu (`gridRow`, `gridCol`, `colSpan`):**
+  - Khung phòng chiếu được định nghĩa bởi `room.gridRows` và `room.gridCols`.
+  - Mỗi ghế nằm tại toạ độ hàng `gridRow` và cột bắt đầu `gridCol` (1-based).
+  - Ghế đơn (`STANDARD`, `VIP`) có `colSpan = 1`.
+  - Ghế đôi (`COUPLE`) chiếm 2 vị trí liền kề trên giao diện với `colSpan = 2` (Screen 06).
+  - **Lối đi & ô trống (Screen A5, tr. 51):** Bất kỳ vị trí toạ độ `(r, c)` nào trong khoảng `1 <= r <= gridRows` và `1 <= c <= gridCols` không có bản ghi ghế tương ứng sẽ được coi là lối đi (aisle/walkway) hoặc khoảng trống được thiết lập bởi Quản trị viên. Frontend dựng CSS Grid `grid-template-columns: repeat(gridCols, ...)` và đặt ghế theo `gridRow`/`gridCol`/`colSpan`.
+
 #### Bố Cục Sơ Đồ & Thông Tin Suất Chiếu (bổ sung bởi SCRUM-88 / CH-71)
 
-Mỗi ghế có thêm `rowLabel`, `seatNumber` (nhãn hiển thị `A1`), `gridRow`, `gridCol` và `colSpan` (`2` = ghế đôi, vẫn tính là 1 ghế trong giới hạn 8 ghế). Phản hồi có thêm đối tượng `showtime` để hiển thị tiêu đề trang chọn ghế:
+Mỗi ghế có thêm `rowLabel` (cùng giá trị với `rowCode`), `seatNumber` (nhãn hiển thị `A1`), `gridRow`, `gridCol` và `colSpan` (`2` = ghế đôi, vẫn tính là 1 ghế trong giới hạn 8 ghế). Ngoài `room`, phản hồi có thêm đối tượng `showtime` để hiển thị tiêu đề trang chọn ghế:
 
 ```json
 {
@@ -350,7 +410,7 @@ sequenceDiagram
     end
 
     alt Hết 10 phút chưa thanh toán
-        UI->>Customer: Hiển thị thông báo hết hạn giữ ghế (A3)
+        UI->>Customer: Hiển thị thông báo hết hạn giữ ghế (A2 theo UCS v1.2 §2.7.2.2)
         UI->>API: GET /api/v1/showtimes/:id/seat-map (Làm mới sơ đồ ghế)
     else Chuyển sang thanh toán (Checkout)
         UI->>Customer: Chuyển hướng sang trang Thanh toán kèm holdId
@@ -375,13 +435,23 @@ export function createCountdownController(
   const expiresAtMs = Date.parse(sync.expiresAt);
   const clientClockSkewMs = serverTimeMs - Date.now();
   let timerId: ReturnType<typeof setInterval> | null = null;
+  let isStopped = false;
 
   function calculateSecondsRemaining(): number {
     const estimatedServerNow = Date.now() + clientClockSkewMs;
     return Math.max(0, Math.floor((expiresAtMs - estimatedServerNow) / 1000));
   }
 
+  function stop() {
+    isStopped = true;
+    if (timerId !== null) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
   function tick() {
+    if (isStopped) return;
     const remaining = calculateSecondsRemaining();
     const minutes = Math.floor(remaining / 60);
     const seconds = remaining % 60;
@@ -393,14 +463,10 @@ export function createCountdownController(
   }
 
   function start() {
+    if (isStopped) return;
     tick();
-    timerId = setInterval(tick, 1000);
-  }
-
-  function stop() {
-    if (timerId) {
-      clearInterval(timerId);
-      timerId = null;
+    if (!isStopped && calculateSecondsRemaining() > 0) {
+      timerId = setInterval(tick, 1000);
     }
   }
 
@@ -426,11 +492,16 @@ async validateAndLockForCheckout(
 ): Promise<CheckoutHoldView>
 ```
 
-- Thực hiện khóa đúng thứ tự chống deadlock: `showtimes (FOR SHARE)` → `holds (FOR UPDATE)` → `showtime_seat_inventory ORDER BY seat_id (FOR UPDATE)`.
-- Kiểm tra trạng thái suất chiếu và phòng chiếu ngay sau khi khóa `showtimes`: nếu `showtimes.status !== 'SCHEDULED'` hoặc `rooms.status !== 'ACTIVE'` sẽ ném `SeatHoldError(409, 'SHOWTIME_UNAVAILABLE')`. Lưu ý: **không** chặn `start_time <= now` theo đúng thiết kế `db/migrations/004_booking.sql` (hold tạo hợp lệ trước giờ chiếu được giữ đủ 10 phút).
-- Kiểm tra thời gian sau khi nhận đủ khóa: nếu `hold.status !== 'ACTIVE'` hoặc `hold.expires_at <= clock_timestamp()` sẽ ném `SeatHoldError(409, 'HOLD_EXPIRED')`.
-- Xác minh toàn bộ ghế trong `hold_items` vẫn đang `HELD` cho đúng `holdId`; nếu sai lệch ném `SeatHoldError(409, 'SEAT_INVENTORY_MISMATCH')`.
-- Trả về `CheckoutHoldView` chứa `holdId`, `showtimeId`, `userId`, `expiresAt`, `remainingSeconds`, `items` (`seatId`, `seatTypeId`, `seatType`, `unitPrice`) và `totalAmount`.
+- **Thứ tự khóa chống deadlock:** Tuân thủ nghiêm ngặt thứ tự khóa toàn hệ thống: `showtimes (FOR SHARE)` → `holds (FOR UPDATE)` → `showtime_seat_inventory ORDER BY seat_id ASC (FOR UPDATE)`.
+- **Kiểm tra trạng thái & thời gian suất chiếu (Đồng bộ SAD v1.0 §4.3.1 & UCS v1.2 §2.8.4):**
+  - Ngay sau khi nhận khóa `showtimes (FOR SHARE)`, kiểm tra:
+    1. Trạng thái suất chiếu: `showtimes.status === 'SCHEDULED'`.
+    2. Trạng thái phòng chiếu: `rooms.status === 'ACTIVE'`.
+    3. Giờ bắt đầu suất chiếu: `showtimes.start_time > clock_timestamp()`.
+  - **Quy tắc checkout sau giờ chiếu:** Nếu suất chiếu đã bắt đầu (`showtimes.start_time <= clock_timestamp()`), giao dịch checkout bị **từ chối ngay lập tức** với ngoại lệ `SeatHoldError(409, 'SHOWTIME_UNAVAILABLE')`. Đồng bộ tuyệt đối với SAD v1.0 §4.3.1 quy định: dù lượt giữ ghế có thời hạn tối đa 10 phút, cả thao tác tạo hold lẫn checkout đều từ chối suất chiếu đã bắt đầu nhằm bảo đảm toàn vẹn quy tắc kinh doanh (không thể bán vé cho phim đã khởi chiếu).
+- **Kiểm tra thời hạn giữ ghế:** Sau khi nhận đủ khóa dòng, kiểm tra `clock_timestamp()` từ CSDL: nếu `hold.status !== 'ACTIVE'` hoặc `hold.expires_at <= clock_timestamp()`, ném `SeatHoldError(409, 'HOLD_EXPIRED')`.
+- **Kiểm tra toàn vẹn kho ghế:** Xác minh toàn bộ ghế trong `hold_items` vẫn đang ở trạng thái `HELD` cho đúng `holdId`; nếu có bất kỳ sai lệch nào, ném `SeatHoldError(409, 'SEAT_INVENTORY_MISMATCH')`.
+- **Dữ liệu trả về:** Trả về `CheckoutHoldView` chứa `holdId`, `showtimeId`, `userId`, `expiresAt`, `remainingSeconds`, danh sách `items` (`seatId`, `seatTypeId`, `seatType`, `unitPrice`) và `totalAmount`.
 
 ### 4.2 `convertHoldToBooking(holdId, bookingId, tx)`
 
@@ -442,8 +513,8 @@ async convertHoldToBooking(
 ): Promise<void>
 ```
 
-- Thực thi đầy đủ thứ tự khóa chống deadlock 6 bước (`showtimes FOR SHARE` → `holds FOR UPDATE` → `showtime_seat_inventory ORDER BY seat_id FOR UPDATE`) và lấy `clock_timestamp()` **sau khi có đủ khóa**:
-  - Kiểm tra `showtimes.status === 'SCHEDULED'` và `rooms.status === 'ACTIVE'` (`409 SHOWTIME_UNAVAILABLE`).
+- Thực thi đầy đủ thứ tự khóa chống deadlock 6 bước (`showtimes FOR SHARE` → `holds FOR UPDATE` → `showtime_seat_inventory ORDER BY seat_id ASC FOR UPDATE`) và lấy `clock_timestamp()` **sau khi có đủ khóa**:
+  - Kiểm tra `showtimes.status === 'SCHEDULED'`, `rooms.status === 'ACTIVE'`, và `showtimes.start_time > now` (`409 SHOWTIME_UNAVAILABLE` đồng bộ SAD v1.0 §4.3.1).
   - Kiểm tra `holds.status === 'ACTIVE'` (`409 HOLD_NOT_ACTIVE`) và `holds.expires_at > now` (`409 HOLD_EXPIRED`).
 - Cập nhật `showtime_seat_inventory` từ `HELD` sang `SOLD` (`booking_id = $3, hold_id = NULL, expires_at = NULL`).
 - Kiểm tra bắt buộc số dòng cập nhật phải `> 0` và khớp chính xác với số ghế trong `hold_items`; nếu bất khớp ném `SeatHoldError(500, 'SEAT_CONVERSION_FAILED')` để rollback toàn bộ giao dịch.
@@ -538,6 +609,11 @@ export interface HoldItem {
   seatTypeId: string;
   seatType: 'STANDARD' | 'VIP' | 'COUPLE' | string;
   unitPrice: string; // BIGINT dạng chuỗi số thập phân (VND)
+  rowCode?: string;
+  row_code?: string;
+  seatNumber?: number;
+  seat_number?: number;
+  label?: string; // e.g. "C4"
 }
 
 export interface HoldResponse {
@@ -563,15 +639,27 @@ export interface HoldStatusResponse {
 
 export interface SeatMapItem {
   seatId: string;
+  rowLabel: string;
+  rowCode: string; // alias của rowLabel
+  row_code: string;
+  seatNumber: number;
+  seat_number: number;
+  label: string; // e.g. "A1", "C4"
+  gridRow: number;
+  gridCol: number;
+  colSpan: number; // 2 = ghế đôi
   seatType: 'STANDARD' | 'VIP' | 'COUPLE' | string;
   state: 'AVAILABLE' | 'HELD' | 'SOLD' | 'BLOCKED' | 'UNAVAILABLE';
   heldByMe: boolean;
   unitPrice: string | null;
-  rowLabel: string;
-  seatNumber: number;
-  gridRow: number;
-  gridCol: number;
-  colSpan: number; // 2 = ghế đôi
+}
+
+export interface SeatMapRoom {
+  id: string;
+  name: string;
+  screenType: string;
+  gridRows: number;
+  gridCols: number;
 }
 
 export interface SeatMapResponse {
@@ -589,6 +677,7 @@ export interface SeatMapResponse {
     gridRows: number;
     gridCols: number;
   };
+  room: SeatMapRoom;
   seats: SeatMapItem[];
 }
 
@@ -630,3 +719,19 @@ export interface ApiErrorResponse {
   };
 }
 ```
+
+---
+
+## 6. Phân Định Phạm Vi Triển Khai (Scope Boundary & Handoff Matrix)
+
+Để các reviewer và đội ngũ phát triển hiểu rõ giới hạn bàn giao của từng PR:
+
+| Hạng mục / Chức năng                          | Phạm vi SCRUM-87 (PR #16 - Nguyễn Quốc Đạt)                                                                                                                   | Phạm vi SCRUM-88 (Hạ Uyên)                                                           | Phạm vi SCRUM-89 (PR #15 - Ngô Thành Khang)                                                                    |
+| :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **Backend API Giữ Ghế**                       | Triển khai hoàn tất: `POST /api/v1/showtimes/:id/holds`, Tra cứu `GET /holds/:id`, Hủy `DELETE /holds/:id`, Sơ đồ `GET /showtimes/:id/seat-map`.              | Tiêu thụ API backend                                                                 | Tích hợp helper nội bộ                                                                                         |
+| **Bảo mật phiên & CSRF**                      | Đấu nối trực tiếp middleware `accounts-permissions`, phân quyền `CUSTOMER`, kiểm tra `Origin` & `X-CSRF-Token`, tự động giải phóng ghế khi logout.            | Gửi cookie & header CSRF                                                             | Tiêu thụ phiên người dùng                                                                                      |
+| **Auto-Release Worker**                       | Triển khai hoàn tất `SeatHoldExpiryWorker` quét nền dọn dẹp ghế hết hạn định kỳ.                                                                              | Không phụ trách                                                                      | Không phụ trách                                                                                                |
+| **Helper giao dịch Checkout**                 | Triển khai 2 internal service methods: `validateAndLockForCheckout` và `convertHoldToBooking` với khóa chống deadlock 3 tầng và kiểm tra `start_time <= now`. | Không phụ trách                                                                      | Gọi `validateAndLockForCheckout` và `convertHoldToBooking` trong transaction `POST /api/v1/bookings/checkout`. |
+| **Endpoint `POST /api/v1/bookings/checkout`** | Không thuộc diff PR #16 (chỉ cung cấp hợp đồng & service helper).                                                                                             | Không phụ trách                                                                      | Triển khai trong PR #15 (`feature/SCRUM-89-checkout-payment-eticket`).                                         |
+| **Giao diện Frontend (Sơ đồ ghế & Timer)**    | Cung cấp tài liệu API Contract & TypeScript countdown controller (`createCountdownController`).                                                               | Triển khai giao diện React `SeatSelectionPage`, hiển thị lưới ghế, countdown widget. | Nhận `holdId` chuyển sang trang thanh toán.                                                                    |
+| **Xuất vé QR & Thanh toán**                   | Không thuộc phạm vi                                                                                                                                           | Không thuộc phạm vi                                                                  | Triển khai trong PR #15.                                                                                       |

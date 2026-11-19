@@ -34,12 +34,12 @@ The team follows **GitHub Flow** with one permanent integration branch, `main`.
 
 The team does not create long-lived sprint branches (such as `sprint-1` or `sprint-2`) just to represent a sprint or hold a milestone. Sprint and delivery snapshots are represented by Git tags.
 
-| Branch | Used for | Created from | Target | Lifetime |
-|---|---|---|---|---|
-| `main` | Stable, integrated project source | – | – | Whole project |
+| Branch              | Used for                                                                    | Created from  | Target | Lifetime                                |
+| ------------------- | --------------------------------------------------------------------------- | ------------- | ------ | --------------------------------------- |
+| `main`              | Stable, integrated project source                                           | –             | –      | Whole project                           |
 | `feature/SCRUM-...` | Application code changes, including new features, bug fixes and refactoring | Latest `main` | `main` | Short-lived; normally within one sprint |
-| `docs/SCRUM-...` | Documents, reports, diagrams and documentation-only changes | Latest `main` | `main` | Short-lived |
-| `tests/SCRUM-...` | Test scripts, test cases and test-related changes | Latest `main` | `main` | Short-lived |
+| `docs/SCRUM-...`    | Documents, reports, diagrams and documentation-only changes                 | Latest `main` | `main` | Short-lived                             |
+| `tests/SCRUM-...`   | Test scripts, test cases and test-related changes                           | Latest `main` | `main` | Short-lived                             |
 
 A branch should contain one JIRA work item. Do not combine unrelated work items in one branch. If a task genuinely requires coordinated code, documentation and test changes, the team may keep the related files together in one branch and PR, using the branch prefix that best describes the main purpose of that JIRA task.
 
@@ -154,15 +154,15 @@ The team uses **Conventional Commits**:
 
 Common commit types:
 
-| Type | Meaning |
-|---|---|
-| `feat` | Add functionality |
-| `fix` | Fix a bug |
-| `docs` | Change documentation |
-| `style` | Formatting-only change with no behavior change |
-| `refactor` | Restructure code without changing behavior |
-| `test` | Add or update tests |
-| `chore` | Configuration, dependencies or maintenance work |
+| Type       | Meaning                                         |
+| ---------- | ----------------------------------------------- |
+| `feat`     | Add functionality                               |
+| `fix`      | Fix a bug                                       |
+| `docs`     | Change documentation                            |
+| `style`    | Formatting-only change with no behavior change  |
+| `refactor` | Restructure code without changing behavior      |
+| `test`     | Add or update tests                             |
+| `chore`    | Configuration, dependencies or maintenance work |
 
 The scope identifies the affected module, for example: `auth`, `movie`, `booking`, `schedule`, `payment`, `ai`, `ui` or `config`.
 
@@ -217,20 +217,25 @@ Use the following structure (the repository may store it as `.github/pull_reques
 
 ```markdown
 ## Changes
+
 - Describe what was changed.
 
 ## Reason
+
 - JIRA key: SCRUM-...
 - Requirement, task or bug addressed.
 
 ## How to Test
+
 1. Steps for the reviewer.
 2. Expected result.
 
 ## Evidence
+
 - Screenshots, test output or other evidence (if applicable).
 
 ## Self-check
+
 - [ ] The PR targets main and is linked to the correct JIRA issue.
 - [ ] The branch name and PR title follow the naming rules.
 - [ ] I updated my branch with the latest main.
@@ -264,26 +269,26 @@ Code review helps detect defects, check whether a change meets its requirement, 
 
 ### 5.2. Review Checklist
 
-| Criterion | Questions |
-|---|---|
-| Requirements | Does the change satisfy the linked JIRA task or requirement? |
-| Correctness | Are there logic errors or unhandled cases? |
-| Readability | Are names clear? Is the code understandable and maintainable? |
-| Consistency | Does the change follow the project's conventions and existing structure? |
-| Security | Are credentials protected? Is user input validated? Are sensitive operations handled safely? |
-| Testing | Are relevant tests included or updated? Do existing tests still pass? |
-| Scope | Does the PR contain only changes related to its work item? |
-| Documentation | Are related documents updated when necessary? |
+| Criterion     | Questions                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Requirements  | Does the change satisfy the linked JIRA task or requirement?                                 |
+| Correctness   | Are there logic errors or unhandled cases?                                                   |
+| Readability   | Are names clear? Is the code understandable and maintainable?                                |
+| Consistency   | Does the change follow the project's conventions and existing structure?                     |
+| Security      | Are credentials protected? Is user input validated? Are sensitive operations handled safely? |
+| Testing       | Are relevant tests included or updated? Do existing tests still pass?                        |
+| Scope         | Does the PR contain only changes related to its work item?                                   |
+| Documentation | Are related documents updated when necessary?                                                |
 
 ### 5.3. Review Comments and Outcomes
 
 Make review comments specific. Explain the reason and suggest a correction when possible.
 
-| Prefix / Outcome | Meaning | Required action |
-|---|---|---|
-| `[Required]` | Defect, security concern or violation that must be fixed | Author fixes it before merge |
-| `[Suggestion]` | Possible improvement; current implementation may still be acceptable | Author considers and responds |
-| `[Question]` | Reviewer needs clarification | Author explains the decision or behavior |
+| Prefix / Outcome | Meaning                                                              | Required action                          |
+| ---------------- | -------------------------------------------------------------------- | ---------------------------------------- |
+| `[Required]`     | Defect, security concern or violation that must be fixed             | Author fixes it before merge             |
+| `[Suggestion]`   | Possible improvement; current implementation may still be acceptable | Author considers and responds            |
+| `[Question]`     | Reviewer needs clarification                                         | Author explains the decision or behavior |
 
 The reviewer records the review outcome using GitHub:
 
@@ -338,12 +343,12 @@ The final baseline of each iteration also includes all customer deliverables, in
 
 The project uses these fixed milestone tags:
 
-| Tag | Planned date | Milestone purpose | SDP reference |
-|---|---|---|---|
-| `prototype-s2` | End of Sprint 2 – 01/11/2026 | Internal prototype demonstrating the planned prototype scope; formal testing is not required at this stage | CH-25 |
-| `elaboration-baseline` | End of Sprint 3 – 13/11/2026 | Elaboration architecture baseline, including project skeleton, CI, role-based login, seat-holding service and detailed design documents | 3.21 |
-| `build-1` | End of Sprint 4 – 27/11/2026 | Build 1 beta, including the planned end-to-end testing and demonstration | 4.9 |
-| `build-2` | End of Sprint 5 – 12/12/2026 | Build 2 final release | 5.16 |
+| Tag                    | Planned date                 | Milestone purpose                                                                                                                       | SDP reference |
+| ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `prototype-s2`         | End of Sprint 2 – 01/11/2026 | Internal prototype demonstrating the planned prototype scope; formal testing is not required at this stage                              | CH-25         |
+| `elaboration-baseline` | End of Sprint 3 – 13/11/2026 | Elaboration architecture baseline, including project skeleton, CI, role-based login, seat-holding service and detailed design documents | 3.21          |
+| `build-1`              | End of Sprint 4 – 27/11/2026 | Build 1 beta, including the planned end-to-end testing and demonstration                                                                | 4.9           |
+| `build-2`              | End of Sprint 5 – 12/12/2026 | Build 2 final release                                                                                                                   | 5.16          |
 
 These are project-wide snapshots. A milestone tag represents one commit containing the integrated project state required for that milestone; it is not a tag for an individual developer's branch or a single feature in isolation.
 
@@ -415,15 +420,15 @@ For each work item:
 
 ## 10. Roles and Responsibilities
 
-| Role | Responsibilities |
-|---|---|
-| Team lead / Project Manager | Plan and coordinate sprints; help resolve team-level disagreements; approve milestone-specific exceptions with the Configuration and Build Manager. |
-| Configuration and Build Manager | Maintain the `main` ruleset; configure and verify tag protection; coordinate repository integration; merge approved PRs; resolve or coordinate merge conflicts; monitor branch, PR and tag compliance; create milestone tags; coordinate build preparation and repository recovery. |
-| Requirements Analyst / Documentation Manager | Coordinate requirements and project documents; keep document versions and Revision Histories consistent; ensure required documents are exported to the repository at submissions. |
-| Test Team Leader | Coordinate test activities; review test-related changes; confirm completion of required build tests before `build-1` and `build-2`. |
-| Architecture and AI Integration Technical Lead | Guide architecture and AI integration decisions; support technical consistency and integration. |
-| Developers (all team members) | Create and manage task branches; implement assigned work; write or update tests and documentation as needed; self-check; respond to review comments; review assigned PRs. |
-| Whole team | Keep `main` buildable; maintain local clones; communicate risks and conflicts early; preserve tags and submitted documents until the end of the course. |
+| Role                                           | Responsibilities                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Team lead / Project Manager                    | Plan and coordinate sprints; help resolve team-level disagreements; approve milestone-specific exceptions with the Configuration and Build Manager.                                                                                                                                 |
+| Configuration and Build Manager                | Maintain the `main` ruleset; configure and verify tag protection; coordinate repository integration; merge approved PRs; resolve or coordinate merge conflicts; monitor branch, PR and tag compliance; create milestone tags; coordinate build preparation and repository recovery. |
+| Requirements Analyst / Documentation Manager   | Coordinate requirements and project documents; keep document versions and Revision Histories consistent; ensure required documents are exported to the repository at submissions.                                                                                                   |
+| Test Team Leader                               | Coordinate test activities; review test-related changes; confirm completion of required build tests before `build-1` and `build-2`.                                                                                                                                                 |
+| Architecture and AI Integration Technical Lead | Guide architecture and AI integration decisions; support technical consistency and integration.                                                                                                                                                                                     |
+| Developers (all team members)                  | Create and manage task branches; implement assigned work; write or update tests and documentation as needed; self-check; respond to review comments; review assigned PRs.                                                                                                           |
+| Whole team                                     | Keep `main` buildable; maintain local clones; communicate risks and conflicts early; preserve tags and submitted documents until the end of the course.                                                                                                                             |
 
 ## 11. Repository Configuration Checklist
 

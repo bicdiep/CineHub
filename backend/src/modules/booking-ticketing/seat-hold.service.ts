@@ -145,11 +145,18 @@ export class SeatHoldingService {
             'INSERT INTO hold_items(hold_id,seat_id,seat_type_id,unit_price) VALUES($1,$2,$3,$4)',
             [hold.id, seat.seat_id, seat.seat_type_id, price],
           );
+          const rowCode = seat.row_label ?? 'A';
+          const seatNum = seat.seat_number ?? Number(seat.seat_id);
           items.push({
             seatId: seat.seat_id,
             seatTypeId: seat.seat_type_id,
             seatType: seat.seat_type,
             unitPrice: price,
+            rowCode,
+            row_code: rowCode,
+            seatNumber: seatNum,
+            seat_number: seatNum,
+            label: `${rowCode}${seatNum}`,
           });
         }
         await tx.query(
@@ -234,8 +241,11 @@ export class SeatHoldingService {
           seat_type_id: string;
           seat_type: string;
           unit_price: string;
+          row_label?: string;
+          seat_number?: number;
         }>(
-          `SELECT hi.seat_id, hi.seat_type_id, st.code AS seat_type, hi.unit_price::text
+          `SELECT hi.seat_id, hi.seat_type_id, st.code AS seat_type, hi.unit_price::text,
+                  s.row_label, s.seat_number
            FROM hold_items hi
            JOIN seats s ON s.id=hi.seat_id
            JOIN seat_types st ON st.id=hi.seat_type_id
@@ -258,12 +268,21 @@ export class SeatHoldingService {
         expiresAt: hold.expires_at.toISOString(),
         serverTime: now.toISOString(),
         remainingSeconds,
-        items: items.map((i) => ({
-          seatId: i.seat_id,
-          seatTypeId: i.seat_type_id,
-          seatType: i.seat_type,
-          unitPrice: i.unit_price,
-        })),
+        items: items.map((i) => {
+          const rowCode = i.row_label ?? 'A';
+          const seatNum = i.seat_number ?? Number(i.seat_id);
+          return {
+            seatId: i.seat_id,
+            seatTypeId: i.seat_type_id,
+            seatType: i.seat_type,
+            unitPrice: i.unit_price,
+            rowCode,
+            row_code: rowCode,
+            seatNumber: seatNum,
+            seat_number: seatNum,
+            label: `${rowCode}${seatNum}`,
+          };
+        }),
         totalAmount: items.reduce((sum, item) => sum + BigInt(item.unit_price), 0n).toString(),
       };
     });
@@ -334,6 +353,9 @@ export class SeatHoldingService {
 
     // 4. Sample database clock AFTER acquiring all row locks
     const now = await this.repo.now(tx);
+    if (show.start_time <= now) {
+      throw new SeatHoldError(409, 'SHOWTIME_UNAVAILABLE');
+    }
     if (hold.status !== 'ACTIVE' || hold.expires_at <= now) {
       throw new SeatHoldError(409, 'HOLD_EXPIRED');
     }
@@ -344,8 +366,11 @@ export class SeatHoldingService {
         seat_type_id: string;
         seat_type: string;
         unit_price: string;
+        row_label?: string;
+        seat_number?: number;
       }>(
-        `SELECT hi.seat_id, hi.seat_type_id, st.code AS seat_type, hi.unit_price::text
+        `SELECT hi.seat_id, hi.seat_type_id, st.code AS seat_type, hi.unit_price::text,
+                s.row_label, s.seat_number
          FROM hold_items hi
          JOIN seats s ON s.id=hi.seat_id
          JOIN seat_types st ON st.id=hi.seat_type_id
@@ -372,12 +397,21 @@ export class SeatHoldingService {
       userId: hold.user_id,
       expiresAt: hold.expires_at.toISOString(),
       remainingSeconds,
-      items: items.map((i) => ({
-        seatId: i.seat_id,
-        seatTypeId: i.seat_type_id,
-        seatType: i.seat_type,
-        unitPrice: i.unit_price,
-      })),
+      items: items.map((i) => {
+        const rowCode = i.row_label ?? 'A';
+        const seatNum = i.seat_number ?? Number(i.seat_id);
+        return {
+          seatId: i.seat_id,
+          seatTypeId: i.seat_type_id,
+          seatType: i.seat_type,
+          unitPrice: i.unit_price,
+          rowCode,
+          row_code: rowCode,
+          seatNumber: seatNum,
+          seat_number: seatNum,
+          label: `${rowCode}${seatNum}`,
+        };
+      }),
       totalAmount: items.reduce((sum, item) => sum + BigInt(item.unit_price), 0n).toString(),
     };
   }
@@ -421,8 +455,11 @@ export class SeatHoldingService {
       [hold.showtime_id, hold.id],
     );
 
-    // 5. Sample database clock AFTER acquiring all locks & verify hold has not expired
+    // 5. Sample database clock AFTER acquiring all locks & verify hold has not expired and show has not started
     const now = await this.repo.now(tx);
+    if (show.start_time <= now) {
+      throw new SeatHoldError(409, 'SHOWTIME_UNAVAILABLE');
+    }
     if (hold.expires_at <= now) {
       throw new SeatHoldError(409, 'HOLD_EXPIRED');
     }
@@ -528,17 +565,27 @@ export class SeatHoldingService {
       ).rows[0];
       if (!show) throw new SeatHoldError(404, 'SHOWTIME_NOT_FOUND');
       const seats = await tx.query<SeatMapSeat>(
-        `SELECT s.id AS "seatId",st.code AS "seatType",
-         CASE WHEN s.is_blocked THEN 'BLOCKED' WHEN i.seat_id IS NULL THEN 'UNAVAILABLE'
-              WHEN i.state='HELD' AND i.expires_at<=$2 THEN 'AVAILABLE' ELSE i.state END AS state,
-         COALESCE(i.state='HELD' AND i.expires_at>$2 AND h.user_id=$3,false) AS "heldByMe",
-         (SELECT p.price::text FROM seat_type_prices p WHERE p.seat_type_id=s.seat_type_id
-          AND p.effective_from<=$2 ORDER BY p.effective_from DESC LIMIT 1) AS "unitPrice",
-         s.row_label AS "rowLabel",s.seat_number AS "seatNumber",s.grid_row AS "gridRow",
-         s.grid_col AS "gridCol",s.col_span AS "colSpan"
-         FROM seats s JOIN seat_types st ON st.id=s.seat_type_id
-         LEFT JOIN showtime_seat_inventory i ON i.seat_id=s.id AND i.showtime_id=$1
-         LEFT JOIN holds h ON h.id=i.hold_id WHERE s.room_id=$4 AND s.is_active ORDER BY s.id`,
+        `SELECT
+           s.id AS "seatId",
+           st.code AS "seatType",
+           CASE WHEN s.is_blocked THEN 'BLOCKED' WHEN i.seat_id IS NULL THEN 'UNAVAILABLE'
+                WHEN i.state='HELD' AND i.expires_at<=$2 THEN 'AVAILABLE' ELSE i.state END AS state,
+           COALESCE(i.state='HELD' AND i.expires_at>$2 AND h.user_id=$3,false) AS "heldByMe",
+           (SELECT p.price::text FROM seat_type_prices p WHERE p.seat_type_id=s.seat_type_id
+            AND p.effective_from<=$2 ORDER BY p.effective_from DESC LIMIT 1) AS "unitPrice",
+           COALESCE(s.row_label, 'A') AS "rowLabel",
+           COALESCE(s.row_label, 'A') AS "rowCode",
+           COALESCE(s.row_label, 'A') AS "row_code",
+           COALESCE(s.seat_number, s.id::integer) AS "seatNumber",
+           COALESCE(s.seat_number, s.id::integer) AS "seat_number",
+           COALESCE(s.row_label || s.seat_number::text, 'A' || s.id::text) AS "label",
+           COALESCE(s.grid_row, 1) AS "gridRow",
+           COALESCE(s.grid_col, s.id::integer) AS "gridCol",
+           COALESCE(s.col_span, 1) AS "colSpan"
+           FROM seats s JOIN seat_types st ON st.id=s.seat_type_id
+           LEFT JOIN showtime_seat_inventory i ON i.seat_id=s.id AND i.showtime_id=$1
+           LEFT JOIN holds h ON h.id=i.hold_id WHERE s.room_id=$4 AND s.is_active
+           ORDER BY COALESCE(s.grid_row, 1), COALESCE(s.grid_col, s.id::integer), s.id`,
         [showtimeId, now, ctx ? ctx.userId : null, show.room_id],
       );
       return {
@@ -554,6 +601,13 @@ export class SeatHoldingService {
           startTime: show.start_time.toISOString(),
           date: show.local_date,
           time: show.local_time,
+          gridRows: show.grid_rows,
+          gridCols: show.grid_cols,
+        },
+        room: {
+          id: show.room_id,
+          name: show.room_name,
+          screenType: show.screen_type,
           gridRows: show.grid_rows,
           gridCols: show.grid_cols,
         },

@@ -32,11 +32,11 @@ const accountsConfig: AccountsConfig = {
 };
 
 const BOOKING_TABLES_SQL = `
-CREATE TABLE rooms (id bigint PRIMARY KEY, status text NOT NULL, name text NOT NULL DEFAULT 'Test room', screen_type text NOT NULL DEFAULT '2D', grid_rows integer NOT NULL DEFAULT 1, grid_cols integer NOT NULL DEFAULT 10);
+CREATE TABLE rooms (id bigint PRIMARY KEY, name text NOT NULL DEFAULT 'Test room', screen_type text NOT NULL DEFAULT '2D', grid_rows integer NOT NULL DEFAULT 1, grid_cols integer NOT NULL DEFAULT 10, status text NOT NULL);
 CREATE TABLE movies (id bigint PRIMARY KEY, title text NOT NULL);
 CREATE TABLE seat_types (id bigint PRIMARY KEY, code text NOT NULL CHECK (code IN ('STANDARD','VIP','COUPLE')));
 CREATE TABLE seat_type_prices (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, seat_type_id bigint REFERENCES seat_types(id), price bigint NOT NULL CHECK (price>=0), effective_from timestamptz NOT NULL, UNIQUE(seat_type_id,effective_from));
-CREATE TABLE seats (id bigint PRIMARY KEY, room_id bigint REFERENCES rooms(id), seat_type_id bigint REFERENCES seat_types(id), is_active boolean NOT NULL DEFAULT true, is_blocked boolean NOT NULL DEFAULT false, row_label text NOT NULL DEFAULT 'A', seat_number integer, grid_row integer NOT NULL DEFAULT 1, grid_col integer, col_span integer NOT NULL DEFAULT 1);
+CREATE TABLE seats (id bigint PRIMARY KEY, room_id bigint REFERENCES rooms(id), row_label text NOT NULL DEFAULT 'A', seat_number integer NOT NULL DEFAULT 1, seat_type_id bigint REFERENCES seat_types(id), grid_row integer NOT NULL DEFAULT 1, grid_col integer NOT NULL DEFAULT 1, col_span integer NOT NULL DEFAULT 1, is_active boolean NOT NULL DEFAULT true, is_blocked boolean NOT NULL DEFAULT false);
 CREATE TABLE showtimes (id bigint PRIMARY KEY, room_id bigint REFERENCES rooms(id), start_time timestamptz NOT NULL, status text NOT NULL DEFAULT 'SCHEDULED', movie_id bigint REFERENCES movies(id));
 CREATE TABLE holds (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, showtime_id bigint REFERENCES showtimes(id), user_id bigint REFERENCES users(id), session_id text REFERENCES sessions(jti), status text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','EXPIRED','RELEASED','CONVERTED')), expires_at timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT clock_timestamp(), closed_at timestamptz, UNIQUE(id,showtime_id));
 CREATE TABLE hold_items (hold_id bigint REFERENCES holds(id), seat_id bigint REFERENCES seats(id), seat_type_id bigint REFERENCES seat_types(id), unit_price bigint NOT NULL CHECK (unit_price>=0), PRIMARY KEY(hold_id,seat_id));
@@ -183,13 +183,13 @@ describe(
         [passwordHash],
       );
       await pool.query(
-        "INSERT INTO rooms VALUES(1,'ACTIVE'),(2,'ACTIVE'); " +
+        "INSERT INTO rooms(id,status) VALUES(1,'ACTIVE'),(2,'ACTIVE'); " +
           "INSERT INTO seat_types VALUES(1,'STANDARD'),(2,'VIP'),(3,'COUPLE');",
       );
       await pool.query(
         "INSERT INTO seat_type_prices(seat_type_id,price,effective_from) VALUES(1,90000,'2026-01-01'),(2,120000,'2026-01-01'),(3,200000,'2026-01-01'); " +
-          'INSERT INTO seats(id,room_id,seat_type_id) SELECT n,1,CASE WHEN n=8 THEN 3 WHEN n=7 THEN 2 ELSE 1 END FROM generate_series(1,10) n; ' +
-          'INSERT INTO seats VALUES(11,2,1,true,false);',
+          'INSERT INTO seats(id,room_id,seat_type_id,row_label,seat_number,grid_row,grid_col) SELECT n,1,CASE WHEN n=8 THEN 3 WHEN n=7 THEN 2 ELSE 1 END,CHR(65 + ((n-1)/10)::integer),((n-1)%10)+1,1,n FROM generate_series(1,10) n; ' +
+          'INSERT INTO seats(id,room_id,seat_type_id,is_active,is_blocked) VALUES(11,2,1,true,false);',
       );
       await pool.query(
         "INSERT INTO showtimes VALUES(1,1,clock_timestamp()+interval '1 day','SCHEDULED')," +

@@ -17,6 +17,8 @@ export interface LockedInventory {
   seat_type: string;
   is_active: boolean;
   is_blocked: boolean;
+  row_label?: string;
+  seat_number?: number;
 }
 export interface StoredHold {
   id: string;
@@ -73,7 +75,8 @@ export class PgSeatHoldRepository {
   ): Promise<LockedInventory[]> {
     return (
       await tx.query<LockedInventory>(
-        `SELECT i.seat_id,i.state,i.hold_id,i.expires_at,s.seat_type_id,st.code AS seat_type,s.is_active,s.is_blocked
+        `SELECT i.seat_id,i.state,i.hold_id,i.expires_at,s.seat_type_id,st.code AS seat_type,s.is_active,s.is_blocked,
+                s.row_label,s.seat_number
        FROM showtime_seat_inventory i JOIN seats s ON s.id=i.seat_id JOIN seat_types st ON st.id=s.seat_type_id
        WHERE i.showtime_id=$1 AND s.room_id=$2 AND i.seat_id=ANY($3::bigint[])
        ORDER BY i.seat_id FOR UPDATE OF i FOR SHARE OF s`,
