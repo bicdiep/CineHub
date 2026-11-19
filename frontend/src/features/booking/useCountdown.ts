@@ -9,7 +9,6 @@ export function useCountdown(expiresAt: string, serverTime: string): number | nu
   useEffect(() => {
     const expires = Date.parse(expiresAt);
     const skew = Date.parse(serverTime) - Date.now();
-    let timer: ReturnType<typeof setInterval> | undefined;
     const tick = () => {
       const left = Math.max(0, expires - (Date.now() + skew));
       setRemaining(left);
@@ -17,7 +16,8 @@ export function useCountdown(expiresAt: string, serverTime: string): number | nu
       if (left === 0) clearInterval(timer);
     };
     const first = setTimeout(tick, 0);
-    timer = setInterval(tick, 500);
+    // tick only runs after this line, so `timer` is always set when it is cleared.
+    const timer = setInterval(tick, 500);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
