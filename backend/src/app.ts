@@ -4,6 +4,11 @@ import { env } from './config/env.js';
 import { pool } from './database/pool.js';
 import { accountsConfigFromEnv } from './modules/accounts-permissions/accounts.config.js';
 import { createAccountsModule } from './modules/accounts-permissions/accounts.module.js';
+import {
+  createCheckoutRouter,
+  checkoutErrorHandler,
+} from './modules/booking-ticketing/checkout.routes.js';
+import { CheckoutService } from './modules/booking-ticketing/checkout.service.js';
 import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
 import {
   getSeatHoldErrorMessage,
@@ -31,6 +36,8 @@ export const accounts = createAccountsModule({
   revocation: seatHoldingService,
 });
 
+// `simulate` (UC08 A1 demo hook) is honoured outside production only.
+const checkout = new CheckoutService(pool, env.NODE_ENV !== 'production');
 const catalog = createCatalogModule({ pool });
 const seatHoldController = new SeatHoldController(seatHoldingService);
 const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
@@ -42,6 +49,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(accounts.originGuard);
 app.use('/api/v1', createHealthRouter(healthController));
 app.use('/api/v1/auth', accounts.router);
+app.use('/api/v1', createCheckoutRouter(checkout, accounts));
 app.use('/api/v1', catalog.router);
 app.use('/api/v1', seatHoldRouter);
 app.use('/api', seatHoldRouter);
@@ -51,6 +59,7 @@ app.use((_request, response) => {
 });
 
 app.use(accounts.errorHandler);
+app.use(checkoutErrorHandler);
 
 app.use(
   (

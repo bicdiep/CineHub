@@ -15,7 +15,7 @@ export const databaseId = z
     },
     { message: 'Database ID exceeds maximum allowed 64-bit signed integer' },
   );
-const requestKey = z
+export const requestKey = z
   .string()
   .min(1)
   .max(128)
