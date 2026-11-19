@@ -53,13 +53,13 @@ describe('Seat holding on real PostgreSQL', { skip: !url, concurrency: false }, 
       'TRUNCATE users,rooms,seat_types,seats,showtimes,holds,bookings,request_receipts RESTART IDENTITY CASCADE',
     );
     await pool.query(
-      "INSERT INTO users VALUES(1,'CUSTOMER','ACTIVE'),(2,'CUSTOMER','ACTIVE'),(3,'ADMIN','ACTIVE'); INSERT INTO rooms VALUES(1,'ACTIVE'),(2,'ACTIVE'); INSERT INTO seat_types VALUES(1,'STANDARD'),(2,'VIP'),(3,'COUPLE');",
+      "INSERT INTO users VALUES(1,'CUSTOMER','ACTIVE'),(2,'CUSTOMER','ACTIVE'),(3,'ADMIN','ACTIVE'); INSERT INTO rooms(id,status) VALUES(1,'ACTIVE'),(2,'ACTIVE'); INSERT INTO seat_types VALUES(1,'STANDARD'),(2,'VIP'),(3,'COUPLE');",
     );
     await pool.query(
       "INSERT INTO sessions VALUES('alice-session',1,clock_timestamp()+interval '1 day',NULL),('bob-session',2,clock_timestamp()+interval '1 day',NULL),('alice-other',1,clock_timestamp()+interval '1 day',NULL),('admin-session',3,clock_timestamp()+interval '1 day',NULL)",
     );
     await pool.query(
-      "INSERT INTO seat_type_prices(seat_type_id,price,effective_from) VALUES(1,90000,'2026-01-01'),(2,120000,'2026-01-01'),(3,200000,'2026-01-01'); INSERT INTO seats(id,room_id,seat_type_id) SELECT n,1,CASE WHEN n=8 THEN 3 WHEN n=7 THEN 2 ELSE 1 END FROM generate_series(1,10) n; INSERT INTO seats VALUES(11,2,1,true,false)",
+      "INSERT INTO seat_type_prices(seat_type_id,price,effective_from) VALUES(1,90000,'2026-01-01'),(2,120000,'2026-01-01'),(3,200000,'2026-01-01'); INSERT INTO seats(id,room_id,seat_type_id,row_label,seat_number,grid_row,grid_col) SELECT n,1,CASE WHEN n=8 THEN 3 WHEN n=7 THEN 2 ELSE 1 END,CHR(65 + ((n-1)/10)::integer),((n-1)%10)+1,1,n FROM generate_series(1,10) n; INSERT INTO seats(id,room_id,seat_type_id,is_active,is_blocked) VALUES(11,2,1,true,false)",
     );
     await pool.query(
       "INSERT INTO showtimes VALUES(1,1,clock_timestamp()+interval '1 day','SCHEDULED'),(2,1,clock_timestamp()+interval '2 days','SCHEDULED'); INSERT INTO showtime_seat_inventory(showtime_id,seat_id) SELECT sh.id,s.id FROM showtimes sh JOIN seats s ON s.room_id=sh.room_id",

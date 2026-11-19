@@ -3,8 +3,18 @@ import { z } from 'zod';
 // PostgreSQL BIGINT identifiers and amounts cross JSON boundaries as decimal strings.
 export const databaseId = z
   .string()
-  .regex(/^[1-9]\d{0,18}$/)
-  .refine((v) => BigInt(v) <= 9223372036854775807n);
+  .regex(/^[1-9]\d{0,18}$/, { message: 'Database ID must be a positive integer decimal string' })
+  .refine(
+    (v) => {
+      if (!/^[1-9]\d{0,18}$/.test(v)) return false;
+      try {
+        return BigInt(v) <= 9223372036854775807n;
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Database ID exceeds maximum allowed 64-bit signed integer' },
+  );
 const requestKey = z
   .string()
   .min(1)
@@ -35,6 +45,11 @@ export interface HoldItem {
   seatTypeId: string;
   seatType: string;
   unitPrice: string;
+  rowCode?: string;
+  row_code?: string;
+  seatNumber?: number;
+  seat_number?: number;
+  label?: string;
 }
 export interface HoldView {
   holdId: string;
@@ -76,11 +91,27 @@ export interface SeatMapSeat {
   state: string;
   heldByMe: boolean;
   unitPrice: string | null;
+  rowCode: string;
+  row_code: string;
+  seatNumber: number;
+  seat_number: number;
+  label: string;
+  gridRow: number;
+  gridCol: number;
+  colSpan: number;
+}
+export interface SeatMapRoom {
+  id: string;
+  name: string;
+  screenType: string;
+  gridRows: number;
+  gridCols: number;
 }
 export interface SeatMapView {
   showtimeId: string;
   serverTime: string;
   bookable: boolean;
+  room?: SeatMapRoom;
   seats: SeatMapSeat[];
 }
 export type HoldErrorCode =
