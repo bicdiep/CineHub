@@ -56,8 +56,11 @@ function Routes() {
     path === '/distributor' ? 'DISTRIBUTOR' : checkout || ticket || history ? 'CUSTOMER' : null;
   const guarded = requiredRole !== null && !loading && session?.role !== requiredRole;
   useEffect(() => {
-    if (guarded) navigate('/login', true);
-  }, [guarded]);
+    if (!guarded) return;
+    // UC07 A4 / UC08 A6: a customer whose session ended comes back to the same page after login.
+    const here = window.location.pathname + window.location.search;
+    navigate(session ? '/login' : `/login?next=${encodeURIComponent(here)}`, true);
+  }, [guarded, session]);
   if (loading)
     return (
       <p className="center-note" role="status">
