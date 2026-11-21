@@ -51,14 +51,24 @@ export function ETicketPage({ bookingId }: { bookingId: string }) {
     );
 
   const { booking } = load;
+  const bookingCancelled = booking.status !== 'VALID';
   return (
     <section className="auth-card wide eticket" aria-labelledby="eticket-title">
-      <div className="notice notice-success" role="status">
-        <strong>
-          <span aria-hidden="true">✓ </span>Thanh toán thành công
-        </strong>
-        <p>Mã đặt vé của bạn là {booking.bookingCode}. Vui lòng xuất trình mã QR tại quầy.</p>
-      </div>
+      {bookingCancelled ? (
+        <div className="notice notice-error" role="status">
+          <strong>
+            <span aria-hidden="true">(✕) </span>Đơn vé đã hủy
+          </strong>
+          <p>Mã đặt vé {booking.bookingCode} không còn hiệu lực. Mã QR bên dưới không dùng được.</p>
+        </div>
+      ) : (
+        <div className="notice notice-success" role="status">
+          <strong>
+            <span aria-hidden="true">✓ </span>Thanh toán thành công
+          </strong>
+          <p>Mã đặt vé của bạn là {booking.bookingCode}. Vui lòng xuất trình mã QR tại quầy.</p>
+        </div>
+      )}
       <h1 id="eticket-title">{booking.movieTitle}</h1>
       <p className="checkout-meta">
         {formatShowtime(booking.startTime)} · {roomLabel(booking.roomName)} ({booking.screenType})
@@ -82,7 +92,9 @@ export function ETicketPage({ bookingId }: { bookingId: string }) {
                 </p>
               )}
             </div>
-            <QrCode value={ticket.qrCode} label={`Mã QR vé ghế ${ticket.seatLabel}`} />
+            {ticket.status === 'VALID' && (
+              <QrCode value={ticket.qrCode} label={`Mã QR vé ghế ${ticket.seatLabel}`} />
+            )}
           </li>
         ))}
       </ul>

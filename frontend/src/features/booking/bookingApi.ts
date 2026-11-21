@@ -49,8 +49,13 @@ export const seatSelectionPath = (showtimeId: string) => `/showtimes/${showtimeI
 export const getPaymentSummary = (holdId: string) =>
   apiRequest<PaymentSummary>(`/holds/${holdId}/payment-summary`);
 
-export const pay = (body: { holdId: string; method: PaymentMethod; idempotencyKey: string }) =>
-  apiRequest<CheckoutResponse>('/payments', { method: 'POST', body });
+/** `simulate` is a demo hook (UC08 A1); the server ignores it in production. */
+export const pay = (body: {
+  holdId: string;
+  method: PaymentMethod;
+  idempotencyKey: string;
+  simulate?: 'SUCCESS' | 'FAILURE';
+}) => apiRequest<CheckoutResponse>('/payments', { method: 'POST', body });
 
 export const cancelPayment = (body: { holdId: string; idempotencyKey: string }) =>
   apiRequest<CheckoutResponse>('/payments/cancel', { method: 'POST', body });
