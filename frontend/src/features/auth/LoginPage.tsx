@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import { PasswordField } from '../../shared/components/Input/PasswordField.js';
 import { TextField } from '../../shared/components/Input/TextField.js';
 import { Link } from '../../app/Link.js';
 import { navigate, safeNextPath } from '../../app/router.js';
@@ -78,9 +79,8 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
           error={errors.email}
           onChange={(email) => setForm({ ...form, email })}
         />
-        <TextField
+        <PasswordField
           label="Mật khẩu"
-          type="password"
           autoComplete="current-password"
           value={form.password}
           error={errors.password}

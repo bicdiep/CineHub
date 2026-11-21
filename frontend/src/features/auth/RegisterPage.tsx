@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import { PasswordField } from '../../shared/components/Input/PasswordField.js';
 import { TextField } from '../../shared/components/Input/TextField.js';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
@@ -168,17 +169,15 @@ export function RegisterPage() {
             />
           </>
         )}
-        <TextField
+        <PasswordField
           label="Mật khẩu"
-          type="password"
           autoComplete="new-password"
           value={form.password}
           error={errors.password}
           onChange={set('password')}
         />
-        <TextField
+        <PasswordField
           label="Xác nhận mật khẩu"
-          type="password"
           autoComplete="new-password"
           value={form.confirmPassword}
           error={errors.confirmPassword}
