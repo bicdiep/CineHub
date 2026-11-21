@@ -522,3 +522,22 @@ body {
   outline: 2px solid var(--color-text-deep);
   outline-offset: -2px;
 }
+
+/* Booking history (UC09 / F4.1) */
+.booking-list {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.booking-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
