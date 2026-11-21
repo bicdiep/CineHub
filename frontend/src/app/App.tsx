@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
 import { RegisterPage } from '../features/auth/RegisterPage.js';
+import { BookingHistoryPage } from '../features/booking/BookingHistoryPage.js';
 import { CheckoutPage } from '../features/booking/CheckoutPage.js';
 import { ETicketPage } from '../features/booking/ETicketPage.js';
 import { SeatSelectionPage } from '../features/booking/SeatSelectionPage.js';
@@ -23,6 +24,7 @@ function Header() {
         {session ? (
           <>
             <span className="who">{session.email ?? 'Tài khoản'}</span>
+            {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
             <button
               type="button"
               className="btn btn-outline"
@@ -49,8 +51,9 @@ function Routes() {
   const { session, loading } = useAuth();
   const checkout = /^\/checkout\/(\d+)$/.exec(path);
   const ticket = /^\/tickets\/(\d+)$/.exec(path);
+  const history = path === '/history' || path === '/history/';
   const requiredRole =
-    path === '/distributor' ? 'DISTRIBUTOR' : checkout || ticket ? 'CUSTOMER' : null;
+    path === '/distributor' ? 'DISTRIBUTOR' : checkout || ticket || history ? 'CUSTOMER' : null;
   const guarded = requiredRole !== null && !loading && session?.role !== requiredRole;
   useEffect(() => {
     if (guarded) navigate('/login', true);
@@ -68,6 +71,7 @@ function Routes() {
     return guarded ? null : <DistributorPortalPage />;
   }
   if (checkout) return guarded ? null : <CheckoutPage holdId={checkout[1]} />;
+  if (history) return guarded ? null : <BookingHistoryPage />;
   if (ticket) return guarded ? null : <ETicketPage bookingId={ticket[1]} />;
 
   // UC06: movie details (step 1/5) and showtimes (step 2/5); keyed so each movie loads fresh.

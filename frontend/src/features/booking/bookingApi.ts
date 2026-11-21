@@ -49,10 +49,32 @@ export const seatSelectionPath = (showtimeId: string) => `/showtimes/${showtimeI
 export const getPaymentSummary = (holdId: string) =>
   apiRequest<PaymentSummary>(`/holds/${holdId}/payment-summary`);
 
-export const pay = (body: { holdId: string; method: PaymentMethod; idempotencyKey: string }) =>
-  apiRequest<CheckoutResponse>('/payments', { method: 'POST', body });
+/** `simulate` is a demo hook (UC08 A1); the server ignores it in production. */
+export const pay = (body: {
+  holdId: string;
+  method: PaymentMethod;
+  idempotencyKey: string;
+  simulate?: 'SUCCESS' | 'FAILURE';
+}) => apiRequest<CheckoutResponse>('/payments', { method: 'POST', body });
 
 export const cancelPayment = (body: { holdId: string; idempotencyKey: string }) =>
   apiRequest<CheckoutResponse>('/payments/cancel', { method: 'POST', body });
+
+export interface BookingListItem {
+  bookingId: string;
+  bookingCode: string;
+  status: string;
+  totalAmount: string;
+  createdAt: string;
+  movieTitle: string;
+  roomName: string;
+  screenType: string;
+  startTime: string;
+  ticketCount: number;
+}
+
+/** UC09 / F4.1: the signed-in customer's bookings, newest first. */
+export const getMyBookings = () =>
+  apiRequest<{ bookings: BookingListItem[] }>('/bookings/me').then((r) => r.bookings);
 
 export const getBooking = (bookingId: string) => apiRequest<Booking>(`/bookings/${bookingId}`);

@@ -58,6 +58,20 @@ export interface TicketView {
   qrCode: string;
   status: string;
 }
+/** One row of the customer's booking history (UC09 / F4.1); details come from BookingView. */
+export interface BookingListItem {
+  bookingId: string;
+  bookingCode: string;
+  status: string;
+  totalAmount: string;
+  createdAt: string;
+  movieTitle: string;
+  roomName: string;
+  screenType: string;
+  startTime: string;
+  ticketCount: number;
+}
+
 export interface BookingView {
   bookingId: string;
   bookingCode: string;

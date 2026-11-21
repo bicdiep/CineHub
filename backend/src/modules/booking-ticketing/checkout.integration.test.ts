@@ -249,6 +249,33 @@ describe('Checkout on real PostgreSQL', { skip: !url, concurrency: false }, () =
     assert.equal((await checkout.booking(alice, bookingId)).tickets.length, 2);
   });
 
+  test("booking history lists only the caller's bookings, newest first, without failed payments", async () => {
+    const first = (await pay((await hold(alice, ['1'])).holdId)).data as CheckoutView;
+    const second = (await pay((await hold(alice, ['2', '3'])).holdId)).data as CheckoutView;
+    await pay((await hold(alice, ['4'])).holdId, { simulate: 'FAILURE' });
+    const mine = await checkout.myBookings(alice);
+    assert.deepEqual(
+      mine.map((b) => b.bookingId),
+      [second.bookingId, first.bookingId],
+    );
+    assert.deepEqual(
+      mine.map((b) => b.ticketCount),
+      [2, 1],
+    );
+    assert.deepEqual(await checkout.myBookings(bob), []);
+
+    // Data isolation: once Bob buys a ticket, each customer sees only their own bookings.
+    const bobs = (await pay((await hold(bob, ['5'])).holdId, { ctx: bob })).data as CheckoutView;
+    assert.deepEqual(
+      (await checkout.myBookings(bob)).map((b) => b.bookingId),
+      [bobs.bookingId],
+    );
+    assert.deepEqual(
+      (await checkout.myBookings(alice)).map((b) => b.bookingId),
+      [second.bookingId, first.bookingId],
+    );
+  });
+
   test('a revoked session cannot pay', async () => {
     const h = await hold();
     await pool.query("UPDATE sessions SET revoked_at=now() WHERE jti='alice-session'");

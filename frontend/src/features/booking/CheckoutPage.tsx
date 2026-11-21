@@ -21,6 +21,8 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'SIMULATED_ATM', label: 'Thẻ ATM mô phỏng' },
 ];
 // Network-level problems keep the page usable; the same idempotency key makes a retry safe.
+// Demo switch for UC08 A1 (failed payment). Visible in dev builds or when explicitly enabled.
+const SHOW_SIMULATION = import.meta.env.DEV || import.meta.env.VITE_PAYMENT_SIMULATION === 'true';
 const RETRYABLE = new Set(['NETWORK_ERROR', 'REQUEST_PENDING', 'UNKNOWN']);
 
 type Load =
@@ -74,6 +76,7 @@ type Ended = { kind: 'failed' } | { kind: 'blocked'; message: string };
 
 function CheckoutForm({ summary }: { summary: PaymentSummary }) {
   const [method, setMethod] = useState<PaymentMethod>('MOMO');
+  const [simulateFailure, setSimulateFailure] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [ended, setEnded] = useState<Ended | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -95,7 +98,12 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
     setSubmitting(true);
     setToast(null);
     try {
-      const result = await pay({ holdId: summary.holdId, method, idempotencyKey: payKey });
+      const result = await pay({
+        holdId: summary.holdId,
+        method,
+        idempotencyKey: payKey,
+        ...(SHOW_SIMULATION && simulateFailure ? { simulate: 'FAILURE' as const } : {}),
+      });
       if (result.result === 'SUCCESS' && result.bookingId)
         navigate(`/tickets/${result.bookingId}`, true);
       else setEnded({ kind: 'failed' });
@@ -134,9 +142,14 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
               : ended.message}
           </p>
         </div>
-        <Link to={backToSeats} className="btn btn-primary">
-          Chọn lại ghế
-        </Link>
+        <div className="checkout-actions">
+          <Link to={backToSeats} className="btn btn-primary">
+            Chọn lại ghế
+          </Link>
+          <Link to="/" className="btn btn-outline">
+            Về trang chủ
+          </Link>
+        </div>
       </section>
     );
 
@@ -187,6 +200,16 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
           </label>
         ))}
         <p className="pay-note">Thanh toán mô phỏng: không cần nhập thông tin thẻ.</p>
+        {SHOW_SIMULATION && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={simulateFailure}
+              onChange={(e) => setSimulateFailure(e.target.checked)}
+            />
+            Mô phỏng giao dịch thất bại (chỉ dùng khi demo/kiểm thử)
+          </label>
+        )}
       </fieldset>
 
       {expired && (

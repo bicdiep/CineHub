@@ -2,7 +2,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { PgCheckoutRepository } from './checkout.repository.js';
 import { cancelPaymentInput, payInput } from './checkout.types.js';
-import type { BookingView, CheckoutView, PaymentResult, PaymentSummary } from './checkout.types.js';
+import type {
+  BookingListItem,
+  BookingView,
+  CheckoutView,
+  PaymentResult,
+  PaymentSummary,
+} from './checkout.types.js';
 import { PgSeatHoldRepository } from './seat-hold.repository.js';
 import { databaseId, SeatHoldError } from './seat-hold.types.js';
 import type { BusinessConflict, CustomerSession, HoldResult } from './seat-hold.types.js';
@@ -224,6 +230,11 @@ export class CheckoutService {
   }
 
   /** UC08 step 9: e-ticket page. Anyone but the owner gets 404, never a hint that it exists. */
+  /** UC09 / F4.1: the caller's own bookings, newest first. */
+  async myBookings(ctx: CustomerSession): Promise<BookingListItem[]> {
+    return this.repo.bookingsForUser(this.pool, ctx.userId);
+  }
+
   async booking(ctx: CustomerSession, bookingId: string): Promise<BookingView> {
     databaseId.parse(bookingId);
     const view = await this.repo.bookingView(this.pool, bookingId, ctx.userId);

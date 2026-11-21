@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
-import type { BookingView, PaymentSummary } from './checkout.types.js';
+import type { BookingListItem, BookingView, PaymentSummary } from './checkout.types.js';
 
 export interface LockedHoldItem {
   seat_id: string;
@@ -177,6 +177,44 @@ export class PgCheckoutRepository {
       })),
       totalAmount: items.reduce((sum, i) => sum + BigInt(i.unit_price), 0n).toString(),
     };
+  }
+
+  async bookingsForUser(pool: Pool, userId: string): Promise<BookingListItem[]> {
+    const rows = (
+      await pool.query<{
+        id: string;
+        booking_code: string;
+        status: string;
+        total: string;
+        created_at: Date;
+        title: string;
+        room_name: string;
+        screen_type: string;
+        start_time: Date;
+        ticket_count: string;
+      }>(
+        `SELECT b.id,b.booking_code,b.status,b.total_amount::text AS total,b.created_at,
+                m.title,r.name AS room_name,r.screen_type,s.start_time,
+                (SELECT count(*) FROM tickets t WHERE t.booking_id=b.id) AS ticket_count
+         FROM bookings b JOIN showtimes s ON s.id=b.showtime_id
+         JOIN movies m ON m.id=s.movie_id JOIN rooms r ON r.id=s.room_id
+         WHERE b.user_id=$1
+         ORDER BY b.created_at DESC,b.id DESC`,
+        [userId],
+      )
+    ).rows;
+    return rows.map((r) => ({
+      bookingId: r.id,
+      bookingCode: r.booking_code,
+      status: r.status,
+      totalAmount: r.total,
+      createdAt: r.created_at.toISOString(),
+      movieTitle: r.title,
+      roomName: r.room_name,
+      screenType: r.screen_type,
+      startTime: r.start_time.toISOString(),
+      ticketCount: Number(r.ticket_count),
+    }));
   }
 
   async bookingView(

@@ -44,6 +44,10 @@ export function createCheckoutRouter(service: CheckoutService, mw: Guards): Rout
   router.get('/holds/:holdId/payment-summary', noStore, ...guard, async (req, res) => {
     res.json(await service.paymentSummary(ctx(req), String(req.params.holdId)));
   });
+  // Must stay before '/bookings/:bookingId' so "me" is not read as a booking id.
+  router.get('/bookings/me', noStore, ...guard, async (req, res) => {
+    res.json({ bookings: await service.myBookings(ctx(req)) });
+  });
   router.get('/bookings/:bookingId', noStore, ...guard, async (req, res) => {
     res.json(await service.booking(ctx(req), String(req.params.bookingId)));
   });
