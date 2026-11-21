@@ -137,7 +137,7 @@ function MovieGroupList({ group }: { group: GroupOption }) {
           <span className="empty-icon" aria-hidden="true">
             🎬
           </span>
-          <p>Hiện chưa có phim nào.</p>
+          <p>Hiện chưa có phim nào trong mục “{group.label}”.</p>
         </div>
       )}
 
