@@ -489,3 +489,36 @@ body {
   height: auto;
   border-radius: var(--radius-input);
 }
+
+.password-wrap {
+  position: relative;
+  display: flex;
+}
+
+.password-wrap input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 4.5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: var(--touch-target-min);
+  height: 100%;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-deep);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--color-text-deep);
+  outline-offset: -2px;
+}
