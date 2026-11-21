@@ -51,6 +51,8 @@
 /* Desktop: chart left 65%, sticky summary right 35% (design_rules.md §1.3) */
 .seat-layout {
   display: grid;
+  /* One column that never grows past the page: a wide room scrolls inside the chart (§5.1). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
 }
@@ -256,9 +258,19 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--space-3);
 }
-/* Room for the fixed summary bar (two rows) at the end of the page */
+/* UC07 A1-A5 messages inside the bar: compact, and never taller than a third of the screen. */
+.seat-summary .notice {
+  max-height: 33vh;
+  margin: 0;
+  overflow-y: auto;
+  font-size: var(--font-size-caption);
+}
+/* Room for the fixed summary bar at the end of the page: its measured height (set by the page),
+   or two bar heights before the first measure. */
 .seat-page {
-  padding-bottom: calc(var(--bottom-bar-height) * 2);
+  padding-bottom: calc(
+    var(--seat-summary-height, calc(var(--bottom-bar-height) * 2)) + var(--space-4)
+  );
 }
 
 @media (min-width: 1024px) {
