@@ -8,6 +8,8 @@ export function Button({ variant = 'primary', loading, disabled, children, ...re
     <button
       className={`btn btn-${variant}`}
       disabled={disabled || loading}
+      // design_rules.md §6.2: disabled and loading buttons also announce aria-disabled.
+      aria-disabled={disabled || loading || undefined}
       aria-busy={loading || undefined}
       {...rest}
     >

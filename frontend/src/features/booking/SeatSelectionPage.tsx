@@ -6,10 +6,10 @@ import { Button } from '../../shared/components/Button/Button.js';
 import { Seat, SeatIcon } from '../../shared/components/Seat/Seat.js';
 import type { SeatStatus } from '../../shared/components/Seat/Seat.js';
 import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
-import { formatDate, formatPrice } from '../../shared/utils/format.js';
+import { formatDate, formatPrice, roomLabel } from '../../shared/utils/format.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { LoadError } from '../catalog/LoadError.js';
-import { checkoutPath, seatSelectionPath } from './bookingPaths.js';
+import { HOLD_PARAM, checkoutPath, seatSelectionPath } from './bookingPaths.js';
 import { createHold, fetchHold, releaseHold } from './seatHoldApi.js';
 import type { Hold, SeatMap, SeatMapSeat } from './seatHoldApi.js';
 import {
@@ -36,8 +36,14 @@ type Tone = 'error' | 'warning' | 'info' | 'success';
 type Notice = { tone: Tone; title: string; text?: string };
 const ICON: Record<Tone, string> = { error: '(!)', warning: '(!)', info: '(i)', success: '(✓)' };
 
+/** UC07 A2: the 10 minutes ended before payment; the seats are released. */
+const EXPIRED_NOTICE: Notice = {
+  tone: 'warning',
+  title: 'Đã hết thời gian giữ ghế',
+  text: 'Bạn chưa thanh toán trong 10 phút nên ghế đã được nhả. Vui lòng chọn lại ghế.',
+};
+
 /** The hold ID is kept in the URL so that a reload restores the hold and its deadline. */
-const HOLD_PARAM = 'hold';
 function setHoldParam(showtimeId: string, holdId: string | null) {
   const path = seatSelectionPath(showtimeId);
   window.history.replaceState(null, '', holdId ? `${path}?${HOLD_PARAM}=${holdId}` : path);
@@ -111,17 +117,17 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
     fetchHold(holdId)
       .then((h) => {
         if (!active) return;
-        if (h.status === 'ACTIVE' && h.remainingSeconds > 0 && h.showtimeId === showtimeId)
-          setHold(h);
-        else {
-          setHoldParam(showtimeId, null);
-          if (h.status === 'EXPIRED')
-            setNotice({
-              tone: 'warning',
-              title: 'Đã hết thời gian giữ ghế',
-              text: 'Ghế đã được nhả sau 10 phút. Vui lòng chọn lại ghế.',
-            });
-        }
+        if (h.showtimeId !== showtimeId) return setHoldParam(showtimeId, null);
+        if (h.status === 'ACTIVE' && h.remainingSeconds > 0) return setHold(h);
+        setHoldParam(showtimeId, null);
+        // An ACTIVE hold with no time left is expired, even before the worker has closed it.
+        if (h.status === 'EXPIRED' || h.status === 'ACTIVE') setNotice(EXPIRED_NOTICE);
+        else if (h.status === 'CONVERTED')
+          setNotice({
+            tone: 'info',
+            title: 'Lượt giữ ghế này đã được thanh toán.',
+            text: 'Bạn có thể xem vé trong Lịch sử đặt vé.',
+          });
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -149,11 +155,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
   // the release call only makes it immediate (it is idempotent and never touches sold seats).
   const onExpired = useCallback(() => {
     if (hold) void releaseHold(hold.holdId, crypto.randomUUID()).catch(() => undefined);
-    endHold({
-      tone: 'warning',
-      title: 'Đã hết thời gian giữ ghế',
-      text: 'Bạn chưa thanh toán trong 10 phút nên ghế đã được nhả. Vui lòng chọn lại ghế.',
-    });
+    endHold(EXPIRED_NOTICE);
     refresh();
   }, [hold, endHold, refresh]);
 
@@ -332,7 +334,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
           {showtime.movieTitle ?? 'Suất chiếu'} · {showtime.screenType}
         </span>
         <span>
-          {formatDate(showtime.date)} · {showtime.time} · Phòng {showtime.roomName}
+          {formatDate(showtime.date)} · {showtime.time} · {roomLabel(showtime.roomName)}
         </span>
       </p>
 
@@ -346,7 +348,6 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
           }}
         />
       )}
-      {notice && <NoticeBox notice={notice} />}
       {load.stale && (
         <p className="seat-stale" role="status">
           <span aria-hidden="true">(!) </span>Mất kết nối, sơ đồ ghế có thể chưa cập nhật. Đang thử
@@ -366,6 +367,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
             lines={heldLines(hold, load.map.seats)}
             total={hold.totalAmount}
             emptyText=""
+            notice={notice}
           >
             <div className="seat-summary-actions">
               <Button
@@ -388,7 +390,8 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
         ) : (
           <SeatSummary
             lines={selectedLines(selected, load.map.seats)}
-            emptyText="Chạm vào ghế trống để chọn, tối đa 8 ghế."
+            emptyText={`Chạm vào ghế trống để chọn, tối đa ${MAX_SEAT_UNITS} ghế.`}
+            notice={notice}
           >
             <Button
               type="button"
@@ -405,13 +408,18 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
   );
 }
 
+/** Every error code of the hold and release endpoints (docs/api/SEAT_HOLDING_API_CONTRACT.md). */
 const HOLD_ERRORS: Record<string, string> & { UNKNOWN: string } = {
   SHOWTIME_UNAVAILABLE: 'Suất chiếu đã bắt đầu hoặc không còn mở bán. Chưa có ghế nào được giữ.',
+  SHOWTIME_NOT_FOUND: 'Không tìm thấy suất chiếu này. Chưa có ghế nào được giữ.',
   INVALID_SEATS: 'Một số ghế đã chọn không còn sử dụng được. Vui lòng chọn ghế khác.',
+  INVALID_INPUT: `Lựa chọn ghế không hợp lệ (từ 1 đến ${MAX_SEAT_UNITS} ghế). Chưa có ghế nào được giữ.`,
   PRICE_UNAVAILABLE: 'Chưa có giá vé cho loại ghế đã chọn. Vui lòng chọn ghế khác.',
   FORBIDDEN: 'Chỉ tài khoản khách hàng mới có thể đặt vé.',
   CUSTOMER_REQUIRED: 'Chỉ tài khoản khách hàng mới có thể đặt vé.',
+  ORIGIN_NOT_ALLOWED: 'Yêu cầu bị từ chối vì không đến từ trang CineHub. Vui lòng tải lại trang.',
   REQUEST_PENDING: 'Yêu cầu đang được xử lý. Vui lòng thử lại sau giây lát.',
+  IDEMPOTENCY_KEY_REUSED: 'Lựa chọn ghế đã thay đổi. Vui lòng nhấn Tiếp tục một lần nữa.',
   NETWORK_ERROR: 'Mất kết nối tới máy chủ. Vui lòng thử lại; ghế sẽ không bị giữ hai lần.',
   HOLD_NOT_FOUND: 'Không tìm thấy lượt giữ ghế.',
   UNKNOWN: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
@@ -584,22 +592,28 @@ function breakdown(lines: Line[]): string {
 /**
  * UC07 step 5 (wireframe 06 "Sticky summary bar"): the seats with the count out of 8, the ticket
  * types and the total. A bar fixed to the bottom on phones, a sticky card on desktop (§1.3).
+ * The messages of UC07 A1-A5 are shown here, next to the action, so they stay in view while the
+ * customer touches seats on a long chart (the top of the page is scrolled away on phones).
  */
 function SeatSummary({
   lines,
   total,
   emptyText,
+  notice,
   children,
 }: {
   lines: Line[];
   total?: string;
   emptyText: string;
+  notice: Notice | null;
   children: React.ReactNode;
 }) {
+  const ref = useSummaryHeight();
   const amount = total ?? sumAmounts(lines.map((l) => l.price));
   const seats = lines.length ? `Ghế: ${lines.map((l) => l.label).join(', ')}` : 'Chưa chọn ghế';
   return (
-    <aside className="seat-summary" aria-label="Tóm tắt ghế đã chọn">
+    <aside ref={ref} className="seat-summary" aria-label="Tóm tắt ghế đã chọn">
+      {notice && <NoticeBox notice={notice} />}
       <div className="seat-summary-row">
         <p className="seat-summary-text">
           <strong>{`${seats} (${lines.length}/${MAX_SEAT_UNITS})`}</strong>
@@ -610,6 +624,29 @@ function SeatSummary({
       {children}
     </aside>
   );
+}
+
+/**
+ * The summary bar is fixed to the bottom on phones and its height changes with the selection and
+ * the message. Its height is published as `--seat-summary-height` on the page, which reserves the
+ * same space at the end of the page, so the bar never hides the last seat rows or the legend.
+ */
+function useSummaryHeight() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = ref.current;
+    const page = bar?.closest<HTMLElement>('.seat-page');
+    if (!bar || !page || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() =>
+      page.style.setProperty('--seat-summary-height', `${bar.offsetHeight}px`),
+    );
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      page.style.removeProperty('--seat-summary-height');
+    };
+  }, []);
+  return ref;
 }
 
 /** UC07 step 7 countdown from the server deadline, styled as wireframe 07 "Giữ chỗ còn lại". */

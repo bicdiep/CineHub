@@ -8,10 +8,11 @@ import {
   formatDuration,
   formatPrice,
   formatWeekday,
+  roomLabel,
 } from '../../shared/utils/format.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { seatSelectionPath } from '../booking/bookingPaths.js';
-import { formatsOf } from './catalogApi.js';
+import { formatsOf, lowestPrice } from './catalogApi.js';
 import type { MovieDetails, ScreenType, Showtime } from './catalogApi.js';
 import { LoadError } from './LoadError.js';
 import { BackLink } from './MovieDetailsPage.js';
@@ -43,7 +44,9 @@ export function ShowtimesPage({ movieId }: { movieId: string }) {
 
 function ShowtimePicker({ movie, showtimes }: { movie: MovieDetails; showtimes: Showtime[] }) {
   const { session } = useAuth();
-  const [date, setDate] = useState<string | null>(null);
+  // UC06 step 4: the showtimes are displayed at once, starting with the first date that has
+  // showtimes; the customer can then pick another date (step 5).
+  const [date, setDate] = useState<string | null>(() => showtimes[0]?.date ?? null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // UC06 step 4: grouped by date (the server already returns them in start order).
@@ -122,7 +125,8 @@ function ShowtimePicker({ movie, showtimes }: { movie: MovieDetails; showtimes: 
               <ul className="showtime-grid">
                 {list.map((s) => {
                   const soldOut = s.availableSeats === 0;
-                  const from = s.prices[0]?.price;
+                  // "Từ" is the lowest price of the showtime, whatever the order of the types.
+                  const from = lowestPrice([s]);
                   return (
                     <li key={s.id}>
                       <button
@@ -134,8 +138,8 @@ function ShowtimePicker({ movie, showtimes }: { movie: MovieDetails; showtimes: 
                         onClick={() => setSelectedId(s.id)}
                       >
                         <span className="showtime-time">{s.time}</span>
-                        <span className="showtime-meta">{s.room.name}</span>
-                        {from !== undefined && (
+                        <span className="showtime-meta">{roomLabel(s.room.name)}</span>
+                        {from !== null && (
                           <span className="showtime-meta">Từ {formatPrice(from)}</span>
                         )}
                         <span className="showtime-meta">
@@ -159,7 +163,7 @@ function ShowtimePicker({ movie, showtimes }: { movie: MovieDetails; showtimes: 
                 <>
                   <span className="sticky-caption">Suất đã chọn</span>
                   <strong>
-                    {selected.time} · {formatDate(selected.date)} · {selected.room.name}
+                    {selected.time} · {formatDate(selected.date)} · {roomLabel(selected.room.name)}
                   </strong>
                 </>
               ) : (

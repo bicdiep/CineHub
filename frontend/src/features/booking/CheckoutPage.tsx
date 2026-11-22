@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
@@ -13,7 +13,12 @@ import {
 import { cancelPayment, getPaymentSummary, pay, seatSelectionPath } from './bookingApi.js';
 import type { PaymentMethod, PaymentSummary } from './bookingApi.js';
 import { errorCode, errorMessage, isUnauthenticated } from './errorMessages.js';
+import { HOLD_PARAM } from './bookingPaths.js';
+import { fetchSeatMap, releaseHold } from './seatHoldApi.js';
 import { useCountdown } from './useCountdown.js';
+
+/** UC07 A4: log in again, then come back to `next` (same-site path only, see safeNextPath). */
+const toLogin = (next: string) => navigate(`/login?next=${encodeURIComponent(next)}`, true);
 
 const METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'MOMO', label: 'Ví MoMo' },
@@ -40,7 +45,7 @@ export function CheckoutPage({ holdId }: { holdId: string }) {
       .then((summary) => active && setLoad({ state: 'ready', summary }))
       .catch((error: unknown) => {
         if (!active) return;
-        if (isUnauthenticated(error)) navigate('/login', true);
+        if (isUnauthenticated(error)) toLogin(window.location.pathname);
         else setLoad({ state: 'blocked', message: errorMessage(error) });
       });
     return () => {
@@ -74,6 +79,14 @@ export function CheckoutPage({ holdId }: { holdId: string }) {
 
 type Ended = { kind: 'failed' } | { kind: 'blocked'; message: string };
 
+/** The payment summary has no movie ID; the public seat map of the showtime has it. */
+async function movieDetailsPath(showtimeId: string): Promise<string> {
+  const movieId = await fetchSeatMap(showtimeId)
+    .then((map) => map.showtime.movieId)
+    .catch(() => null);
+  return movieId ? `/movies/${encodeURIComponent(movieId)}` : '/';
+}
+
 function CheckoutForm({ summary }: { summary: PaymentSummary }) {
   const [method, setMethod] = useState<PaymentMethod>('MOMO');
   const [simulateFailure, setSimulateFailure] = useState(false);
@@ -87,9 +100,33 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
   const remaining = useCountdown(summary.expiresAt, summary.serverTime);
   const expired = remaining === 0;
   const backToSeats = seatSelectionPath(summary.showtimeId);
+  // The seating chart of this showtime with this hold: it restores the hold while it is active
+  // and shows the "hold expired" message (UC07 A2) once it is over.
+  const seatsWithHold = `${backToSeats}?${HOLD_PARAM}=${encodeURIComponent(summary.holdId)}`;
+
+  // UC07 A2: after 10 minutes without payment the seats are released at once (the server would
+  // also do it by itself), the customer is told and goes back to the seating chart. Not while a
+  // payment is in flight: its result (ticket or error) decides where the customer goes.
+  const expiryHandled = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!expired || submitting || ended || expiryHandled.current) return;
+    expiryHandled.current = true;
+    void releaseHold(summary.holdId, crypto.randomUUID())
+      .catch(() => undefined)
+      // Only if the customer is still on this page (they may have left meanwhile).
+      .then(() => mounted.current && navigate(seatsWithHold, true));
+  }, [expired, submitting, ended, summary.holdId, seatsWithHold]);
 
   function handleError(error: unknown) {
-    if (isUnauthenticated(error)) return navigate('/login', true);
+    // UC07 A4: after login, back to the seating chart of the same showtime (hold restored).
+    if (isUnauthenticated(error)) return toLogin(seatsWithHold);
     if (RETRYABLE.has(errorCode(error))) return setToast(errorMessage(error));
     setEnded({ kind: 'blocked', message: errorMessage(error) });
   }
@@ -119,10 +156,10 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
     setToast(null);
     try {
       await cancelPayment({ holdId: summary.holdId, idempotencyKey: cancelKey });
-      navigate(backToSeats);
+      // UC07 A3 / UC08 A3: the seats are released; return to the movie details page.
+      navigate(await movieDetailsPath(summary.showtimeId));
     } catch (error) {
       handleError(error);
-    } finally {
       setSubmitting(false);
     }
   }

@@ -1,3 +1,9 @@
+/**
+ * Query parameter of the seat-selection page that carries an existing hold, so that a reload,
+ * "back" from the payment page or a new login restores it with its deadline (UC07 A2, A4).
+ */
+export const HOLD_PARAM = 'hold';
+
 /** Seat selection step (UC07), opened when a showtime is selected (UC06 step 6). */
 export function seatSelectionPath(showtimeId: string): string {
   return `/showtimes/${encodeURIComponent(showtimeId)}/seats`;
