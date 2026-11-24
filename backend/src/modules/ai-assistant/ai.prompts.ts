@@ -20,7 +20,7 @@ export interface BuiltPrompt {
 }
 
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-const PHONE_PATTERN = /(?<!\d)(?:\+84|0)\d(?:[\s.-]?\d){8,9}(?!\d)/;
+const PHONE_PATTERN = /(?<!\d)(?:\+84[\s.-]?|0)\d(?:[\s.-]?\d){8,9}(?!\d)/;
 const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/;
 const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9._-]{12,}/i;
 const GOOGLE_API_KEY_PATTERN = /\bAIza[0-9A-Za-z_-]{20,}\b/;
