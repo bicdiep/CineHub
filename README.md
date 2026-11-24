@@ -12,13 +12,13 @@ CineHub supports end-to-end cinema workflows, from film submission and showtime 
 
 - **Customer:** browse showtimes, select seats, complete simulated payment, and receive QR e-tickets.
 - **Film Distributor:** register an account, submit film documents, request showtime slots, and view film revenue.
-- **Administrator (Cinema Manager):** review approval requests, configure screening rooms, schedule showtimes with automatic room-conflict checking, and view sales statistics.
+- **Administrator (Cinema Management):** review approval requests, configure screening rooms, schedule showtimes with automatic room-conflict checking, and view sales statistics.
 
 ## Key Features
 
 - Role-based access control (**F1 Accounts and Permissions** — `UC01 Register Account`, `UC02 Log In`, `UC03 Manage Profile`, `UC24 Log Out`): **Customer**, **Film Distributor**, and **Administrator**.
 - Browse, search, and filter movies (**F2 Movie Lookup and Showtimes** — `UC04 Browse Movies`, `UC05 Search & Filter Movies`, `UC06 View Movie Details & Showtimes`).
-- Showtime scheduling with automatic room-conflict checking (**F6 Cinema Management** — `UC20 Schedule Showtime`, `UC26 Edit or Cancel Showtime`, `UC27 Automatic Room Conflict Check`). End time equals start time plus movie running time plus cleaning time (default 15 minutes).
+- Showtime scheduling with automatic room-conflict checking (**F6 Cinema Management** — `UC20 Schedule Showtimes with Conflict Check`, `UC26 Edit or Cancel Showtime`, `UC27 Check Room Conflict`). End time equals start time plus movie running time plus cleaning time (default 15 minutes).
 - Temporary 10-minute seat holding with automatic expiry release so a seat is never double-sold (**F3 Online Ticket Booking** — `UC07 Select Seats & Hold 10 min`).
 - Simulated payment and QR e-tickets (**F3 Online Ticket Booking** — `UC08 Pay & Issue QR E-Ticket`).
 - Booking history and whole-booking ticket cancellation (**F4 Ticket Management** — `UC09 View Booking History`, `UC10 Cancel Ticket`).
@@ -122,7 +122,7 @@ The project spans five sprints (05/10/2026 – 12/12/2026), aligned with the cou
 Milestone tags mark project-wide snapshots:
 
 - `elaboration-baseline`: approved architecture and project baseline at the end of Sprint 3.
-- `pa4-demo`: PA4 demonstration build snapshot (SDP v1.3 Section 4.3.4) before Build 1 bug fixes.
+- `pa4-demo`: PA4 demonstration build snapshot (SDP v1.3 Section 4.2.3) before Build 1 bug fixes.
 - `build-1`: Build 1 beta release and end-to-end demonstration at the end of Sprint 4.
 - `build-2`: Build 2 final release at the end of Sprint 5.
 

@@ -18,7 +18,7 @@ CineHub hỗ trợ quy trình rạp chiếu phim xuyên suốt (end-to-end), t�
 
 - Phân quyền theo vai trò (**F1 Accounts and Permissions** — `UC01 Register Account`, `UC02 Log In`, `UC03 Manage Profile`, `UC24 Log Out`): **Khách hàng**, **Nhà phát hành phim** và **Quản trị viên**.
 - Xem, tìm kiếm và lọc phim (**F2 Movie Lookup and Showtimes** — `UC04 Browse Movies`, `UC05 Search & Filter Movies`, `UC06 View Movie Details & Showtimes`).
-- Xếp lịch chiếu có kiểm tra trùng phòng tự động (**F6 Cinema Management** — `UC20 Schedule Showtime`, `UC26 Edit or Cancel Showtime`, `UC27 Automatic Room Conflict Check`). Giờ kết thúc bằng giờ bắt đầu cộng thời lượng phim cộng thời gian dọn phòng (mặc định 15 phút).
+- Xếp lịch chiếu có kiểm tra trùng phòng tự động (**F6 Cinema Management** — `UC20 Schedule Showtimes with Conflict Check`, `UC26 Edit or Cancel Showtime`, `UC27 Check Room Conflict`). Giờ kết thúc bằng giờ bắt đầu cộng thời lượng phim cộng thời gian dọn phòng (mặc định 15 phút).
 - Giữ ghế tạm thời trong 10 phút, tự động nhả ghế khi hết hạn để một ghế không bao giờ bị bán hai lần (**F3 Online Ticket Booking** — `UC07 Select Seats & Hold 10 min`).
 - Thanh toán mô phỏng và vé điện tử có mã QR (**F3 Online Ticket Booking** — `UC08 Pay & Issue QR E-Ticket`).
 - Lịch sử đặt vé và huỷ vé theo toàn bộ đơn đặt vé (whole-booking cancellation) (**F4 Ticket Management** — `UC09 View Booking History`, `UC10 Cancel Ticket`).
@@ -122,11 +122,11 @@ Dự án gồm năm sprint (05/10/2026 – 12/12/2026), khớp với các giai �
 Các tag mốc đánh dấu ảnh chụp (snapshot) của toàn bộ dự án:
 
 - `elaboration-baseline`: kiến trúc và baseline dự án đã được duyệt vào cuối Sprint 3.
-- `pa4-demo`: bản snapshot build phục vụ demo PA4 (SDP v1.3 Mục 4.3.4) trước khi sửa lỗi cho Build 1.
+- `pa4-demo`: bản snapshot build phục vụ demo PA4 (SDP v1.3 Mục 4.2.3) trước khi sửa lỗi cho Build 1.
 - `build-1`: bản phát hành beta Build 1 và buổi demo end-to-end vào cuối Sprint 4.
 - `build-2`: bản phát hành cuối cùng Build 2 vào cuối Sprint 5.
 
-Các tag là annotated Git tag do Quản lý cấu hình và build (Configuration and Build Manager) chuẩn bị. Theo quy trình bình thường, mỗi tag trỏ tới một commit đã tích hợp và build được trên `main`. Phạm vi chi tiết của các mốc, quy trình gắn tag và các ngoại lệ đã được duyệt được ghi trong [CONTRIBUTING.md](CONTRIBUTING.md). Một tag là ảnh chụp của toàn bộ dự án tại một mốc, không phải một nhánh riêng cho một tính năng hay một thành viên.
+Các tag là annotated Git tag do Configuration and Build Manager chuẩn bị. Theo quy trình bình thường, mỗi tag trỏ tới một commit đã tích hợp và build được trên `main`. Phạm vi chi tiết của các mốc, quy trình gắn tag và các ngoại lệ đã được duyệt được ghi trong [CONTRIBUTING.md](CONTRIBUTING.md). Một tag là ảnh chụp của toàn bộ dự án tại một mốc, không phải một nhánh riêng cho một tính năng hay một thành viên.
 
 ## Quản lý dự án và tài liệu
 
@@ -145,7 +145,7 @@ Vui lòng đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi thực hiện t
 - Cách xử lý JIRA issue và quản lý tài liệu.
 - Quy tắc tag mốc, baseline, sao lưu và lưu giữ.
 
-Nhánh `main` được bảo vệ và phải luôn build được. Mọi thay đổi vào `main` đều qua Pull Request gắn với JIRA issue và được ít nhất một thành viên khác review. Quản lý cấu hình và build thực hiện merge các PR đã được duyệt sau khi tất cả các check bắt buộc đều pass.
+Nhánh `main` được bảo vệ và phải luôn build được. Mọi thay đổi vào `main` đều qua Pull Request gắn với JIRA issue và được ít nhất một thành viên khác review. Configuration and Build Manager thực hiện merge các PR đã được duyệt sau khi tất cả các check bắt buộc đều pass.
 
 ## Thành viên
 
