@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AdminPortalPage } from '../features/admin/AdminPortalPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
@@ -25,6 +26,7 @@ function Header() {
           <>
             <span className="who">{session.email ?? 'Tài khoản'}</span>
             {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
+            {session.role === 'ADMIN' && <Link to="/admin">Quản trị duyệt</Link>}
             <button
               type="button"
               className="btn btn-outline"
@@ -52,8 +54,14 @@ function Routes() {
   const checkout = /^\/checkout\/(\d+)$/.exec(path);
   const ticket = /^\/tickets\/(\d+)$/.exec(path);
   const history = path === '/history' || path === '/history/';
-  const requiredRole =
-    path === '/distributor' ? 'DISTRIBUTOR' : checkout || ticket || history ? 'CUSTOMER' : null;
+  const admin = path === '/admin' || path.startsWith('/admin/');
+  const requiredRole = admin
+    ? 'ADMIN'
+    : path === '/distributor'
+      ? 'DISTRIBUTOR'
+      : checkout || ticket || history
+        ? 'CUSTOMER'
+        : null;
   const guarded = requiredRole !== null && !loading && session?.role !== requiredRole;
   useEffect(() => {
     if (!guarded) return;
@@ -70,6 +78,9 @@ function Routes() {
   if (path === '/login')
     return <LoginPage registered={window.location.search.includes('registered=1')} />;
   if (path === '/register') return <RegisterPage />;
+  if (admin) {
+    return guarded ? null : <AdminPortalPage />;
+  }
   if (path === '/distributor') {
     return guarded ? null : <DistributorPortalPage />;
   }

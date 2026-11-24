@@ -9,6 +9,7 @@ import {
   checkoutErrorHandler,
 } from './modules/booking-ticketing/checkout.routes.js';
 import { CheckoutService } from './modules/booking-ticketing/checkout.service.js';
+import { createDistributorAdminModule } from './modules/distributor-admin/distributor-admin.module.js';
 import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
 import {
   getSeatHoldErrorMessage,
@@ -41,6 +42,7 @@ const checkout = new CheckoutService(pool, env.NODE_ENV !== 'production');
 const catalog = createCatalogModule({ pool });
 const seatHoldController = new SeatHoldController(seatHoldingService);
 const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
+const distributorAdmin = createDistributorAdminModule({ pool, accounts });
 
 export const app = express();
 
@@ -53,6 +55,7 @@ app.use('/api/v1', createCheckoutRouter(checkout, accounts));
 app.use('/api/v1', catalog.router);
 app.use('/api/v1', seatHoldRouter);
 app.use('/api', seatHoldRouter);
+app.use('/api/v1', distributorAdmin.router);
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
@@ -60,6 +63,7 @@ app.use((_request, response) => {
 
 app.use(accounts.errorHandler);
 app.use(checkoutErrorHandler);
+app.use(distributorAdmin.errorHandler);
 
 app.use(
   (
