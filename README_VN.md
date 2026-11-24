@@ -126,7 +126,7 @@ Các tag mốc đánh dấu ảnh chụp (snapshot) của toàn bộ dự án:
 - `build-1`: bản phát hành beta Build 1 và buổi demo end-to-end vào cuối Sprint 4.
 - `build-2`: bản phát hành cuối cùng Build 2 vào cuối Sprint 5.
 
-Các tag là annotated Git tag do Configuration and Build Manager chuẩn bị. Theo quy trình bình thường, mỗi tag trỏ tới một commit đã tích hợp và build được trên `main`. Phạm vi chi tiết của các mốc, quy trình gắn tag và các ngoại lệ đã được duyệt được ghi trong [CONTRIBUTING.md](CONTRIBUTING.md). Một tag là ảnh chụp của toàn bộ dự án tại một mốc, không phải một nhánh riêng cho một tính năng hay một thành viên.
+Các tag là annotated Git tag. Bất kỳ thành viên nào cũng có thể chuẩn bị tag, nhưng tag phải được Configuration and Build Manager review và chỉ Configuration and Build Manager được phép push tag. Theo quy trình bình thường, mỗi tag trỏ tới một commit đã tích hợp và build được trên `main`. Phạm vi chi tiết của các mốc, quy trình gắn tag và các ngoại lệ đã được duyệt được ghi trong [CONTRIBUTING.md](CONTRIBUTING.md). Một tag là ảnh chụp của toàn bộ dự án tại một mốc, không phải một nhánh riêng cho một tính năng hay một thành viên.
 
 ## Quản lý dự án và tài liệu
 
@@ -145,7 +145,7 @@ Vui lòng đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi thực hiện t
 - Cách xử lý JIRA issue và quản lý tài liệu.
 - Quy tắc tag mốc, baseline, sao lưu và lưu giữ.
 
-Nhánh `main` được bảo vệ và phải luôn build được. Mọi thay đổi vào `main` đều qua Pull Request gắn với JIRA issue và được ít nhất một thành viên khác review. Configuration and Build Manager thực hiện merge các PR đã được duyệt sau khi tất cả các check bắt buộc đều pass.
+Nhánh `main` được bảo vệ và phải luôn build được. Mọi thay đổi vào `main` đều qua Pull Request gắn với JIRA issue và được ít nhất một thành viên khác review. Sau khi PR được duyệt và tất cả các check bắt buộc đều pass, bất kỳ thành viên nào khác cũng có thể merge.
 
 ## Thành viên
 

@@ -126,7 +126,7 @@ Milestone tags mark project-wide snapshots:
 - `build-1`: Build 1 beta release and end-to-end demonstration at the end of Sprint 4.
 - `build-2`: Build 2 final release at the end of Sprint 5.
 
-Tags are annotated Git tags prepared by the Configuration and Build Manager. Under the normal workflow, each tag points to an integrated, buildable commit on `main`. Detailed milestone scope, tagging procedures, and approved exceptions are documented in [CONTRIBUTING.md](CONTRIBUTING.md). A tag represents a snapshot of the entire project at a milestone, not a separate branch for one feature or team member.
+Tags are annotated Git tags. Any team member may prepare a tag, but it must be reviewed by the Configuration and Build Manager, and only the Configuration and Build Manager may push tags. Under the normal workflow, each tag points to an integrated, buildable commit on `main`. Detailed milestone scope, tagging procedures, and approved exceptions are documented in [CONTRIBUTING.md](CONTRIBUTING.md). A tag represents a snapshot of the entire project at a milestone, not a separate branch for one feature or team member.
 
 ## Project Management and Documentation
 
@@ -145,7 +145,7 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) before making changes. It documen
 - JIRA issue handling and document management rules.
 - Milestone tags, baselines, backup, and retention rules.
 
-The `main` branch is protected and must always remain buildable. All changes enter `main` through a Pull Request linked to a JIRA issue and reviewed by at least one other team member. The Configuration and Build Manager merges approved PRs once all required checks pass.
+The `main` branch is protected and must always remain buildable. All changes enter `main` through a Pull Request linked to a JIRA issue and reviewed by at least one other team member. Once approved and all required checks pass, the PR can be merged by any other team member.
 
 ## Team Members
 
