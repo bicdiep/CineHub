@@ -4,6 +4,8 @@ import { env } from './config/env.js';
 import { pool } from './database/pool.js';
 import { accountsConfigFromEnv } from './modules/accounts-permissions/accounts.config.js';
 import { createAccountsModule } from './modules/accounts-permissions/accounts.module.js';
+import { aiConfigFromEnv, createAIAssistantModule } from './modules/ai-assistant/ai.module.js';
+import { aiErrorHandler } from './modules/ai-assistant/ai.routes.js';
 import {
   createCheckoutRouter,
   checkoutErrorHandler,
@@ -39,6 +41,11 @@ export const accounts = createAccountsModule({
 // `simulate` (UC08 A1 demo hook) is honoured outside production only.
 const checkout = new CheckoutService(pool, env.NODE_ENV !== 'production');
 const catalog = createCatalogModule({ pool });
+export const aiAssistant = createAIAssistantModule({
+  pool,
+  auth: accounts,
+  config: aiConfigFromEnv(env),
+});
 const seatHoldController = new SeatHoldController(seatHoldingService);
 const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
 
@@ -51,6 +58,7 @@ app.use('/api/v1', createHealthRouter(healthController));
 app.use('/api/v1/auth', accounts.router);
 app.use('/api/v1', createCheckoutRouter(checkout, accounts));
 app.use('/api/v1', catalog.router);
+app.use('/api/v1', aiAssistant.router);
 app.use('/api/v1', seatHoldRouter);
 app.use('/api', seatHoldRouter);
 
@@ -60,6 +68,7 @@ app.use((_request, response) => {
 
 app.use(accounts.errorHandler);
 app.use(checkoutErrorHandler);
+app.use(aiErrorHandler);
 
 app.use(
   (

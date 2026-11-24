@@ -1,5 +1,5 @@
 -- CineHub physical schema v1.3. Target: PostgreSQL 18.
--- Aligned with SCRUM-21, UCS v1.1, Vision v1.2. Generated from db/migrations/001-007.
+-- Aligned with SCRUM-21, UCS v1.2, Vision v1.3. Generated from db/migrations/001-008.
 -- For a clean database only. Use db/migrations/ for versioned, ordered runs.
 BEGIN;
 
@@ -393,5 +393,15 @@ SELECT id,
        '2026-01-01 00:00:00+00'
 FROM seat_types
 ON CONFLICT (seat_type_id, effective_from) DO NOTHING;
+
+-- CineHub v1.3 | 008 | AI daily usage quota tracking (NFR7, UC22, UC23)
+CREATE TABLE ai_usage_daily (
+  usage_date DATE NOT NULL,
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  call_count INTEGER NOT NULL DEFAULT 0 CHECK (call_count >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (usage_date, user_id)
+);
+CREATE INDEX ix_ai_usage_daily_date ON ai_usage_daily (usage_date);
 
 COMMIT;
