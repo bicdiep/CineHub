@@ -8,33 +8,33 @@ Hệ thống web responsive quản lý rạp chiếu phim và đặt vé trực 
 
 ## Tổng quan
 
-CineHub hỗ trợ quy trình của rạp chiếu phim, từ khâu gửi phim, xếp lịch chiếu đến đặt vé trực tuyến.
+CineHub hỗ trợ quy trình rạp chiếu phim xuyên suốt (end-to-end), từ khâu gửi phim, xếp lịch chiếu đến đặt vé trực tuyến.
 
 - **Khách hàng:** xem lịch chiếu, chọn ghế, thanh toán mô phỏng và nhận vé điện tử có mã QR.
-- **Nhà phát hành phim:** đăng ký tài khoản, gửi thông tin phim, yêu cầu suất chiếu và xem doanh thu.
-- **Quản trị viên (Quản lý rạp):** duyệt yêu cầu, phân phòng chiếu, xếp lịch chiếu có kiểm tra trùng lịch tự động và xem thống kê.
+- **Nhà phát hành phim:** đăng ký tài khoản, gửi tài liệu phim, yêu cầu suất chiếu và xem doanh thu phim.
+- **Quản trị viên (Quản lý rạp):** xem xét yêu cầu phê duyệt, cấu hình phòng chiếu, xếp lịch chiếu có kiểm tra trùng phòng tự động và xem thống kê doanh số.
 
 ## Tính năng chính
 
-- Phân quyền theo vai trò: Khách hàng, Nhà phát hành và Quản trị viên.
-- Xem, tìm kiếm và lọc phim.
-- Xếp lịch chiếu có tự động phát hiện trùng lịch. Giờ kết thúc bằng giờ bắt đầu cộng thời lượng phim cộng thời gian dọn phòng (mặc định 15 phút).
-- Giữ ghế tạm thời trong 10 phút, tự động nhả ghế khi hết hạn để một ghế không bị bán hai lần.
-- Thanh toán mô phỏng và vé điện tử có mã QR.
-- Lịch sử vé và huỷ vé.
-- Màn hình doanh thu cho nhà phát hành và thống kê cho Quản trị viên.
-- Các tính năng AI như tóm tắt phim không spoil và gợi ý phim cá nhân hoá. Luồng đặt vé vẫn dùng được khi dịch vụ AI không hoạt động.
+- Phân quyền theo vai trò (**F1 Accounts and Permissions** — `UC01 Register Account`, `UC02 Log In`, `UC03 Manage Profile`, `UC24 Log Out`): **Khách hàng**, **Nhà phát hành phim** và **Quản trị viên**.
+- Xem, tìm kiếm và lọc phim (**F2 Movie Lookup and Showtimes** — `UC04 Browse Movies`, `UC05 Search & Filter Movies`, `UC06 View Movie Details & Showtimes`).
+- Xếp lịch chiếu có kiểm tra trùng phòng tự động (**F6 Cinema Management** — `UC20 Schedule Showtime`, `UC26 Edit or Cancel Showtime`, `UC27 Automatic Room Conflict Check`). Giờ kết thúc bằng giờ bắt đầu cộng thời lượng phim cộng thời gian dọn phòng (mặc định 15 phút).
+- Giữ ghế tạm thời trong 10 phút, tự động nhả ghế khi hết hạn để một ghế không bao giờ bị bán hai lần (**F3 Online Ticket Booking** — `UC07 Select Seats & Hold 10 min`).
+- Thanh toán mô phỏng và vé điện tử có mã QR (**F3 Online Ticket Booking** — `UC08 Pay & Issue QR E-Ticket`).
+- Lịch sử đặt vé và huỷ vé theo toàn bộ đơn đặt vé (whole-booking cancellation) (**F4 Ticket Management** — `UC09 View Booking History`, `UC10 Cancel Ticket`).
+- Màn hình doanh thu phim cho **Nhà phát hành phim** (**F5 Distributor Portal** — `UC11–UC14`) và thống kê doanh số / tra cứu vé đã bán cho **Quản trị viên** (**F6 Cinema Management** — `UC15–UC19`, `UC21`, `UC25`).
+- Các tính năng Generative AI (**F7 AI Assistant** — `UC22 View AI Spoiler-free Summary`, `UC23 View AI Personalized Suggestions`). Các luồng đặt vé cốt lõi vẫn dùng được khi dịch vụ AI không khả dụng.
 
 ## Công nghệ sử dụng
 
-| Thành phần                   | Công nghệ                                                             |
-| :--------------------------- | :-------------------------------------------------------------------- |
-| Front-end                    | React 19 + TypeScript + Vite                                          |
-| Back-end                     | Node.js 24 LTS + Express 5 + TypeScript                               |
-| Database                     | PostgreSQL (dùng chung trên Supabase) + node-postgres + SQL migration |
-| Dịch vụ AI                   | Google Gemini API (gọi phía server qua adapter AIProvider)            |
-| Quản lý công việc            | JIRA                                                                  |
-| Quản lý mã nguồn và cộng tác | Git và GitHub                                                         |
+| Thành phần                   | Công nghệ                                                              |
+| :--------------------------- | :--------------------------------------------------------------------- |
+| Front-end                    | React 19 + TypeScript + Vite                                           |
+| Back-end                     | Node.js 24 LTS + Express 5 + TypeScript                                |
+| Database                     | PostgreSQL (dùng chung trên Supabase) + node-postgres + SQL migrations |
+| Dịch vụ AI                   | Google Gemini API (gọi phía server qua adapter AIProvider)             |
+| Quản lý dự án                | JIRA                                                                   |
+| Quản lý mã nguồn và cộng tác | Git và GitHub                                                          |
 
 ## Bắt đầu
 
@@ -43,10 +43,10 @@ CineHub hỗ trợ quy trình của rạp chiếu phim, từ khâu gửi phim, x
 git clone https://github.com/bicdiep/CineHub.git
 cd CineHub
 
-# 2. Tạo file môi trường từ file mẫu
+# 2. Tạo file môi trường local từ file mẫu
 cp .env.example .env
 
-# 3. Đặt DATABASE_URL trong .env bằng connection string Supabase của nhóm
+# 3. Đặt DATABASE_URL trong .env bằng connection string Supabase dùng chung của nhóm
 #    (hỏi chủ project; xem docs/supabase-setup.md)
 
 # 4. Cài các dependency theo đúng phiên bản đã khoá
@@ -59,30 +59,22 @@ npm run dev:api
 npm run dev:web
 ```
 
-Mở `http://localhost:5173`. Front-end chuyển tiếp (proxy) các request `/api` tới back-end ở
-`http://localhost:3000`.
+Mở `http://localhost:5173`. Front-end chuyển tiếp (proxy) các request `/api` tới back-end ở `http://localhost:3000`.
 
 ### Database
 
-Cả nhóm dùng chung một database PostgreSQL trên **Supabase**. Hãy dùng connection string loại
-**Session pooler** và giữ `?uselibpqcompat=true&sslmode=require` ở cuối chuỗi. Cách tạo project
-Supabase mới, tạo schema, nạp dữ liệu demo và xử lý lỗi được hướng dẫn trong
-[docs/supabase-setup.md](docs/supabase-setup.md).
+Cả nhóm dùng chung một database PostgreSQL trên **Supabase**. Hãy dùng connection string loại **Session pooler** và giữ `?uselibpqcompat=true&sslmode=require` ở cuối chuỗi. Cách tạo project Supabase mới, tạo schema, nạp dữ liệu demo và xử lý lỗi được hướng dẫn trong [docs/supabase-setup.md](docs/supabase-setup.md).
 
-Nếu muốn làm việc offline với database local, chạy `docker compose up -d db`, đặt
-`DATABASE_URL=postgres://cinehub:cinehub_dev@localhost:5432/cinehub` trong `.env` và áp dụng
-`db/migrations/schema.sql` (xem [db/migrations/README.md](db/migrations/README.md)). Test integration
-luôn dùng biến riêng `TEST_DATABASE_URL`; tuyệt đối không trỏ biến này vào database Supabase dùng chung.
+Nếu muốn làm việc offline với database local, chạy `docker compose up -d db`, đặt `DATABASE_URL=postgres://cinehub:cinehub_dev@localhost:5432/cinehub` trong `.env` và áp dụng `db/migrations/schema.sql` (xem [db/migrations/README.md](db/migrations/README.md)). Integration test luôn dùng biến riêng `TEST_DATABASE_URL`; tuyệt đối không trỏ biến này vào database Supabase dùng chung.
 
-Để chạy toàn bộ môi trường local bằng container kèm Nginx, dùng `docker compose up` rồi mở
-`http://localhost:8080`.
+Để chạy toàn bộ môi trường local bằng container kèm Nginx, dùng `docker compose up` rồi mở `http://localhost:8080`.
 
 ## Cấu trúc dự án
 
 ```text
 .
 ├── .github/                 # Template GitHub và các workflow của repository
-├── backend/                 # API Express và các service nghiệp vụ
+├── backend/                 # API Express và các service nghiệp vụ theo domain
 │   └── src/
 │       ├── config/          # Cấu hình runtime đã được kiểm tra hợp lệ
 │       ├── database/        # Connection pool PostgreSQL
@@ -91,71 +83,69 @@ luôn dùng biến riêng `TEST_DATABASE_URL`; tuyệt đối không trỏ biế
 ├── docs/                    # Tài liệu dự án và các sản phẩm bàn giao đã xuất
 ├── frontend/                # Ứng dụng React SPA
 │   └── src/
-│       ├── app/             # Điểm khởi động app và bố cục cấp cao nhất
+│       ├── app/             # Điểm khởi động ứng dụng và layout cấp cao nhất
 │       ├── features/        # Các tính năng phía người dùng: auth, catalog, booking, distributor, admin, ai
-│       └── shared/          # UI, API client, kiểu dữ liệu và tiện ích dùng chung
+│       └── shared/          # Component UI, API client, kiểu dữ liệu và tiện ích dùng chung
 ├── database/seeds/          # Dữ liệu demo (SCRUM-84)
 ├── db/migrations/           # Các migration schema PostgreSQL theo thứ tự
 ├── infra/nginx/             # Cấu hình reverse proxy cho môi trường local
 ├── .env.example             # File mẫu biến môi trường (không chứa bí mật)
-├── compose.yaml             # (Tuỳ chọn) PostgreSQL, API, web và Nginx chạy local
+├── compose.yaml             # (Tuỳ chọn) Container PostgreSQL, API, web và Nginx chạy local
 ├── eslint.config.js         # Quy tắc ESLint dùng chung
 ├── package.json             # npm workspaces gốc và các script chung
 └── tsconfig.base.json       # Cấu hình TypeScript strict dùng chung
 ```
 
-Mã React nằm trong `frontend/`; API và logic nghiệp vụ nằm trong `backend/`. Thay đổi schema SQL
-đặt trong `db/migrations/`, còn cấu hình proxy và container cho môi trường local đặt trong `infra/`
-và `compose.yaml`.
+Mã nguồn React nằm trong `frontend/`; API route và logic nghiệp vụ nằm trong `backend/`. Thay đổi schema SQL đặt trong `db/migrations/`, còn cấu hình proxy và container cho môi trường local đặt trong `infra/` và `compose.yaml`.
 
 ## Lệnh kiểm tra chất lượng
 
 - `npm run lint` - kiểm tra quy ước code JavaScript và TypeScript
-- `npm run format:check` - kiểm tra định dạng
-- `npm run typecheck` - kiểm tra kiểu cho cả hai workspace
-- `npm run format` - tự động định dạng lại code
+- `npm run format:check` - kiểm tra định dạng code
+- `npm run typecheck` - kiểm tra kiểu TypeScript trên cả hai workspace
+- `npm run format` - tự động định dạng lại các file
 
-> Không bao giờ commit file `.env` hay bất kỳ thông tin bí mật nào lên repository. Chỉ giữ file mẫu `.env.example`, còn thông tin đăng nhập thật thì lưu ở máy mình hoặc trong dịch vụ quản lý bí mật đã được duyệt.
+> Không bao giờ commit file `.env` hay bất kỳ thông tin bí mật nào lên repository. Chỉ giữ file mẫu `.env.example` trên Git, còn thông tin xác thực thật thì lưu ở máy mình hoặc trong dịch vụ quản lý secret đã được duyệt.
 
 ## Lịch trình và các mốc dự án
 
-Dự án gồm năm sprint (05/10/2026 – 12/12/2026). Các giai đoạn theo lịch của môn học: Inception = Sprint 1, Elaboration = Sprint 2–3, Construction = Sprint 4–5.
+Dự án gồm năm sprint (05/10/2026 – 12/12/2026), khớp với các giai đoạn của môn học: Inception = Sprint 1, Elaboration = Sprint 2–3, Construction = Sprint 4–5 (SDP v1.3).
 
 | Giai đoạn    | Sprint   | Thời gian     | Mốc (Git tag)          |
 | ------------ | -------- | ------------- | ---------------------- |
 | Inception    | Sprint 1 | 05/10 – 18/10 | –                      |
-| Elaboration  | Sprint 2 | 19/10 – 01/11 | `prototype-s2`         |
+| Elaboration  | Sprint 2 | 19/10 – 01/11 | –                      |
 | Elaboration  | Sprint 3 | 02/11 – 13/11 | `elaboration-baseline` |
-| Construction | Sprint 4 | 14/11 – 27/11 | `build-1`              |
+| Construction | Sprint 4 | 14/11 – 27/11 | `pa4-demo`, `build-1`  |
 | Construction | Sprint 5 | 28/11 – 12/12 | `build-2`              |
 
-Các tag mốc đánh dấu ảnh chụp (snapshot) của dự án:
+Các tag mốc đánh dấu ảnh chụp (snapshot) của toàn bộ dự án:
 
-- `prototype-s2`: prototype nội bộ vào cuối Sprint 2.
 - `elaboration-baseline`: kiến trúc và baseline dự án đã được duyệt vào cuối Sprint 3.
-- `build-1`: bản build beta và buổi demo end-to-end vào cuối Sprint 4.
-- `build-2`: bản build cuối cùng và phát hành vào cuối Sprint 5.
+- `pa4-demo`: bản snapshot build phục vụ demo PA4 (SDP v1.3 Mục 4.3.4) trước khi sửa lỗi cho Build 1.
+- `build-1`: bản phát hành beta Build 1 và buổi demo end-to-end vào cuối Sprint 4.
+- `build-2`: bản phát hành cuối cùng Build 2 vào cuối Sprint 5.
 
-Các tag là annotated Git tag do Configuration and Build Manager chuẩn bị. Theo quy trình bình thường, mỗi tag trỏ tới một commit đã tích hợp và build được trên `main`. Phạm vi chi tiết, quy trình gắn tag và các ngoại lệ đã được duyệt được ghi trong [CONTRIBUTING.md](CONTRIBUTING.md). Một tag là ảnh chụp của toàn bộ dự án tại một mốc, không phải một nhánh riêng cho một tính năng hay một thành viên.
+Các tag là annotated Git tag do Quản lý cấu hình và build (Configuration and Build Manager) chuẩn bị. Theo quy trình bình thường, mỗi tag trỏ tới một commit đã tích hợp và build được trên `main`. Phạm vi chi tiết của các mốc, quy trình gắn tag và các ngoại lệ đã được duyệt được ghi trong [CONTRIBUTING.md](CONTRIBUTING.md). Một tag là ảnh chụp của toàn bộ dự án tại một mốc, không phải một nhánh riêng cho một tính năng hay một thành viên.
 
 ## Quản lý dự án và tài liệu
 
-- **JIRA** được dùng để quản lý backlog, công việc, bug và yêu cầu thay đổi. Vấn đề và yêu cầu thay đổi được tạo thành JIRA issue, xem xét trong buổi họp nhóm hằng tuần và được quyết định một trong các kết quả: **Approved**, **Rejected** hoặc **Deferred**.
+- **JIRA** được dùng để quản lý product backlog, công việc, bug và yêu cầu thay đổi. Vấn đề và yêu cầu thay đổi được tạo thành JIRA issue, xem xét trong buổi họp nhóm hằng tuần và được ghi nhận theo một trong các kết quả xử lý của SDP: **Approved**, **Rejected** hoặc **Deferred**.
 - Nhóm lưu tài liệu dự án trong thư mục chung của nhóm. Tài liệu được xuất vào repository này ở mỗi lần nộp bài để mã nguồn và tài liệu liên quan được xem xét cùng nhau.
-- Tài liệu đặt tên theo quy ước `CineHub-<Type>-v<major>.<minor>` (ví dụ `CineHub-SDP-v1.2`). Mọi thay đổi tài liệu phải được ghi vào Revision History của tài liệu đó.
-- Git remote và thư mục chung của nhóm là bản sao lưu của dự án. Mỗi thành viên giữ một bản clone Git ở máy mình. Không được xoá tag và tài liệu đã nộp trước khi kết thúc môn học.
+- Tài liệu đặt tên theo quy ước `CineHub-<Type>-v<major>.<minor>` (ví dụ `CineHub-SDP-v1.3`). Mọi cập nhật tài liệu phải được ghi vào **Revision History** của tài liệu đó.
+- Kho lưu trữ Git từ xa và thư mục chung của nhóm là bản sao lưu của dự án. Mỗi thành viên giữ một bản clone Git ở máy mình. Không được xoá các tag mốc và tài liệu đã nộp trước khi kết thúc môn học.
 
 ## Đóng góp
 
-Vui lòng đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi thay đổi. Tài liệu này giải thích:
+Vui lòng đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi thực hiện thay đổi. Tài liệu này trình bày:
 
 - GitHub Flow, quy tắc đặt tên nhánh và vòng đời của nhánh.
 - Quy ước commit message và yêu cầu đối với Pull Request.
 - Trách nhiệm review code, phê duyệt và merge.
 - Cách xử lý JIRA issue và quản lý tài liệu.
-- Tag mốc, baseline, quy tắc sao lưu và lưu giữ.
+- Quy tắc tag mốc, baseline, sao lưu và lưu giữ.
 
-Nhánh `main` được bảo vệ và phải luôn build được. Mọi thay đổi vào `main` đều qua Pull Request gắn với mã JIRA và được ít nhất một thành viên khác review. Configuration and Build Manager thực hiện merge sau khi đủ các điều kiện bắt buộc.
+Nhánh `main` được bảo vệ và phải luôn build được. Mọi thay đổi vào `main` đều qua Pull Request gắn với JIRA issue và được ít nhất một thành viên khác review. Quản lý cấu hình và build thực hiện merge các PR đã được duyệt sau khi tất cả các check bắt buộc đều pass.
 
 ## Thành viên
 

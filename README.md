@@ -27,14 +27,14 @@ CineHub supports end-to-end cinema workflows, from film submission and showtime 
 
 ## Technology Stack
 
-| Component                        | Technology                                                                              |
-| :------------------------------- | :-------------------------------------------------------------------------------------- |
-| Front-end                        | React 19 + TypeScript + Vite                                                            |
-| Back-end                         | Node.js 24 LTS + Express 5 + TypeScript                                                 |
-| Database                         | PostgreSQL (shared on Supabase; PostgreSQL 18 locally) + node-postgres + SQL migrations |
-| AI Service                       | Google Gemini API (called server-side via the AIProvider adapter)                       |
-| Project Management               | JIRA                                                                                    |
-| Source Control and Collaboration | Git and GitHub                                                                          |
+| Component                        | Technology                                                        |
+| :------------------------------- | :---------------------------------------------------------------- |
+| Front-end                        | React 19 + TypeScript + Vite                                      |
+| Back-end                         | Node.js 24 LTS + Express 5 + TypeScript                           |
+| Database                         | PostgreSQL (shared on Supabase) + node-postgres + SQL migrations  |
+| AI Service                       | Google Gemini API (called server-side via the AIProvider adapter) |
+| Project Management               | JIRA                                                              |
+| Source Control and Collaboration | Git and GitHub                                                    |
 
 ## Getting Started
 
@@ -114,14 +114,13 @@ The project spans five sprints (05/10/2026 – 12/12/2026), aligned with the cou
 | Phase        | Sprint   | Dates         | Milestone (Git tag)    |
 | ------------ | -------- | ------------- | ---------------------- |
 | Inception    | Sprint 1 | 05/10 – 18/10 | –                      |
-| Elaboration  | Sprint 2 | 19/10 – 01/11 | `prototype-s2`         |
+| Elaboration  | Sprint 2 | 19/10 – 01/11 | –                      |
 | Elaboration  | Sprint 3 | 02/11 – 13/11 | `elaboration-baseline` |
 | Construction | Sprint 4 | 14/11 – 27/11 | `pa4-demo`, `build-1`  |
 | Construction | Sprint 5 | 28/11 – 12/12 | `build-2`              |
 
 Milestone tags mark project-wide snapshots:
 
-- `prototype-s2`: internal prototype at the end of Sprint 2.
 - `elaboration-baseline`: approved architecture and project baseline at the end of Sprint 3.
 - `pa4-demo`: PA4 demonstration build snapshot (SDP v1.3 Section 4.3.4) before Build 1 bug fixes.
 - `build-1`: Build 1 beta release and end-to-end demonstration at the end of Sprint 4.
