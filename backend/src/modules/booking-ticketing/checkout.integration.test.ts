@@ -90,6 +90,7 @@ describe('Checkout on real PostgreSQL', { skip: !url, concurrency: false }, () =
       '002_catalog.sql',
       '003_cinema_scheduling.sql',
       '004_booking.sql',
+      '009_room_layout_revisions.sql',
     ])
       await pool.query(await migration(file));
     referenceSeed = await migration('007_seed_reference_data.sql');

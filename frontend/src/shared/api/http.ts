@@ -18,7 +18,7 @@ export const setCsrfToken = (token: string | null) => {
   csrfToken = token;
 };
 
-type Options = { method?: 'GET' | 'POST'; body?: unknown };
+type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown };
 
 export async function apiRequest<T>(
   path: string,

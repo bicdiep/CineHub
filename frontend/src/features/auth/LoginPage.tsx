@@ -36,8 +36,14 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
       // Role redirect (UC02). Distributor non-ACTIVE still lands on /distributor and sees the notice.
       // A Customer who was sent here from a showtime continues the booking (UC06 A4).
       const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
+      const adminTarget =
+        next && (next === '/admin' || next.startsWith('/admin/')) ? next : '/admin';
       navigate(
-        s.role === 'ADMIN' ? '/admin' : s.role === 'DISTRIBUTOR' ? '/distributor' : (next ?? '/'),
+        s.role === 'ADMIN'
+          ? adminTarget
+          : s.role === 'DISTRIBUTOR'
+            ? '/distributor'
+            : (next ?? '/'),
         true,
       );
     } catch (err) {
@@ -51,12 +57,16 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
     }
   }
 
+  const nextParam = safeNextPath(new URLSearchParams(window.location.search).get('next'));
+
   return (
     <section className="auth-card">
       <h1>Đăng nhập</h1>
-      {new URLSearchParams(window.location.search).has('next') && !registered && (
+      {nextParam && !registered && (
         <p className="notice notice-info" role="status">
-          Vui lòng đăng nhập để tiếp tục đặt vé.
+          {nextParam === '/admin' || nextParam.startsWith('/admin/')
+            ? 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại bằng tài khoản Quản trị viên.'
+            : 'Vui lòng đăng nhập để tiếp tục đặt vé.'}
         </p>
       )}
       {registered && (

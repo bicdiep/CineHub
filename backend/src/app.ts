@@ -9,6 +9,7 @@ import {
   checkoutErrorHandler,
 } from './modules/booking-ticketing/checkout.routes.js';
 import { CheckoutService } from './modules/booking-ticketing/checkout.service.js';
+import { createRoomAdminModule } from './modules/distributor-admin/room-admin.module.js';
 import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
 import {
   getSeatHoldErrorMessage,
@@ -41,6 +42,7 @@ const checkout = new CheckoutService(pool, env.NODE_ENV !== 'production');
 const catalog = createCatalogModule({ pool });
 const seatHoldController = new SeatHoldController(seatHoldingService);
 const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
+export const roomAdmin = createRoomAdminModule({ pool, accounts });
 
 export const app = express();
 
@@ -51,6 +53,7 @@ app.use('/api/v1', createHealthRouter(healthController));
 app.use('/api/v1/auth', accounts.router);
 app.use('/api/v1', createCheckoutRouter(checkout, accounts));
 app.use('/api/v1', catalog.router);
+app.use('/api/v1', roomAdmin.router);
 app.use('/api/v1', seatHoldRouter);
 app.use('/api', seatHoldRouter);
 
@@ -59,6 +62,7 @@ app.use((_request, response) => {
 });
 
 app.use(accounts.errorHandler);
+app.use(roomAdmin.errorHandler);
 app.use(checkoutErrorHandler);
 
 app.use(

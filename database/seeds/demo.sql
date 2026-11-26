@@ -9,6 +9,7 @@ DECLARE
   admin_id bigint;
   demo_distributor_id bigint;
   room_key bigint;
+  layout_key bigint;
   movie_key bigint;
   showing_ids bigint[] := '{}';
   show_key bigint;
@@ -122,14 +123,20 @@ BEGIN
     WHERE name = room.name AND status = 'ACTIVE' AND grid_rows = 3 AND grid_cols = 6
       AND screen_type = room.screen_type;
 
-    INSERT INTO seats (room_id, row_label, seat_number, seat_type_id, grid_row, grid_col, col_span)
-    SELECT room_key, layout.label, col, t.id, layout.grid_row,
+    INSERT INTO room_seat_layouts (room_id, version, grid_rows, grid_cols, is_current, created_by)
+    VALUES (room_key, 1, 3, 6, TRUE, admin_id)
+    ON CONFLICT (room_id, version) DO NOTHING;
+    SELECT id INTO STRICT layout_key FROM room_seat_layouts
+    WHERE room_id = room_key AND is_current;
+
+    INSERT INTO seats (room_id, layout_id, row_label, seat_number, seat_type_id, grid_row, grid_col, col_span)
+    SELECT room_key, layout_key, layout.label, col, t.id, layout.grid_row,
            (col - 1) * layout.span + 1, layout.span
     FROM (VALUES ('A', 1, 'STANDARD', 6, 1), ('B', 2, 'VIP', 6, 1), ('C', 3, 'COUPLE', 3, 2))
            AS layout(label, grid_row, code, units, span)
     JOIN seat_types t ON t.code = layout.code
     CROSS JOIN LATERAL generate_series(1, layout.units) AS cols(col)
-    ON CONFLICT (room_id, row_label, seat_number) DO NOTHING;
+    ON CONFLICT (room_id, row_label, seat_number) WHERE is_active DO NOTHING;
 
     -- The absolute day determines the film so the overlapping part of two runs is stable.
     FOR demo_day IN SELECT local_day + n FROM generate_series(1, 7) AS days(n)
@@ -142,13 +149,13 @@ BEGIN
       WHERE room_id = room_key AND start_time = slot AND movie_id = movie_key AND status = 'SCHEDULED';
 
       IF show_key IS NULL THEN
-        INSERT INTO showtimes (movie_id, room_id, start_time, cleaning_minutes, end_time, status, created_by)
-        VALUES (movie_key, room_key, slot, clean_min,
+        INSERT INTO showtimes (movie_id, room_id, layout_id, start_time, cleaning_minutes, end_time, status, created_by)
+        VALUES (movie_key, room_key, layout_key, slot, clean_min,
                 slot + make_interval(mins => duration_minutes + clean_min), 'SCHEDULED', admin_id)
         RETURNING id INTO show_key;
         INSERT INTO showtime_seat_inventory (showtime_id, seat_id, state)
         SELECT show_key, id, 'AVAILABLE' FROM seats
-        WHERE room_id = room_key AND is_active AND NOT is_blocked
+        WHERE room_id = room_key AND layout_id = layout_key AND NOT is_blocked
         ON CONFLICT (showtime_id, seat_id) DO NOTHING;
       END IF;
     END LOOP;

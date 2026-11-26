@@ -1,6 +1,7 @@
 @import './shared/styles/design-tokens.css';
 @import './features/catalog/catalog.css';
 @import './features/booking/booking.css';
+@import './features/admin/room-admin.css';
 
 :root {
   font-family: var(--font-family-base);
