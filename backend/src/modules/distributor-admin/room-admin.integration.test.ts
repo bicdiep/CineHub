@@ -489,9 +489,9 @@ describe(
         );
         await seedPool.query(
           `INSERT INTO seats (room_id, row_label, seat_number, seat_type_id, grid_row, grid_col, col_span, is_active)
-           SELECT $1, 'A', 1, id, 1, 1, 1, TRUE FROM seat_types WHERE code = 'STANDARD'
+           SELECT $1::bigint, 'A', 1, id, 1, 1, 1, TRUE FROM seat_types WHERE code = 'STANDARD'
            UNION ALL
-           SELECT $1, 'A', 2, id, 1, 2, 1, FALSE FROM seat_types WHERE code = 'STANDARD'`,
+           SELECT $1::bigint, 'A', 2, id, 1, 2, 1, FALSE FROM seat_types WHERE code = 'STANDARD'`,
           [preRoom.rows[0]!.id],
         );
 
