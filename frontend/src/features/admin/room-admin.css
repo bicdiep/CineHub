@@ -438,9 +438,11 @@
     align-items: start;
     gap: var(--space-6);
   }
-  .room-summary-sticky {
+  .room-editor-sidebar {
     position: sticky;
     top: var(--space-4);
+  }
+  .room-summary-sticky {
     box-shadow: var(--shadow-hard);
   }
 }
