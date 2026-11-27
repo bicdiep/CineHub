@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import { CINEMA_TIME_ZONE } from '../movie-catalog/catalog.types.js';
 import type {
   AdminDistributorItem,
   AdminMovieItem,
@@ -6,7 +7,7 @@ import type {
   DistributorStatusCounts,
   FilmApprovalStatus,
   MovieStatusCounts,
-} from './distributor-admin.types.js';
+} from './approval.types.js';
 
 export type DbClient = Pool | PoolClient;
 
@@ -42,26 +43,19 @@ export interface NotificationEntry {
   entityId: string;
 }
 
-export interface DistributorAdminRepository {
+export interface IApprovalRepository {
   listDistributors(
     db: DbClient,
     status: DistributorApprovalStatus,
-    limit: number,
+    size: number,
     offset: number,
   ): Promise<{ items: AdminDistributorItem[]; counts: DistributorStatusCounts }>;
   findDistributorById(db: DbClient, userId: string): Promise<AdminDistributorItem | null>;
   lockDistributorForReview(tx: PoolClient, userId: string): Promise<LockedDistributorRow | null>;
-  updateDistributorDecision(
-    tx: PoolClient,
-    userId: string,
-    status: Exclude<DistributorApprovalStatus, 'PENDING_APPROVAL'>,
-    rejectionReason: string | null,
-    reviewedBy: string,
-  ): Promise<void>;
   listMoviesForReview(
     db: DbClient,
     status: FilmApprovalStatus,
-    limit: number,
+    size: number,
     offset: number,
   ): Promise<{ items: AdminMovieItem[]; counts: MovieStatusCounts }>;
   findMovieForReviewById(db: DbClient, movieId: string): Promise<AdminMovieItem | null>;
@@ -72,7 +66,7 @@ export interface DistributorAdminRepository {
     status: Exclude<FilmApprovalStatus, 'PENDING'>,
     rejectionReason: string | null,
     reviewedBy: string,
-  ): Promise<void>;
+  ): Promise<{ reviewedAt: Date } | undefined>;
   insertAuditLog(tx: PoolClient, entry: AuditLogEntry): Promise<void>;
   insertNotification(tx: PoolClient, entry: NotificationEntry): Promise<void>;
 }
@@ -101,7 +95,6 @@ interface MovieDbRow {
   title: string;
   synopsis: string;
   duration_min: number;
-  release_date: string;
   poster_path: string | null;
   trailer_url: string | null;
   genres: string[] | null;
@@ -114,12 +107,37 @@ interface MovieDbRow {
   updated_at: Date | string;
 }
 
-function toIso(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+const vietnamTimestampFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CINEMA_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+/**
+ * SAD v1.1 §4.0: Serializes instants as ISO 8601 with +07:00 offset (`Asia/Ho_Chi_Minh`),
+ * independent of the Node process `TZ` setting.
+ */
+export function formatVietnamIso(value: Date | string): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new RangeError('Invalid timestamp value');
+  }
+  const parts = vietnamTimestampFormatter.formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  const rawHour = get('hour');
+  const hour = rawHour === '24' ? '00' : rawHour;
+  const ms = String(date.getUTCMilliseconds()).padStart(3, '0');
+  return `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}:${get('second')}.${ms}+07:00`;
 }
 
-function toNullableIso(value: Date | string | null): string | null {
-  return value === null ? null : toIso(value);
+function toNullableVietnamIso(value: Date | string | null): string | null {
+  return value === null ? null : formatVietnamIso(value);
 }
 
 /** Only http(s) links are exposed, preventing `javascript:` URLs in admin previews (NFR4). */
@@ -162,8 +180,8 @@ function mapDistributorRow(row: DistributorDbRow): AdminDistributorItem {
     rejectionReason: row.rejection_reason,
     reviewedBy: row.reviewed_by,
     reviewedByName: row.reviewed_by_name,
-    reviewedAt: toNullableIso(row.reviewed_at),
-    createdAt: toIso(row.created_at),
+    reviewedAt: toNullableVietnamIso(row.reviewed_at),
+    createdAt: formatVietnamIso(row.created_at),
   };
 }
 
@@ -176,7 +194,6 @@ function mapMovieRow(row: MovieDbRow): AdminMovieItem {
     title: row.title,
     synopsis: row.synopsis,
     durationMin: row.duration_min,
-    releaseDate: row.release_date,
     posterUrl: safePosterUrl(row.poster_path),
     trailerUrl: safeHttpUrl(row.trailer_url),
     genres: row.genres ?? [],
@@ -184,9 +201,9 @@ function mapMovieRow(row: MovieDbRow): AdminMovieItem {
     rejectionReason: row.rejection_reason,
     reviewedBy: row.reviewed_by,
     reviewedByName: row.reviewed_by_name,
-    reviewedAt: toNullableIso(row.reviewed_at),
-    createdAt: toIso(row.created_at),
-    updatedAt: toIso(row.updated_at),
+    reviewedAt: toNullableVietnamIso(row.reviewed_at),
+    createdAt: formatVietnamIso(row.created_at),
+    updatedAt: formatVietnamIso(row.updated_at),
   };
 }
 
@@ -218,7 +235,6 @@ const MOVIE_SELECT = `
     m.title,
     m.synopsis,
     m.duration_min,
-    to_char(m.release_date, 'YYYY-MM-DD') AS release_date,
     m.poster_path,
     m.trailer_url,
     COALESCE(
@@ -240,12 +256,16 @@ const MOVIE_SELECT = `
   JOIN distributor_profiles dp ON dp.user_id = m.distributor_id
   LEFT JOIN users rv ON rv.id = m.reviewed_by`;
 
-/** SQL only: transaction ownership remains in DistributorAdminService. */
-export class PgDistributorAdminRepository implements DistributorAdminRepository {
+/**
+ * SAD v1.1 §4.4.2: SQL persistence for UC15–UC16 reviews.
+ * Note: Accounts & Permissions owns `distributor_profiles`; UC15 status updates are delegated
+ * through `IAccountsDistributorAdmin` (`DistributorStatusService.setDistributorStatus`), never here.
+ */
+export class PgApprovalRepository implements IApprovalRepository {
   async listDistributors(
     db: DbClient,
     status: DistributorApprovalStatus,
-    limit: number,
+    size: number,
     offset: number,
   ): Promise<{ items: AdminDistributorItem[]; counts: DistributorStatusCounts }> {
     const orderClause =
@@ -259,7 +279,7 @@ export class PgDistributorAdminRepository implements DistributorAdminRepository 
          WHERE u.role = 'DISTRIBUTOR' AND dp.approval_status = $1
          ORDER BY ${orderClause}
          LIMIT $2 OFFSET $3`,
-        [status, limit, offset],
+        [status, size, offset],
       ),
       db.query<{ pending_approval: string; active: string; rejected: string }>(
         `SELECT
@@ -307,24 +327,6 @@ export class PgDistributorAdminRepository implements DistributorAdminRepository 
     return rows[0] ?? null;
   }
 
-  async updateDistributorDecision(
-    tx: PoolClient,
-    userId: string,
-    status: Exclude<DistributorApprovalStatus, 'PENDING_APPROVAL'>,
-    rejectionReason: string | null,
-    reviewedBy: string,
-  ): Promise<void> {
-    await tx.query(
-      `UPDATE distributor_profiles
-       SET approval_status = $2,
-           rejection_reason = $3,
-           reviewed_by = $4,
-           reviewed_at = clock_timestamp()
-       WHERE user_id = $1`,
-      [userId, status, rejectionReason, reviewedBy],
-    );
-  }
-
   /**
    * UC16 Special Requirement: only list films submitted by ACTIVE distributors with
    * non-DRAFT review status (PENDING, APPROVED, REJECTED).
@@ -332,7 +334,7 @@ export class PgDistributorAdminRepository implements DistributorAdminRepository 
   async listMoviesForReview(
     db: DbClient,
     status: FilmApprovalStatus,
-    limit: number,
+    size: number,
     offset: number,
   ): Promise<{ items: AdminMovieItem[]; counts: MovieStatusCounts }> {
     const orderClause =
@@ -348,7 +350,7 @@ export class PgDistributorAdminRepository implements DistributorAdminRepository 
            AND m.status = $1
          ORDER BY ${orderClause}
          LIMIT $2 OFFSET $3`,
-        [status, limit, offset],
+        [status, size, offset],
       ),
       db.query<{ pending: string; approved: string; rejected: string }>(
         `SELECT
@@ -408,17 +410,21 @@ export class PgDistributorAdminRepository implements DistributorAdminRepository 
     status: Exclude<FilmApprovalStatus, 'PENDING'>,
     rejectionReason: string | null,
     reviewedBy: string,
-  ): Promise<void> {
-    await tx.query(
-      `UPDATE movies
-       SET status = $2,
-           rejection_reason = $3,
-           reviewed_by = $4,
-           reviewed_at = clock_timestamp(),
-           updated_at = clock_timestamp()
-       WHERE id = $1`,
-      [movieId, status, rejectionReason, reviewedBy],
-    );
+  ): Promise<{ reviewedAt: Date } | undefined> {
+    const row = (
+      await tx.query<{ reviewed_at: Date }>(
+        `UPDATE movies
+         SET status = $2,
+             rejection_reason = $3,
+             reviewed_by = $4,
+             reviewed_at = clock_timestamp(),
+             updated_at = clock_timestamp()
+         WHERE id = $1 AND status = 'PENDING'
+         RETURNING reviewed_at`,
+        [movieId, status, rejectionReason, reviewedBy],
+      )
+    ).rows[0];
+    return row ? { reviewedAt: row.reviewed_at } : undefined;
   }
 
   async insertAuditLog(tx: PoolClient, entry: AuditLogEntry): Promise<void> {

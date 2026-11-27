@@ -5,12 +5,13 @@ import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { FilterChip } from '../../shared/components/Chip/FilterChip.js';
-import { formatDate, formatDuration, formatShowtime } from '../../shared/utils/format.js';
+import { formatDuration, formatShowtime } from '../../shared/utils/format.js';
 import {
   ADMIN_PAGE_SIZE,
   ALREADY_REVIEWED_MESSAGE,
   extractAdminErrorMessage,
   fetchAdminMovies,
+  formatIsoDateVi,
   isSafeHttpUrl,
   isSafePosterUrl,
   isSessionExpiredError,
@@ -59,7 +60,8 @@ export function FilmApprovalsPanel({ onToast }: Props) {
   const [errorMessage, setErrorMessage] = useState('');
   const [items, setItems] = useState<AdminMovieItem[]>([]);
   const [counts, setCounts] = useState<MovieStatusCounts>(EMPTY_COUNTS);
-  const [total, setTotal] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const [pageSize, setPageSize] = useState(ADMIN_PAGE_SIZE);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [rejectMode, setRejectMode] = useState(false);
@@ -72,12 +74,22 @@ export function FilmApprovalsPanel({ onToast }: Props) {
     fetchAdminMovies(status, page, ADMIN_PAGE_SIZE)
       .then((res) => {
         if (!active) return;
-        setItems(res.data);
+        const resolvedSize = res.size || ADMIN_PAGE_SIZE;
+        const maxPage = Math.max(1, Math.ceil(res.totalItems / resolvedSize));
+        if (res.items.length === 0 && res.totalItems > 0 && page > maxPage) {
+          setCounts(res.counts);
+          setTotalItems(res.totalItems);
+          setPageSize(resolvedSize);
+          setPage(maxPage);
+          return;
+        }
+        setItems(res.items);
         setCounts(res.counts);
-        setTotal(res.meta.total);
+        setTotalItems(res.totalItems);
+        setPageSize(resolvedSize);
         setErrorMessage('');
         setSelectedId((prev) =>
-          prev && res.data.some((m) => m.id === prev) ? prev : (res.data[0]?.id ?? null),
+          prev && res.items.some((m) => m.id === prev) ? prev : (res.items[0]?.id ?? null),
         );
         setLoadState('ready');
       })
@@ -130,7 +142,7 @@ export function FilmApprovalsPanel({ onToast }: Props) {
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const activeMeta = STATUS_OPTIONS.find((opt) => opt.value === status) ?? STATUS_OPTIONS[0]!;
-  const totalPages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
   async function submitDecision(action: ReviewAction) {
     if (!selected || submittingAction !== null) return;
@@ -264,8 +276,8 @@ export function FilmApprovalsPanel({ onToast }: Props) {
                           <p className="admin-item-title">{item.title}</p>
                           <p className="admin-item-meta">NPH: {item.distributorName}</p>
                           <p className="admin-item-meta">
-                            {formatDuration(item.durationMin)} · Khởi chiếu{' '}
-                            {formatDate(item.releaseDate)}
+                            Thời lượng: {formatDuration(item.durationMin)} · Gửi ngày:{' '}
+                            {formatIsoDateVi(item.createdAt)}
                           </p>
                         </div>
                       </div>
@@ -327,7 +339,7 @@ export function FilmApprovalsPanel({ onToast }: Props) {
                     Thời lượng: {formatDuration(selected.durationMin)}
                   </p>
                   <p className="admin-item-meta">
-                    Ngày phát hành: {formatDate(selected.releaseDate)}
+                    Ngày gửi duyệt: {formatIsoDateVi(selected.createdAt)}
                   </p>
                   {selected.genres.length > 0 ? (
                     <ul className="tag-list" aria-label="Thể loại phim">

@@ -251,10 +251,33 @@ describe(
         assert.equal(me.body.distributorStatus, 'PENDING_APPROVAL');
       });
 
-      test('approval status is read live from the database', async () => {
-        await registerDistributor();
+      test('approval status is read live from the database via DistributorStatusService in caller tx', async () => {
+        const reg = await registerDistributor();
+        const distId = String(reg.body.user.id);
+        await seedAdmin('reviewer@example.com');
+        const adminRow = await db.pool.query<{ id: string }>(
+          `SELECT id::text AS id FROM users WHERE lower(email) = 'reviewer@example.com'`,
+        );
+        const reviewerId = adminRow.rows[0]!.id;
+
         const { cookie } = await login('dist@example.com');
-        await db.pool.query(`UPDATE distributor_profiles SET approval_status='ACTIVE'`);
+        const tx = await db.pool.connect();
+        try {
+          await tx.query('BEGIN');
+          const updated = await mod.distributorStatusService.setDistributorStatus(
+            distId,
+            'APPROVE',
+            reviewerId,
+            null,
+            tx,
+          );
+          assert.equal(updated.approvalStatus, 'ACTIVE');
+          assert.ok(updated.reviewedAt instanceof Date);
+          await tx.query('COMMIT');
+        } finally {
+          tx.release();
+        }
+
         const me = await call('GET', '/api/v1/auth/me', { cookie });
         assert.equal(me.body.distributorStatus, 'ACTIVE');
       });

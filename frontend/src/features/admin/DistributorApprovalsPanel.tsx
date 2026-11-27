@@ -71,7 +71,8 @@ export function DistributorApprovalsPanel({ onToast }: Props) {
   const [errorMessage, setErrorMessage] = useState('');
   const [items, setItems] = useState<AdminDistributorItem[]>([]);
   const [counts, setCounts] = useState<DistributorStatusCounts>(EMPTY_COUNTS);
-  const [total, setTotal] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const [pageSize, setPageSize] = useState(ADMIN_PAGE_SIZE);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [rejectMode, setRejectMode] = useState(false);
@@ -84,12 +85,22 @@ export function DistributorApprovalsPanel({ onToast }: Props) {
     fetchAdminDistributors(status, page, ADMIN_PAGE_SIZE)
       .then((res) => {
         if (!active) return;
-        setItems(res.data);
+        const resolvedSize = res.size || ADMIN_PAGE_SIZE;
+        const maxPage = Math.max(1, Math.ceil(res.totalItems / resolvedSize));
+        if (res.items.length === 0 && res.totalItems > 0 && page > maxPage) {
+          setCounts(res.counts);
+          setTotalItems(res.totalItems);
+          setPageSize(resolvedSize);
+          setPage(maxPage);
+          return;
+        }
+        setItems(res.items);
         setCounts(res.counts);
-        setTotal(res.meta.total);
+        setTotalItems(res.totalItems);
+        setPageSize(resolvedSize);
         setErrorMessage('');
         setSelectedId((prev) =>
-          prev && res.data.some((d) => d.userId === prev) ? prev : (res.data[0]?.userId ?? null),
+          prev && res.items.some((d) => d.userId === prev) ? prev : (res.items[0]?.userId ?? null),
         );
         setLoadState('ready');
       })
@@ -142,7 +153,7 @@ export function DistributorApprovalsPanel({ onToast }: Props) {
 
   const selected = items.find((item) => item.userId === selectedId) ?? null;
   const activeMeta = STATUS_OPTIONS.find((opt) => opt.value === status) ?? STATUS_OPTIONS[0]!;
-  const totalPages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
   async function submitDecision(action: ReviewAction) {
     if (!selected || submittingAction !== null) return;

@@ -4,6 +4,24 @@ export type DistributorApprovalStatus = 'PENDING_APPROVAL' | 'ACTIVE' | 'REJECTE
 export type FilmApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type ReviewAction = 'APPROVE' | 'REJECT';
 
+/** SAD v1.1 §4.0 Shared Types: standard pagination input (page >= 1, size = 20 by default). */
+export interface PageRequest {
+  page?: number;
+  size?: number;
+}
+
+/** SAD v1.1 §4.0 Shared Types: standard paged result wrapper. */
+export interface Page<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalItems: number;
+}
+
+export interface ApprovalPage<T, C> extends Page<T> {
+  counts: C;
+}
+
 export interface AdminDistributorItem {
   userId: string;
   email: string;
@@ -20,6 +38,7 @@ export interface AdminDistributorItem {
   createdAt: string;
 }
 
+/** SAD v1.1 §4.4.1: Movie.releaseDate is intentionally omitted from UC16 DTOs and UI. */
 export interface AdminMovieItem {
   id: string;
   distributorId: string;
@@ -28,7 +47,6 @@ export interface AdminMovieItem {
   title: string;
   synopsis: string;
   durationMin: number;
-  releaseDate: string;
   posterUrl: string | null;
   trailerUrl: string | null;
   genres: string[];
@@ -53,16 +71,6 @@ export interface MovieStatusCounts {
   REJECTED: number;
 }
 
-export interface PaginatedResult<T, C> {
-  data: T[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-  };
-  counts: C;
-}
-
 export interface AdminToastMessage {
   variant: 'error' | 'success' | 'warning' | 'info';
   message: string;
@@ -76,10 +84,10 @@ export const ALREADY_REVIEWED_MESSAGE =
 export function fetchAdminDistributors(
   status: DistributorApprovalStatus,
   page = 1,
-  limit = ADMIN_PAGE_SIZE,
-): Promise<PaginatedResult<AdminDistributorItem, DistributorStatusCounts>> {
-  const query = new URLSearchParams({ status, page: String(page), limit: String(limit) });
-  return apiRequest<PaginatedResult<AdminDistributorItem, DistributorStatusCounts>>(
+  size = ADMIN_PAGE_SIZE,
+): Promise<ApprovalPage<AdminDistributorItem, DistributorStatusCounts>> {
+  const query = new URLSearchParams({ status, page: String(page), size: String(size) });
+  return apiRequest<ApprovalPage<AdminDistributorItem, DistributorStatusCounts>>(
     `/admin/distributors?${query.toString()}`,
   );
 }
@@ -98,10 +106,10 @@ export async function reviewDistributor(
 export function fetchAdminMovies(
   status: FilmApprovalStatus,
   page = 1,
-  limit = ADMIN_PAGE_SIZE,
-): Promise<PaginatedResult<AdminMovieItem, MovieStatusCounts>> {
-  const query = new URLSearchParams({ status, page: String(page), limit: String(limit) });
-  return apiRequest<PaginatedResult<AdminMovieItem, MovieStatusCounts>>(
+  size = ADMIN_PAGE_SIZE,
+): Promise<ApprovalPage<AdminMovieItem, MovieStatusCounts>> {
+  const query = new URLSearchParams({ status, page: String(page), size: String(size) });
+  return apiRequest<ApprovalPage<AdminMovieItem, MovieStatusCounts>>(
     `/admin/movies?${query.toString()}`,
   );
 }

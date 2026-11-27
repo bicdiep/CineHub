@@ -119,4 +119,39 @@ export class PgAccountsRepository {
       [jti],
     );
   }
+
+  async findDistributorApprovalStatus(
+    db: Db,
+    distributorId: string,
+  ): Promise<DistributorApprovalStatus | undefined> {
+    const row = (
+      await db.query<{ approval_status: DistributorApprovalStatus }>(
+        'SELECT approval_status FROM distributor_profiles WHERE user_id = $1',
+        [distributorId],
+      )
+    ).rows[0];
+    return row?.approval_status;
+  }
+
+  async updateDistributorApprovalStatus(
+    tx: PoolClient,
+    distributorId: string,
+    status: Exclude<DistributorApprovalStatus, 'PENDING_APPROVAL'>,
+    reviewerId: string,
+    rejectionReason: string | null,
+  ): Promise<{ reviewedAt: Date } | undefined> {
+    const row = (
+      await tx.query<{ reviewed_at: Date }>(
+        `UPDATE distributor_profiles
+         SET approval_status = $2,
+             rejection_reason = $3,
+             reviewed_by = $4,
+             reviewed_at = clock_timestamp()
+         WHERE user_id = $1 AND approval_status = 'PENDING_APPROVAL'
+         RETURNING reviewed_at`,
+        [distributorId, status, rejectionReason, reviewerId],
+      )
+    ).rows[0];
+    return row ? { reviewedAt: row.reviewed_at } : undefined;
+  }
 }
