@@ -19,23 +19,19 @@ export function createAIRouter(summaryService: AISummaryService, auth: AIAuthGua
   };
 
   // Guards are attached per route so mounting on /api/v1 never steals unrelated 404 routes.
+  // Express 5 forwards rejected async route promises to the app-level `aiErrorHandler`.
   router.get(
     '/ai/movies/:id/summary',
     noStore,
     auth.authenticate,
     auth.requireRole('CUSTOMER'),
-    async (req, res, next) => {
-      try {
-        const movieId = readMovieIdParam(req.params.id);
-        const data = await summaryService.getMovieSummary(movieId, req.auth!.userId);
-        res.json({ data });
-      } catch (error) {
-        next(error);
-      }
+    async (req, res) => {
+      const movieId = readMovieIdParam(req.params.id);
+      const data = await summaryService.getMovieSummary(movieId, req.auth!.userId);
+      res.json({ data });
     },
   );
 
-  router.use(aiErrorHandler);
   return router;
 }
 

@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { after, before, beforeEach, describe, test } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
 import pg from 'pg';
 import { GenerationCoordinator } from './ai.coordinator.js';
+import {
+  SUMMARY_LANGUAGE,
+  SUMMARY_PROMPT_VERSION,
+  computeSummaryContextHash,
+} from './ai.prompts.js';
 import { AISummaryService, PgAICatalogRepository } from './ai.service.js';
 import {
   AIAssistantError,
@@ -13,6 +17,7 @@ import {
   type SummaryPromptInput,
 } from './ai.types.js';
 import { AIUsagePolicy, PgAIUsageRepository } from './ai.usage.js';
+import { loadAiMigrationsSql, readMigration008Sql } from './test-fixtures/load-ai-migrations.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -57,7 +62,22 @@ function createFakeProvider(behavior: FakeProviderBehavior = {}) {
   };
 }
 
-describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: false }, () => {
+async function waitForCondition(
+  predicate: () => boolean | Promise<boolean>,
+  timeoutMs = 3_000,
+  intervalMs = 15,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await predicate()) return;
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+  assert.equal(await predicate(), true, `Condition was not met within ${timeoutMs}ms`);
+}
+
+const describePg = url ? describe : describe.skip;
+
+describePg('AI Assistant UC22 on real PostgreSQL', { concurrency: false }, () => {
   const schema = 'ai_test_' + randomUUID().replaceAll('-', '');
   let admin: pg.Pool;
   let pool: pg.Pool;
@@ -78,14 +98,13 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
     await admin.query(`CREATE SCHEMA ${schema}`);
     pool = new pg.Pool({
       connectionString: url,
-      options: `-c search_path=${schema}`,
-      max: 10,
+      options: `-c search_path=${schema},public`,
+      max: 12,
     });
-    const schemaSql = await readFile(
-      new URL('./test-fixtures/ai-schema.sql', import.meta.url),
-      'utf8',
-    );
+    const schemaSql = await loadAiMigrationsSql();
     await pool.query(schemaSql);
+    // Verify migration 008 is 100% idempotent when re-executed on PostgreSQL 18 (no SQLSTATE 42710).
+    await pool.query(await readMigration008Sql());
   });
 
   after(async () => {
@@ -147,9 +166,20 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
     ]);
   });
 
+  afterEach(async () => {
+    const { rows } = await pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM ai_generations WHERE state = 'RUNNING'",
+    );
+    assert.equal(rows[0]!.n, 0, 'No RUNNING generation leases may leak after a test');
+  });
+
   function makeService(
     provider: AIProvider,
-    overrides: { maxSystemCallsPerDay?: number; maxCustomerCallsPerDay?: number } = {},
+    overrides: {
+      maxSystemCallsPerDay?: number;
+      maxCustomerCallsPerDay?: number;
+      failureCooldownMs?: number;
+    } = {},
   ) {
     const usagePolicy = new AIUsagePolicy(new PgAIUsageRepository(pool), {
       maxSystemCallsPerDay: overrides.maxSystemCallsPerDay ?? 1000,
@@ -165,7 +195,11 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
         coordinator,
         usagePolicy,
         provider,
-        outputPolicy: DEFAULT_AI_OUTPUT_POLICY,
+        outputPolicy: {
+          ...DEFAULT_AI_OUTPUT_POLICY,
+          failureCooldownMs:
+            overrides.failureCooldownMs ?? DEFAULT_AI_OUTPUT_POLICY.failureCooldownMs,
+        },
         logger: { warn: () => undefined, error: () => undefined },
       }),
     };
@@ -275,8 +309,41 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
     assert.equal(fake.getCallCount(), 6);
   });
 
+  test('advisory lock serializes concurrent tryConsumeDailyQuota calls without over-allocation', async () => {
+    const usageRepo = new PgAIUsageRepository(pool);
+
+    // 10 parallel requests for the same customer with customer limit = 5 -> exactly 5 allowed.
+    const customerRace = await Promise.all(
+      Array.from({ length: 10 }, () => usageRepo.tryConsumeDailyQuota(customer1Id, 1000, 5)),
+    );
+    const allowedCustomer = customerRace.filter((r) => r.allowed);
+    const rejectedCustomer = customerRace.filter(
+      (r) => !r.allowed && r.reason === 'DAILY_LIMIT_REACHED',
+    );
+    assert.equal(allowedCustomer.length, 5);
+    assert.equal(rejectedCustomer.length, 5);
+
+    const storedCustomer = await usageRepo.getDailyUsage(customer1Id);
+    assert.equal(storedCustomer.customerCalls, 5);
+    assert.equal(storedCustomer.systemCalls, 5);
+
+    // 8 parallel requests across customer2 & customer3 with maxSystemCallsPerDay = 9
+    // (5 already used by customer1 -> only 4 system slots left!).
+    const systemRace = await Promise.all([
+      ...Array.from({ length: 4 }, () => usageRepo.tryConsumeDailyQuota(customer2Id, 9, 5)),
+      ...Array.from({ length: 4 }, () => usageRepo.tryConsumeDailyQuota(customer3Id, 9, 5)),
+    ]);
+    assert.equal(systemRace.filter((r) => r.allowed).length, 4);
+    assert.equal(
+      systemRace.filter((r) => !r.allowed && r.reason === 'SYSTEM_LIMIT_REACHED').length,
+      4,
+    );
+    assert.equal((await usageRepo.getDailyUsage(customer1Id)).systemCalls, 9);
+  });
+
   test('single-flight coalesces concurrent identical calls to one provider invoke', async () => {
     let enteredCalls = 0;
+    let joinedFollowers = 0;
     let releaseProvider: (() => void) | undefined;
     const providerGate = new Promise<void>((resolve) => {
       releaseProvider = resolve;
@@ -288,7 +355,12 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
         return `Tóm tắt dùng chung cho ${input.title}.`;
       },
     });
-    const { service, usagePolicy } = makeService(fake.provider);
+    const { service, coordinator, usagePolicy } = makeService(fake.provider);
+    const origAwaitSharedResult = coordinator.awaitSharedResult.bind(coordinator);
+    coordinator.awaitSharedResult = async (...args) => {
+      joinedFollowers += 1;
+      return origAwaitSharedResult(...args);
+    };
 
     const pending = Promise.all([
       service.getMovieSummary(approvedMovieId, customer1Id),
@@ -298,13 +370,13 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
       service.getMovieSummary(approvedMovieId, customer2Id),
     ]);
 
-    // Wait briefly for all 5 concurrent callers to claim or join the single-flight lease.
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    assert.equal(enteredCalls, 1);
+    // Deterministically wait until 1 leader is in provider and all 4 followers joined the lease.
+    await waitForCondition(() => enteredCalls === 1 && joinedFollowers === 4);
     releaseProvider?.();
     const results = await pending;
 
     assert.equal(fake.getCallCount(), 1);
+    assert.equal(joinedFollowers, 4);
     for (const view of results) {
       assert.equal(view.label, 'AI');
       assert.equal(view.isFallback, false);
@@ -317,6 +389,7 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
 
   test('single-flight followers fall back cleanly without retrying when leader fails', async () => {
     let enteredCalls = 0;
+    let joinedFollowers = 0;
     let releaseProvider: (() => void) | undefined;
     const providerGate = new Promise<void>((resolve) => {
       releaseProvider = resolve;
@@ -328,7 +401,12 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
         throw new AIProviderError('AI_TIMEOUT', 'timed out');
       },
     });
-    const { service } = makeService(fake.provider);
+    const { service, coordinator, usagePolicy } = makeService(fake.provider);
+    const origAwaitSharedResult = coordinator.awaitSharedResult.bind(coordinator);
+    coordinator.awaitSharedResult = async (...args) => {
+      joinedFollowers += 1;
+      return origAwaitSharedResult(...args);
+    };
 
     const pending = Promise.all([
       service.getMovieSummary(approvedMovieId, customer1Id),
@@ -336,8 +414,7 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
       service.getMovieSummary(approvedMovieId, customer3Id),
     ]);
 
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    assert.equal(enteredCalls, 1);
+    await waitForCondition(() => enteredCalls === 1 && joinedFollowers === 2);
     releaseProvider?.();
     const results = await pending;
 
@@ -347,6 +424,152 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
       assert.equal(view.isFallback, true);
       assert.equal(view.fallbackReason, 'AI_TIMEOUT');
     }
+
+    // Only the single leader attempt consumed 1 daily quota unit.
+    const snap = await usagePolicy.getUsageSnapshot(customer1Id);
+    assert.equal(snap.systemCalls, 1);
+  });
+
+  test('expired RUNNING lease is marked TIMED_OUT and taken over by new leader', async () => {
+    const contextHash = computeSummaryContextHash({
+      synopsis: 'Nhà nghiên cứu khám phá vùng cực bí ẩn.',
+      title: 'Ánh Sáng Phương Bắc',
+      genres: ['Hành Động', 'Khoa Học'],
+      durationMin: 120,
+      language: SUMMARY_LANGUAGE,
+      maxWords: DEFAULT_AI_OUTPUT_POLICY.maxSummaryWords,
+      promptVersion: SUMMARY_PROMPT_VERSION,
+    });
+
+    const staleInsert = await pool.query<{ id: string }>(
+      `INSERT INTO ai_generations (
+         kind, scope_id, context_hash, state, started_at, deadline_at, lease_expires_at
+       )
+       VALUES (
+         'SUMMARY',
+         $1,
+         $2,
+         'RUNNING',
+         clock_timestamp() - interval '12 seconds',
+         clock_timestamp() - interval '2 seconds',
+         clock_timestamp() + interval '18 seconds'
+       )
+       RETURNING id::text AS id`,
+      [approvedMovieId, contextHash],
+    );
+    const staleId = staleInsert.rows[0]!.id;
+
+    const fake = createFakeProvider();
+    const { service } = makeService(fake.provider);
+
+    const takenOver = await service.getMovieSummary(approvedMovieId, customer1Id);
+    assert.equal(takenOver.label, 'AI');
+    assert.equal(takenOver.isFallback, false);
+    assert.equal(fake.getCallCount(), 1);
+
+    const staleRow = (
+      await pool.query<{ state: string; failure_reason: string | null; finished_at: Date | null }>(
+        'SELECT state, failure_reason, finished_at FROM ai_generations WHERE id = $1',
+        [staleId],
+      )
+    ).rows[0]!;
+    assert.equal(staleRow.state, 'TIMED_OUT');
+    assert.equal(staleRow.failure_reason, 'TIMED_OUT');
+    assert.notEqual(staleRow.finished_at, null);
+  });
+
+  test('movie unpublished mid-generation throws 404 MOVIE_NOT_FOUND without saving summary', async () => {
+    const fake = createFakeProvider({
+      handler: async () => {
+        await pool.query(
+          `UPDATE movies
+           SET status = 'REJECTED', rejection_reason = 'Thu hồi phát hành'
+           WHERE id = $1`,
+          [approvedMovieId],
+        );
+        return 'Tóm tắt hợp lệ nhưng phim đã bị gỡ trong lúc gọi AI.';
+      },
+    });
+    const { service } = makeService(fake.provider);
+
+    await assert.rejects(
+      service.getMovieSummary(approvedMovieId, customer1Id),
+      (err: unknown) =>
+        err instanceof AIAssistantError && err.status === 404 && err.code === 'MOVIE_NOT_FOUND',
+    );
+
+    const { rows: summaryRows } = await pool.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM ai_summaries',
+    );
+    assert.equal(summaryRows[0]!.n, 0);
+
+    const { rows: genRows } = await pool.query<{
+      state: string;
+      failure_reason: string | null;
+    }>('SELECT state, failure_reason FROM ai_generations WHERE scope_id = $1', [approvedMovieId]);
+    assert.equal(genRows.length, 1);
+    assert.equal(genRows[0]!.state, 'FAILED');
+    assert.equal(genRows[0]!.failure_reason, 'MOVIE_UNPUBLISHED');
+  });
+
+  test('failure cooldown protects quota on provider/validator errors without poisoning QUOTA_REJECTED', async () => {
+    // 1) Simulate a QUOTA_REJECTED row in ai_generations: must NEVER block another customer!
+    const contextHash = computeSummaryContextHash({
+      synopsis: 'Nhà nghiên cứu khám phá vùng cực bí ẩn.',
+      title: 'Ánh Sáng Phương Bắc',
+      genres: ['Hành Động', 'Khoa Học'],
+      durationMin: 120,
+      language: SUMMARY_LANGUAGE,
+      maxWords: DEFAULT_AI_OUTPUT_POLICY.maxSummaryWords,
+      promptVersion: SUMMARY_PROMPT_VERSION,
+    });
+    await pool.query(
+      `INSERT INTO ai_generations (
+         kind, scope_id, context_hash, state, failure_reason,
+         started_at, deadline_at, lease_expires_at, finished_at
+       )
+       VALUES (
+         'SUMMARY', $1, $2, 'FAILED', 'QUOTA_REJECTED',
+         clock_timestamp() - interval '2 seconds',
+         clock_timestamp() + interval '8 seconds',
+         clock_timestamp() + interval '28 seconds',
+         clock_timestamp()
+       )`,
+      [approvedMovieId, contextHash],
+    );
+
+    const fake = createFakeProvider();
+    const { service, coordinator, usagePolicy } = makeService(fake.provider, {
+      failureCooldownMs: 180_000,
+    });
+
+    const notPoisoned = await service.getMovieSummary(approvedMovieId, customer2Id);
+    assert.equal(notPoisoned.label, 'AI');
+    assert.equal(fake.getCallCount(), 1);
+
+    // 2) Provider failure on secondMovieId records PROVIDER_ERROR and activates cooldown:
+    //    customer3's immediate request falls back without calling provider or deducting quota!
+    fake.setHandler(async () => {
+      throw new AIProviderError('AI_HTTP_ERROR', 'upstream 503', 503);
+    });
+    const firstFail = await service.getMovieSummary(secondMovieId, customer1Id);
+    assert.equal(firstFail.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(firstFail.fallbackReason, 'AI_UNAVAILABLE');
+    assert.equal(fake.getCallCount(), 2);
+    assert.equal((await usagePolicy.getUsageSnapshot(customer1Id)).customerCalls, 1);
+
+    const cooledSecondCall = await service.getMovieSummary(secondMovieId, customer3Id);
+    assert.equal(cooledSecondCall.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(cooledSecondCall.fallbackReason, 'AI_UNAVAILABLE');
+    assert.equal(fake.getCallCount(), 2);
+    assert.equal((await usagePolicy.getUsageSnapshot(customer3Id)).customerCalls, 0);
+
+    // 3) Verify pruneFinishedGenerations cleans historical rows older than retention window.
+    await pool.query(
+      "UPDATE ai_generations SET finished_at = clock_timestamp() - interval '25 hours'",
+    );
+    const pruned = await coordinator.pruneFinishedGenerations(24);
+    assert.equal(pruned >= 2, true);
   });
 
   test('exhausted customer does not block concurrent non-exhausted customer', async () => {
@@ -380,20 +603,22 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
     assert.equal(fake.getCallCount(), 1);
   });
 
-  test('fallbacks for unconfigured, >150 word output, missing synopsis, and 404', async () => {
+  test('fallbacks for unconfigured, >150 word INVALID_OUTPUT, missing synopsis, and 404', async () => {
     const fake = createFakeProvider({ configured: false });
-    const { service } = makeService(fake.provider);
+    const { service, usagePolicy } = makeService(fake.provider);
 
     const unconfigured = await service.getMovieSummary(approvedMovieId, customer1Id);
     assert.equal(unconfigured.label, 'ORIGINAL_SYNOPSIS');
     assert.equal(unconfigured.fallbackReason, 'AI_UNAVAILABLE');
     assert.equal(fake.getCallCount(), 0);
+    assert.equal((await usagePolicy.getUsageSnapshot(customer1Id)).customerCalls, 0);
 
     fake.setConfigured(true);
     fake.setHandler(async () => Array.from({ length: 151 }, () => 'từ').join(' '));
     const tooLong = await service.getMovieSummary(approvedMovieId, customer1Id);
     assert.equal(tooLong.label, 'ORIGINAL_SYNOPSIS');
     assert.equal(tooLong.fallbackReason, 'INVALID_OUTPUT');
+    assert.equal((await usagePolicy.getUsageSnapshot(customer1Id)).customerCalls, 1);
 
     const { rows: summaryRows } = await pool.query('SELECT count(*)::int AS n FROM ai_summaries');
     assert.equal(summaryRows[0]!.n, 0);
@@ -402,6 +627,7 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
     assert.equal(missing.label, 'ORIGINAL_SYNOPSIS');
     assert.equal(missing.fallbackReason, 'MISSING_SYNOPSIS');
     assert.equal(missing.summary, '');
+    assert.equal((await usagePolicy.getUsageSnapshot(customer1Id)).customerCalls, 1);
 
     await assert.rejects(
       service.getMovieSummary(draftMovieId, customer1Id),
@@ -409,7 +635,7 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
     );
   });
 
-  test('UC22 A4 and A1 late deadline discard stale or expired results', async () => {
+  test('UC22 A4 and A1 late deadline discard stale or expired results and lock quota counts', async () => {
     const fake = createFakeProvider({
       handler: async () => {
         await pool.query('UPDATE movies SET synopsis = $1 WHERE id = $2', [
@@ -419,12 +645,13 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
         return 'Tóm tắt dựa trên mô tả cũ.';
       },
     });
-    const { service } = makeService(fake.provider);
+    const { service, usagePolicy } = makeService(fake.provider);
 
     const changed = await service.getMovieSummary(approvedMovieId, customer1Id);
     assert.equal(changed.label, 'ORIGINAL_SYNOPSIS');
     assert.equal(changed.isFallback, true);
     assert.equal(changed.summary, 'Mô tả mới cập nhật giữa chừng.');
+    assert.equal((await usagePolicy.getUsageSnapshot(customer1Id)).customerCalls, 1);
 
     const cacheAfterA4 = await pool.query('SELECT count(*)::int AS n FROM ai_summaries');
     assert.equal(cacheAfterA4.rows[0]!.n, 0);
@@ -442,6 +669,9 @@ describe('AI Assistant UC22 on real PostgreSQL', { skip: !url, concurrency: fals
     const late = await service.getMovieSummary(secondMovieId, customer2Id);
     assert.equal(late.label, 'ORIGINAL_SYNOPSIS');
     assert.equal(late.fallbackReason, 'AI_TIMEOUT');
+    assert.equal((await usagePolicy.getUsageSnapshot(customer2Id)).customerCalls, 1);
+    assert.equal((await usagePolicy.getUsageSnapshot(customer2Id)).systemCalls, 2);
+
     const cacheAfterLate = await pool.query('SELECT count(*)::int AS n FROM ai_summaries');
     assert.equal(cacheAfterLate.rows[0]!.n, 0);
   });

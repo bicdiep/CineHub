@@ -1,6 +1,8 @@
 import { buildSpoilerFreeSummaryPrompt } from './ai.prompts.js';
 import {
   AIProviderError,
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_MAX_OUTPUT_TOKENS,
   type AIGenerateTextRequest,
   type AIProvider,
   type SummaryPromptInput,
@@ -12,6 +14,7 @@ export interface GeminiProviderOptions {
   baseUrl: string;
   defaultTimeoutMs?: number;
   maxTimeoutMs?: number;
+  defaultMaxOutputTokens?: number;
   fetchImpl?: typeof globalThis.fetch;
 }
 
@@ -39,6 +42,7 @@ const BLOCKED_FINISH_REASONS = new Set([
   'BLOCKLIST',
   'PROHIBITED_CONTENT',
   'SPII',
+  'IMAGE_SAFETY',
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -72,13 +76,23 @@ function extractCandidateText(payload: unknown): string {
     throw new AIProviderError('AI_BLOCKED_OR_EMPTY', 'Gemini candidate is malformed');
   }
   const candidate = first as GeminiCandidatePayload;
-  if (
-    typeof candidate.finishReason === 'string' &&
-    BLOCKED_FINISH_REASONS.has(candidate.finishReason)
-  ) {
+  if (candidate.finishReason !== undefined && candidate.finishReason !== 'STOP') {
+    const reason =
+      typeof candidate.finishReason === 'string'
+        ? candidate.finishReason
+        : String(candidate.finishReason);
+    if (BLOCKED_FINISH_REASONS.has(reason)) {
+      throw new AIProviderError('AI_BLOCKED_OR_EMPTY', `Gemini blocked candidate: ${reason}`);
+    }
+    if (reason === 'MAX_TOKENS') {
+      throw new AIProviderError(
+        'AI_BLOCKED_OR_EMPTY',
+        'Gemini candidate truncated (finishReason=MAX_TOKENS)',
+      );
+    }
     throw new AIProviderError(
       'AI_BLOCKED_OR_EMPTY',
-      `Gemini blocked candidate: ${candidate.finishReason}`,
+      `Gemini generation incomplete (finishReason=${reason})`,
     );
   }
   const parts = isRecord(candidate.content) ? candidate.content.parts : undefined;
@@ -100,18 +114,23 @@ export class GeminiProviderAdapter implements AIProvider {
   readonly modelName: string;
   readonly maxTimeoutMs: number;
   readonly defaultTimeoutMs: number;
+  readonly defaultMaxOutputTokens: number;
   private readonly apiKey: string;
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof globalThis.fetch;
 
   constructor(options: GeminiProviderOptions) {
     this.apiKey = options.apiKey.trim();
-    this.modelName = options.model.trim();
+    this.modelName = options.model.trim() || DEFAULT_GEMINI_MODEL;
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.maxTimeoutMs = Math.max(100, options.maxTimeoutMs ?? 10_000);
     this.defaultTimeoutMs = Math.min(
       Math.max(100, options.defaultTimeoutMs ?? this.maxTimeoutMs),
       this.maxTimeoutMs,
+    );
+    this.defaultMaxOutputTokens = Math.max(
+      64,
+      options.defaultMaxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
     );
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
   }
@@ -130,10 +149,17 @@ export class GeminiProviderAdapter implements AIProvider {
 
     const generationConfig: Record<string, unknown> = {
       temperature: request.temperature ?? 0.3,
-      maxOutputTokens: request.maxOutputTokens ?? 450,
+      maxOutputTokens: request.maxOutputTokens ?? this.defaultMaxOutputTokens,
     };
     if (request.responseMimeType) {
       generationConfig.responseMimeType = request.responseMimeType;
+    }
+    // Disable internal thinking tokens by default on gemini-2.5-flash* so thinking budget
+    // neither consumes maxOutputTokens nor eats into the 10-second NFR7 response deadline.
+    if (request.thinkingBudget !== undefined) {
+      generationConfig.thinkingConfig = { thinkingBudget: request.thinkingBudget };
+    } else if (/^gemini-2\.5-flash/i.test(this.modelName)) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }
 
     const requestBody = {
@@ -220,7 +246,7 @@ export class GeminiProviderAdapter implements AIProvider {
       {
         systemInstruction: prompt.systemInstruction,
         userPrompt: prompt.userPrompt,
-        maxOutputTokens: 450,
+        maxOutputTokens: this.defaultMaxOutputTokens,
         responseMimeType: 'text/plain',
         temperature: 0.3,
       },

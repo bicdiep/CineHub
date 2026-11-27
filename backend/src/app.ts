@@ -4,8 +4,9 @@ import { env } from './config/env.js';
 import { pool } from './database/pool.js';
 import { accountsConfigFromEnv } from './modules/accounts-permissions/accounts.config.js';
 import { createAccountsModule } from './modules/accounts-permissions/accounts.module.js';
-import { aiConfigFromEnv, createAIAssistantModule } from './modules/ai-assistant/ai.module.js';
-import { aiErrorHandler } from './modules/ai-assistant/ai.routes.js';
+import { aiAssistant as aiAssistantCore } from './modules/ai-assistant/ai.instance.js';
+import type { AIAssistantModule } from './modules/ai-assistant/ai.module.js';
+import { aiErrorHandler, createAIRouter } from './modules/ai-assistant/ai.routes.js';
 import {
   createCheckoutRouter,
   checkoutErrorHandler,
@@ -41,11 +42,10 @@ export const accounts = createAccountsModule({
 // `simulate` (UC08 A1 demo hook) is honoured outside production only.
 const checkout = new CheckoutService(pool, env.NODE_ENV !== 'production');
 const catalog = createCatalogModule({ pool });
-export const aiAssistant = createAIAssistantModule({
-  pool,
-  auth: accounts,
-  config: aiConfigFromEnv(env),
-});
+export const aiAssistant: AIAssistantModule = {
+  ...aiAssistantCore,
+  router: createAIRouter(aiAssistantCore.summaryService, accounts),
+};
 const seatHoldController = new SeatHoldController(seatHoldingService);
 const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
 

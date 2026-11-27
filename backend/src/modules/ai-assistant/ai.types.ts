@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 export const CINEMA_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
+export const DEFAULT_FAILURE_COOLDOWN_MS = 180_000;
 
 // Zod 4 runs refine() even when regex() fails, so guard regex inside refine() before BigInt().
 export const aiMovieIdParam = z
@@ -37,6 +40,8 @@ export interface AIOutputPolicy {
   responseTimeoutMs: number;
   suggestionTtlHours: number;
   leaseDurationSec: number;
+  defaultMaxOutputTokens?: number;
+  failureCooldownMs?: number;
 }
 
 export const DEFAULT_AI_OUTPUT_POLICY: AIOutputPolicy = {
@@ -46,6 +51,8 @@ export const DEFAULT_AI_OUTPUT_POLICY: AIOutputPolicy = {
   responseTimeoutMs: 10_000,
   suggestionTtlHours: 6,
   leaseDurationSec: 30,
+  defaultMaxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
+  failureCooldownMs: DEFAULT_FAILURE_COOLDOWN_MS,
 };
 
 export interface SummaryPromptInput {
@@ -63,6 +70,7 @@ export interface AIGenerateTextRequest {
   maxOutputTokens?: number;
   responseMimeType?: 'text/plain' | 'application/json';
   temperature?: number;
+  thinkingBudget?: number;
 }
 
 export interface AIProvider {
@@ -101,6 +109,14 @@ export class AIAssistantError extends Error {
 
 export type GenerationKind = 'SUMMARY' | 'SUGGESTIONS';
 export type GenerationState = 'RUNNING' | 'ACCEPTED' | 'FAILED' | 'TIMED_OUT' | 'SUPERSEDED';
+
+export type GenerationFailureReason =
+  | 'PROVIDER_ERROR'
+  | 'TIMED_OUT'
+  | 'INVALID_OUTPUT'
+  | 'QUOTA_REJECTED'
+  | 'STORAGE_ERROR'
+  | 'MOVIE_UNPUBLISHED';
 
 export interface MovieSummarySource {
   id: string;

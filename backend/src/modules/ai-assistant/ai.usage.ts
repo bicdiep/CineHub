@@ -45,6 +45,9 @@ interface CountsQueryRow {
   customer_calls: number;
 }
 
+// Dedicated 2-key advisory lock class ID (SAD §4.6) so AI usage locks never collide with other modules.
+const AI_USAGE_LOCK_NAMESPACE = 4601;
+
 export class PgAIUsageRepository implements AIUsageRepository {
   constructor(private readonly pool: Pool) {}
 
@@ -93,8 +96,10 @@ export class PgAIUsageRepository implements AIUsageRepository {
       );
       const usageDate = dayResult.rows[0]!.usage_date;
 
-      // Serialize daily quota checks across concurrent workers for the same cinema date.
-      await client.query("SELECT pg_advisory_xact_lock(hashtext('ai_usage_daily:' || $1))", [
+      // Serialize daily quota checks across concurrent workers for the same cinema date
+      // using PostgreSQL's 2-key (classid, objid) lock space to avoid cross-module hash collisions.
+      await client.query('SELECT pg_advisory_xact_lock($1::int4, hashtext($2))', [
+        AI_USAGE_LOCK_NAMESPACE,
         usageDate,
       ]);
 
@@ -184,14 +189,6 @@ export class AIUsagePolicy {
     return this.repository.getDailyUsage(customerId, now);
   }
 
-  async canInvokeProvider(customerId: string, now?: Date): Promise<boolean> {
-    const usage = await this.repository.getDailyUsage(customerId, now);
-    return (
-      usage.systemCalls < this.maxSystemCallsPerDay &&
-      usage.customerCalls < this.maxCustomerCallsPerDay
-    );
-  }
-
   async tryConsumeQuota(customerId: string, now?: Date): Promise<QuotaConsumeResult> {
     return this.repository.tryConsumeDailyQuota(
       customerId,
@@ -199,12 +196,5 @@ export class AIUsagePolicy {
       this.maxCustomerCallsPerDay,
       now,
     );
-  }
-
-  async recordProviderCall(customerId: string, now?: Date): Promise<void> {
-    const result = await this.tryConsumeQuota(customerId, now);
-    if (!result.allowed) {
-      throw new Error(`AI quota exceeded: ${result.reason}`);
-    }
   }
 }

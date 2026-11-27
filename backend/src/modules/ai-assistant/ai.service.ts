@@ -4,6 +4,7 @@ import type {
   FinalizeSummaryParams,
   FinalizeSummaryResult,
   GenerationLease,
+  RecentFailureRecord,
   SharedSummaryWaitResult,
 } from './ai.coordinator.js';
 import {
@@ -15,10 +16,12 @@ import {
   AIAssistantError,
   AIProviderError,
   DEFAULT_AI_OUTPUT_POLICY,
+  DEFAULT_FAILURE_COOLDOWN_MS,
   aiMovieIdParam,
   type AIOutputPolicy,
   type AIProvider,
   type FallbackReason,
+  type GenerationFailureReason,
   type GenerationKind,
   type MovieSummarySource,
   type SummaryView,
@@ -32,6 +35,12 @@ export interface AICatalogRepository {
 
 export interface AISummaryCoordinator {
   getCachedSummary(movieId: string, contextHash: string): Promise<CachedSummaryRecord | null>;
+  findRecentFailure?(
+    kind: GenerationKind,
+    scopeId: string,
+    contextHash: string,
+    cooldownMs: number,
+  ): Promise<RecentFailureRecord | null>;
   claimOrJoin(
     kind: GenerationKind,
     scopeId: string,
@@ -50,6 +59,7 @@ export interface AISummaryCoordinator {
     generationId: string,
     generationToken: string,
     state?: 'FAILED' | 'TIMED_OUT' | 'SUPERSEDED',
+    failureReason?: GenerationFailureReason | null,
   ): Promise<void>;
 }
 
@@ -59,6 +69,32 @@ interface MovieSummaryRow {
   synopsis: string;
   duration_min: number;
   genres: string[];
+}
+
+const PROVIDER_DEADLINE_SAFETY_MARGIN_MS = 250;
+const MAX_COORDINATION_ATTEMPTS = 2;
+
+/**
+ * Reserves a ~250ms safety buffer before the DB `deadline_at` so a provider response arriving
+ * near the deadline still has time to validate and commit in `acceptLease` after burning quota.
+ */
+export function computeProviderTimeoutBudgetMs(
+  remainingDeadlineMs: number,
+  maxResponseTimeoutMs: number,
+): number {
+  const rawBudgetMs = Math.min(maxResponseTimeoutMs, remainingDeadlineMs);
+  if (rawBudgetMs > PROVIDER_DEADLINE_SAFETY_MARGIN_MS * 2) {
+    return rawBudgetMs - PROVIDER_DEADLINE_SAFETY_MARGIN_MS;
+  }
+  return Math.max(25, Math.floor(rawBudgetMs * 0.85));
+}
+
+function sanitizeLogReason(message: string): string {
+  return message
+    .replace(/\bAIza[0-9A-Za-z_-]{10,}\b/g, '[REDACTED_KEY]')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [REDACTED]')
+    .replace(/\b(api[_-]?key|secret|token|password)\s*[:=]\s*\S+/gi, '$1=[REDACTED]')
+    .slice(0, 200);
 }
 
 export class PgAICatalogRepository implements AICatalogRepository {
@@ -106,7 +142,7 @@ export interface AISummaryServiceDeps {
 
 /**
  * Orchestrates UC22 spoiler-free movie summary retrieval, caching, single-flight coordination,
- * Vision NFR7 daily quota checks, output validation, and graceful fallback to original synopsis.
+ * Vision NFR7 daily quota checks, failure cooldown, output validation, and graceful fallback.
  */
 export class AISummaryService {
   private readonly catalogRepo: AICatalogRepository;
@@ -182,8 +218,9 @@ export class AISummaryService {
       );
     }
 
-    // Check daily quota read-only first so an exhausted customer never steals the leader lease
-    // and blocks another customer who still has daily quota.
+    // Check daily quota read-only first (UC22 A6) so an exhausted customer deterministically
+    // receives DAILY_LIMIT_REACHED / SYSTEM_LIMIT_REACHED (even during a movie cooldown) and
+    // never steals a leader lease from another customer who still has daily quota.
     try {
       const usagePreview = await this.usagePolicy.getUsageSnapshot(parsedCustomerId.data);
       if (usagePreview.systemCalls >= this.usagePolicy.maxSystemCallsPerDay) {
@@ -212,30 +249,104 @@ export class AISummaryService {
       );
     }
 
-    let lease: GenerationLease;
-    try {
-      lease = await this.coordinator.claimOrJoin(
-        'SUMMARY',
-        movie.id,
+    // Short-circuit repeated provider/timeout/validator failures within the cooldown window
+    // before claiming a lease or deducting daily quota. `QUOTA_REJECTED` rows are ignored so
+    // exhausted users never poison the movie for other customers.
+    const cooldownMs = this.outputPolicy.failureCooldownMs ?? DEFAULT_FAILURE_COOLDOWN_MS;
+    if (cooldownMs > 0 && this.coordinator.findRecentFailure) {
+      try {
+        const recentFailure = await this.coordinator.findRecentFailure(
+          'SUMMARY',
+          movie.id,
+          contextHash,
+          cooldownMs,
+        );
+        if (recentFailure) {
+          return this.buildCooldownFallback(movie.id, movie.synopsis, recentFailure.failureReason);
+        }
+      } catch (error) {
+        this.logger.warn('UC22 A5: failed to query AI generation failure cooldown', error);
+        return this.buildFallback(
+          movie.id,
+          movie.synopsis,
+          'STORAGE_ERROR',
+          'Không thể kiểm tra trạng thái dịch vụ AI. Đang hiển thị mô tả gốc.',
+        );
+      }
+    }
+
+    for (let attempt = 0; attempt < MAX_COORDINATION_ATTEMPTS; attempt += 1) {
+      let lease: GenerationLease;
+      try {
+        lease = await this.coordinator.claimOrJoin(
+          'SUMMARY',
+          movie.id,
+          contextHash,
+          this.outputPolicy.responseTimeoutMs,
+          this.outputPolicy.leaseDurationSec,
+        );
+      } catch (error) {
+        this.logger.warn('UC22 A5: failed to claim generation lease', error);
+        return this.buildFallback(
+          movie.id,
+          movie.synopsis,
+          'STORAGE_ERROR',
+          'Hệ thống tạm thời không thể khởi tạo tóm tắt AI. Đang hiển thị mô tả gốc.',
+        );
+      }
+
+      if (lease.isLeader) {
+        return this.handleLeader(lease, movie, parsedCustomerId.data, contextHash);
+      }
+
+      const followerOutcome = await this.handleFollower(
+        lease.generationId,
+        lease.deadlineAtMs,
+        movie,
         contextHash,
-        this.outputPolicy.responseTimeoutMs,
-        this.outputPolicy.leaseDurationSec,
+        attempt < MAX_COORDINATION_ATTEMPTS - 1,
       );
-    } catch (error) {
-      this.logger.warn('UC22 A5: failed to claim generation lease', error);
+      if (followerOutcome === 'RETRY_AFTER_LEADER_QUOTA_REJECTED') {
+        continue;
+      }
+      return followerOutcome;
+    }
+
+    return this.buildFallback(
+      movie.id,
+      movie.synopsis,
+      'AI_UNAVAILABLE',
+      'Dịch vụ AI tạm thời không khả dụng. Đang hiển thị mô tả gốc từ nhà phát hành.',
+    );
+  }
+
+  private buildCooldownFallback(
+    movieId: string,
+    synopsis: string,
+    failureReason: RecentFailureRecord['failureReason'],
+  ): SummaryView {
+    if (failureReason === 'TIMED_OUT') {
       return this.buildFallback(
-        movie.id,
-        movie.synopsis,
-        'STORAGE_ERROR',
-        'Hệ thống tạm thời không thể khởi tạo tóm tắt AI. Đang hiển thị mô tả gốc.',
+        movieId,
+        synopsis,
+        'AI_TIMEOUT',
+        'Dịch vụ AI phản hồi quá thời gian quy định. Đang hiển thị mô tả gốc từ nhà phát hành.',
       );
     }
-
-    if (!lease.isLeader) {
-      return this.handleFollower(lease.generationId, lease.deadlineAtMs, movie, contextHash);
+    if (failureReason === 'INVALID_OUTPUT') {
+      return this.buildFallback(
+        movieId,
+        synopsis,
+        'INVALID_OUTPUT',
+        'Kết quả AI tạo chưa đạt tiêu chuẩn an toàn. Đang hiển thị mô tả gốc từ nhà phát hành.',
+      );
     }
-
-    return this.handleLeader(lease, movie, parsedCustomerId.data, contextHash);
+    return this.buildFallback(
+      movieId,
+      synopsis,
+      'AI_UNAVAILABLE',
+      'Dịch vụ AI tạm thời không khả dụng. Đang hiển thị mô tả gốc từ nhà phát hành.',
+    );
   }
 
   private async resolveFallbackView(
@@ -285,7 +396,8 @@ export class AISummaryService {
     deadlineAtMs: number,
     movie: MovieSummarySource,
     contextHash: string,
-  ): Promise<SummaryView> {
+    allowRetryOnQuotaReject: boolean,
+  ): Promise<SummaryView | 'RETRY_AFTER_LEADER_QUOTA_REJECTED'> {
     let waitResult: SharedSummaryWaitResult;
     try {
       waitResult = await this.coordinator.awaitSharedResult(
@@ -302,6 +414,14 @@ export class AISummaryService {
         'STORAGE_ERROR',
         'Không thể đọc kết quả tóm tắt AI. Đang hiển thị mô tả gốc từ nhà phát hành.',
       );
+    }
+
+    if (
+      allowRetryOnQuotaReject &&
+      waitResult.status === 'FAILED' &&
+      waitResult.failureReason === 'QUOTA_REJECTED'
+    ) {
+      return 'RETRY_AFTER_LEADER_QUOTA_REJECTED';
     }
 
     let latestMovie: MovieSummarySource | null;
@@ -342,6 +462,15 @@ export class AISummaryService {
       return this.buildAiView(movie.id, waitResult.summary);
     }
 
+    if (waitResult.failureReason === 'INVALID_OUTPUT') {
+      return this.buildFallback(
+        movie.id,
+        latestMovie.synopsis,
+        'INVALID_OUTPUT',
+        'Kết quả AI tạo chưa đạt tiêu chuẩn an toàn. Đang hiển thị mô tả gốc từ nhà phát hành.',
+      );
+    }
+
     const reason: FallbackReason =
       waitResult.reason === 'TIMED_OUT' ? 'AI_TIMEOUT' : 'AI_UNAVAILABLE';
     const message =
@@ -358,11 +487,14 @@ export class AISummaryService {
     contextHash: string,
   ): Promise<SummaryView> {
     let leaseClosed = false;
-    const closeLease = async (state: 'FAILED' | 'TIMED_OUT' | 'SUPERSEDED') => {
+    const closeLease = async (
+      state: 'FAILED' | 'TIMED_OUT' | 'SUPERSEDED',
+      failureReason: GenerationFailureReason | null = null,
+    ) => {
       if (leaseClosed) return;
       leaseClosed = true;
       await this.coordinator
-        .markFailed(lease.generationId, lease.generationToken, state)
+        .markFailed(lease.generationId, lease.generationToken, state, failureReason)
         .catch((err: unknown) => this.logger.warn('Failed to update AI generation state', err));
     };
 
@@ -371,12 +503,12 @@ export class AISummaryService {
       try {
         const justCached = await this.coordinator.getCachedSummary(movie.id, contextHash);
         if (justCached) {
-          await closeLease('SUPERSEDED');
+          await closeLease('SUPERSEDED', null);
           return this.buildAiView(movie.id, justCached.summary);
         }
       } catch (error) {
         this.logger.warn('UC22 A5: cache recheck failed before quota consumption', error);
-        await closeLease('FAILED');
+        await closeLease('FAILED', 'STORAGE_ERROR');
         return this.buildFallback(
           movie.id,
           movie.synopsis,
@@ -390,7 +522,7 @@ export class AISummaryService {
         quotaResult = await this.usagePolicy.tryConsumeQuota(customerId);
       } catch (error) {
         this.logger.warn('UC22 A5: failed to verify AI daily quota', error);
-        await closeLease('FAILED');
+        await closeLease('FAILED', 'STORAGE_ERROR');
         return this.buildFallback(
           movie.id,
           movie.synopsis,
@@ -400,7 +532,7 @@ export class AISummaryService {
       }
 
       if (!quotaResult.allowed) {
-        await closeLease('FAILED');
+        await closeLease('FAILED', 'QUOTA_REJECTED');
         if (quotaResult.reason === 'SYSTEM_LIMIT_REACHED') {
           return this.resolveFallbackView(
             movie,
@@ -417,7 +549,14 @@ export class AISummaryService {
 
       const remainingTimeoutMs = lease.deadlineAtMs - Date.now();
       if (remainingTimeoutMs <= 0) {
-        await closeLease('TIMED_OUT');
+        this.logger.warn('UC22 A1: AI generation deadline expired before provider call', {
+          movieId: movie.id,
+          model: this.provider.modelName,
+          code: 'AI_TIMEOUT',
+          httpStatus: null,
+          reason: 'DEADLINE_EXPIRED_BEFORE_CALL',
+        });
+        await closeLease('TIMED_OUT', 'TIMED_OUT');
         return this.resolveFallbackView(
           movie,
           'AI_TIMEOUT',
@@ -425,7 +564,10 @@ export class AISummaryService {
         );
       }
 
-      const timeoutBudgetMs = Math.min(this.outputPolicy.responseTimeoutMs, remainingTimeoutMs);
+      const timeoutBudgetMs = computeProviderTimeoutBudgetMs(
+        remainingTimeoutMs,
+        this.outputPolicy.responseTimeoutMs,
+      );
 
       let rawSummary: string;
       try {
@@ -441,15 +583,28 @@ export class AISummaryService {
           timeoutBudgetMs,
         );
       } catch (error) {
+        const code = error instanceof AIProviderError ? error.code : 'AI_UNEXPECTED_ERROR';
+        const httpStatus = error instanceof AIProviderError ? (error.httpStatus ?? null) : null;
+        const reason =
+          error instanceof Error ? sanitizeLogReason(error.message) : 'Unknown provider error';
+
+        this.logger.warn('UC22 A1: AI provider call failed', {
+          movieId: movie.id,
+          model: this.provider.modelName,
+          code,
+          httpStatus,
+          reason,
+        });
+
         if (error instanceof AIProviderError && error.code === 'AI_TIMEOUT') {
-          await closeLease('TIMED_OUT');
+          await closeLease('TIMED_OUT', 'TIMED_OUT');
           return this.resolveFallbackView(
             movie,
             'AI_TIMEOUT',
             'Dịch vụ AI phản hồi quá thời gian quy định. Đang hiển thị mô tả gốc.',
           );
         }
-        await closeLease('FAILED');
+        await closeLease('FAILED', 'PROVIDER_ERROR');
         return this.resolveFallbackView(
           movie,
           'AI_UNAVAILABLE',
@@ -464,7 +619,14 @@ export class AISummaryService {
         this.outputPolicy.maxSummaryWords,
       );
       if (!validation.valid) {
-        await closeLease('FAILED');
+        this.logger.warn('UC22 A2: AI summary rejected by output validator', {
+          movieId: movie.id,
+          model: this.provider.modelName,
+          code: 'INVALID_OUTPUT',
+          httpStatus: null,
+          reason: validation.reason,
+        });
+        await closeLease('FAILED', 'INVALID_OUTPUT');
         return this.resolveFallbackView(
           movie,
           'INVALID_OUTPUT',
@@ -487,7 +649,7 @@ export class AISummaryService {
         leaseClosed = true;
       } catch (error) {
         this.logger.warn('UC22 A5: unexpected error finalizing AI summary', error);
-        await closeLease('FAILED');
+        await closeLease('FAILED', 'STORAGE_ERROR');
         return this.resolveFallbackView(
           movie,
           'STORAGE_ERROR',
@@ -529,7 +691,7 @@ export class AISummaryService {
       return this.buildAiView(movie.id, validation.summary);
     } finally {
       if (!leaseClosed) {
-        await closeLease('FAILED');
+        await closeLease('FAILED', 'STORAGE_ERROR');
       }
     }
   }

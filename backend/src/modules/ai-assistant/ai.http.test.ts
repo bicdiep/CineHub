@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, test } from 'node:test';
@@ -13,8 +12,16 @@ import {
 } from '../accounts-permissions/accounts.module.js';
 import type { AccountsConfig } from '../accounts-permissions/accounts.types.js';
 import { createAIAssistantModule } from './ai.module.js';
-import { aiErrorHandler } from './ai.routes.js';
-import { AIProviderError, type AIProvider } from './ai.types.js';
+import { aiErrorHandler, createAIRouter, type AIAuthGuards } from './ai.routes.js';
+import { AISummaryService } from './ai.service.js';
+import {
+  AIAssistantError,
+  AIProviderError,
+  DEFAULT_GEMINI_MODEL,
+  type AIProvider,
+  type SummaryView,
+} from './ai.types.js';
+import { loadAiMigrationsSql } from './test-fixtures/load-ai-migrations.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const ORIGIN = 'http://localhost:5173';
@@ -29,14 +36,134 @@ const accountsConfig: AccountsConfig = {
   bcryptCost: 4,
 };
 
-describe('AI Assistant HTTP API (UC22)', { skip: !url, concurrency: false }, () => {
+describe('AI Assistant HTTP router contract (standalone Express)', () => {
+  let server: Server;
+  let baseUrl = '';
+  let nextView: SummaryView | Error = {
+    movieId: '1',
+    summary: 'Tóm tắt thử nghiệm.',
+    label: 'AI',
+    isFallback: false,
+    fallbackReason: null,
+    message: null,
+  };
+
+  before(async () => {
+    const mockAuth: AIAuthGuards = {
+      authenticate: (req, res, next) => {
+        const roleHeader = req.header('x-test-role');
+        if (!roleHeader) {
+          res.status(401).json({ error: { code: 'SESSION_INVALID', message: 'Unauthorized' } });
+          return;
+        }
+        req.auth = {
+          userId: req.header('x-test-user') ?? '1',
+          jti: 'test-jti',
+          role: roleHeader as 'CUSTOMER' | 'DISTRIBUTOR' | 'ADMIN',
+          distributorStatus: null,
+        };
+        next();
+      },
+      requireRole:
+        (...roles) =>
+        (req, res, next) => {
+          if (!req.auth || !roles.includes(req.auth.role)) {
+            res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Forbidden' } });
+            return;
+          }
+          next();
+        },
+    };
+
+    const stubService = {
+      async getMovieSummary(): Promise<SummaryView> {
+        if (nextView instanceof Error) throw nextView;
+        return nextView;
+      },
+    } as unknown as AISummaryService;
+
+    const app = express();
+    app.use('/api/v1', createAIRouter(stubService, mockAuth));
+    app.use((_req, res) => {
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
+    });
+    app.use(aiErrorHandler);
+
+    server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  after(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  test('handles RBAC, 400/404 AIAssistantError, unrelated 404s, SYSTEM_LIMIT_REACHED, and AI_TIMEOUT', async () => {
+    const unauth = await fetch(`${baseUrl}/api/v1/ai/movies/1/summary`);
+    assert.equal(unauth.status, 401);
+
+    const forbidden = await fetch(`${baseUrl}/api/v1/ai/movies/1/summary`, {
+      headers: { 'x-test-role': 'ADMIN' },
+    });
+    assert.equal(forbidden.status, 403);
+
+    const unrelated = await fetch(`${baseUrl}/api/v1/unknown-endpoint`);
+    assert.equal(unrelated.status, 404);
+    const unrelatedBody = (await unrelated.json()) as { error: { code: string } };
+    assert.equal(unrelatedBody.error.code, 'NOT_FOUND');
+
+    nextView = new AIAssistantError(400, 'VALIDATION_ERROR', 'Bad movie id');
+    const badId = await fetch(`${baseUrl}/api/v1/ai/movies/bad/summary`, {
+      headers: { 'x-test-role': 'CUSTOMER' },
+    });
+    assert.equal(badId.status, 400);
+    assert.equal(badId.headers.get('cache-control'), 'no-store');
+
+    nextView = {
+      movieId: '1',
+      summary: 'Mô tả gốc hệ thống đạt trần.',
+      label: 'ORIGINAL_SYNOPSIS',
+      isFallback: true,
+      fallbackReason: 'SYSTEM_LIMIT_REACHED',
+      message: 'Hệ thống AI đã đạt giới hạn lượt gọi trong ngày. Đang hiển thị mô tả gốc.',
+    };
+    const sysLimitRes = await fetch(`${baseUrl}/api/v1/ai/movies/1/summary`, {
+      headers: { 'x-test-role': 'CUSTOMER' },
+    });
+    assert.equal(sysLimitRes.status, 200);
+    assert.equal(sysLimitRes.headers.get('cache-control'), 'no-store');
+    const sysLimitBody = (await sysLimitRes.json()) as { data: SummaryView };
+    assert.equal(sysLimitBody.data.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(sysLimitBody.data.fallbackReason, 'SYSTEM_LIMIT_REACHED');
+
+    nextView = {
+      movieId: '1',
+      summary: 'Mô tả gốc khi quá hạn 10 giây.',
+      label: 'ORIGINAL_SYNOPSIS',
+      isFallback: true,
+      fallbackReason: 'AI_TIMEOUT',
+      message: 'Dịch vụ AI phản hồi quá thời gian quy định. Đang hiển thị mô tả gốc.',
+    };
+    const timeoutRes = await fetch(`${baseUrl}/api/v1/ai/movies/1/summary`, {
+      headers: { 'x-test-role': 'CUSTOMER' },
+    });
+    assert.equal(timeoutRes.status, 200);
+    const timeoutBody = (await timeoutRes.json()) as { data: SummaryView };
+    assert.equal(timeoutBody.data.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(timeoutBody.data.fallbackReason, 'AI_TIMEOUT');
+  });
+});
+
+const describePg = url ? describe : describe.skip;
+
+describePg('AI Assistant HTTP API (UC22 on PostgreSQL)', { concurrency: false }, () => {
   const schema = 'ai_http_' + randomUUID().replaceAll('-', '');
   let admin: pg.Pool;
   let pool: pg.Pool;
   let accounts: AccountsModule;
   let server: Server;
   let baseUrl = '';
-  let shouldFailProvider = false;
+  let providerMode: 'OK' | 'HTTP_ERROR' | 'TIMEOUT' = 'OK';
   let providerCalls = 0;
 
   let approvedMovieId = '';
@@ -48,8 +175,11 @@ describe('AI Assistant HTTP API (UC22)', { skip: !url, concurrency: false }, () 
     generateText: async () => 'ok',
     generateMovieSummary: async (input) => {
       providerCalls += 1;
-      if (shouldFailProvider) {
+      if (providerMode === 'HTTP_ERROR') {
         throw new AIProviderError('AI_HTTP_ERROR', 'upstream 503', 503);
+      }
+      if (providerMode === 'TIMEOUT') {
+        throw new AIProviderError('AI_TIMEOUT', 'timed out after 10000ms');
       }
       return `Tóm tắt HTTP hợp lệ cho phim ${input.title}.`;
     },
@@ -63,13 +193,10 @@ describe('AI Assistant HTTP API (UC22)', { skip: !url, concurrency: false }, () 
     await admin.query(`CREATE SCHEMA ${schema}`);
     pool = new pg.Pool({
       connectionString: url,
-      options: `-c search_path=${schema}`,
+      options: `-c search_path=${schema},public`,
       max: 5,
     });
-    const schemaSql = await readFile(
-      new URL('./test-fixtures/ai-schema.sql', import.meta.url),
-      'utf8',
-    );
+    const schemaSql = await loadAiMigrationsSql();
     await pool.query(schemaSql);
 
     accounts = createAccountsModule({
@@ -85,14 +212,16 @@ describe('AI Assistant HTTP API (UC22)', { skip: !url, concurrency: false }, () 
       auth: accounts,
       config: {
         geminiApiKey: 'test-key',
-        geminiModel: 'gemini-2.0-flash',
+        geminiModel: DEFAULT_GEMINI_MODEL,
         geminiApiBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
         aiTimeoutMs: 10_000,
         maxSystemCallsPerDay: 1000,
         maxCustomerCallsPerDay: 5,
         summaryMaxWords: 150,
+        failureCooldownMs: 0,
       },
       provider: fakeProvider,
+      logger: { warn: () => undefined, error: () => undefined },
     });
 
     const app = express();
@@ -108,14 +237,16 @@ describe('AI Assistant HTTP API (UC22)', { skip: !url, concurrency: false }, () 
   });
 
   after(async () => {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (server) {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
     await pool?.end();
     await admin?.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
     await admin?.end();
   });
 
   beforeEach(async () => {
-    shouldFailProvider = false;
+    providerMode = 'OK';
     providerCalls = 0;
     await pool.query(
       `TRUNCATE ai_usage_daily, ai_generations, ai_summaries, movie_genres, movies, genres,
@@ -218,7 +349,7 @@ describe('AI Assistant HTTP API (UC22)', { skip: !url, concurrency: false }, () 
     assert.equal(draft.headers.get('cache-control'), 'no-store');
   });
 
-  test('returns AI summary with no-store, falls back on error, caches at 5/5', async () => {
+  test('returns AI summary with no-store, caches at 5/5, and handles HTTP error, timeout & system limit', async () => {
     const { cookie } = await registerCustomerAndLogin();
 
     const okRes = await fetch(`${baseUrl}/api/v1/ai/movies/${approvedMovieId}/summary`, {
@@ -275,7 +406,7 @@ describe('AI Assistant HTTP API (UC22)', { skip: !url, concurrency: false }, () 
 
     // Provider HTTP error triggers AI_UNAVAILABLE fallback on fresh customer.
     const freshCustomer = await registerCustomerAndLogin('cus2@example.com');
-    shouldFailProvider = true;
+    providerMode = 'HTTP_ERROR';
     const failRes = await fetch(`${baseUrl}/api/v1/ai/movies/${secondMovie.id}/summary`, {
       headers: { cookie: freshCustomer.cookie },
     });
@@ -284,5 +415,33 @@ describe('AI Assistant HTTP API (UC22)', { skip: !url, concurrency: false }, () 
     assert.equal(failBody.data.label, 'ORIGINAL_SYNOPSIS');
     assert.equal(failBody.data.isFallback, true);
     assert.equal(failBody.data.fallbackReason, 'AI_UNAVAILABLE');
+
+    // Provider timeout triggers AI_TIMEOUT fallback.
+    providerMode = 'TIMEOUT';
+    const timeoutRes = await fetch(`${baseUrl}/api/v1/ai/movies/${secondMovie.id}/summary`, {
+      headers: { cookie: freshCustomer.cookie },
+    });
+    assert.equal(timeoutRes.status, 200);
+    const timeoutBody = (await timeoutRes.json()) as typeof okBody;
+    assert.equal(timeoutBody.data.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(timeoutBody.data.isFallback, true);
+    assert.equal(timeoutBody.data.fallbackReason, 'AI_TIMEOUT');
+
+    // System daily limit (1000/day) triggers SYSTEM_LIMIT_REACHED even for a fresh customer at 0/5.
+    const customer3 = await registerCustomerAndLogin('cus3@example.com');
+    await pool.query(
+      `INSERT INTO ai_usage_daily (usage_date, user_id, call_count)
+       VALUES ((clock_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
+               (SELECT id FROM users WHERE email = 'admin@example.com'), 1000)`,
+    );
+    providerMode = 'OK';
+    const sysRes = await fetch(`${baseUrl}/api/v1/ai/movies/${secondMovie.id}/summary`, {
+      headers: { cookie: customer3.cookie },
+    });
+    assert.equal(sysRes.status, 200);
+    const sysBody = (await sysRes.json()) as typeof okBody;
+    assert.equal(sysBody.data.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(sysBody.data.isFallback, true);
+    assert.equal(sysBody.data.fallbackReason, 'SYSTEM_LIMIT_REACHED');
   });
 });

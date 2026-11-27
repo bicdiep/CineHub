@@ -3,7 +3,13 @@ import type { Pool } from 'pg';
 import { GenerationCoordinator } from './ai.coordinator.js';
 import { createAIRouter, type AIAuthGuards } from './ai.routes.js';
 import { AISummaryService, PgAICatalogRepository } from './ai.service.js';
-import { DEFAULT_AI_OUTPUT_POLICY, type AIOutputPolicy, type AIProvider } from './ai.types.js';
+import {
+  DEFAULT_AI_OUTPUT_POLICY,
+  DEFAULT_FAILURE_COOLDOWN_MS,
+  DEFAULT_MAX_OUTPUT_TOKENS,
+  type AIOutputPolicy,
+  type AIProvider,
+} from './ai.types.js';
 import { AIUsagePolicy, PgAIUsageRepository } from './ai.usage.js';
 import { GeminiProviderAdapter } from './gemini.provider.js';
 
@@ -15,6 +21,8 @@ export interface AIEnvConfig {
   AI_MAX_SYSTEM_CALLS_PER_DAY: number;
   AI_MAX_CUSTOMER_CALLS_PER_DAY: number;
   AI_SUMMARY_MAX_WORDS: number;
+  AI_SUMMARY_MAX_OUTPUT_TOKENS?: number;
+  AI_FAILURE_COOLDOWN_MS?: number;
 }
 
 export interface AIAssistantConfig {
@@ -25,6 +33,8 @@ export interface AIAssistantConfig {
   maxSystemCallsPerDay: number;
   maxCustomerCallsPerDay: number;
   summaryMaxWords: number;
+  summaryMaxOutputTokens?: number;
+  failureCooldownMs?: number;
   minSuggestions?: number;
   maxSuggestions?: number;
   suggestionTtlHours?: number;
@@ -40,18 +50,19 @@ export function aiConfigFromEnv(env: AIEnvConfig): AIAssistantConfig {
     maxSystemCallsPerDay: env.AI_MAX_SYSTEM_CALLS_PER_DAY,
     maxCustomerCallsPerDay: env.AI_MAX_CUSTOMER_CALLS_PER_DAY,
     summaryMaxWords: env.AI_SUMMARY_MAX_WORDS,
+    summaryMaxOutputTokens: env.AI_SUMMARY_MAX_OUTPUT_TOKENS ?? DEFAULT_MAX_OUTPUT_TOKENS,
+    failureCooldownMs: env.AI_FAILURE_COOLDOWN_MS ?? DEFAULT_FAILURE_COOLDOWN_MS,
   };
 }
 
-export interface AIAssistantModuleDeps {
+export interface AIAssistantCoreDeps {
   pool: Pool;
-  auth: AIAuthGuards;
   config: AIAssistantConfig;
   provider?: AIProvider;
+  logger?: Pick<Console, 'warn' | 'error'>;
 }
 
-export interface AIAssistantModule {
-  router: Router;
+export interface AIAssistantCore {
   provider: AIProvider;
   usagePolicy: AIUsagePolicy;
   coordinator: GenerationCoordinator;
@@ -59,7 +70,18 @@ export interface AIAssistantModule {
   summaryService: AISummaryService;
 }
 
-export function createAIAssistantModule(deps: AIAssistantModuleDeps): AIAssistantModule {
+export interface AIAssistantModuleDeps extends AIAssistantCoreDeps {
+  auth: AIAuthGuards;
+}
+
+export interface AIAssistantModule extends AIAssistantCore {
+  router: Router;
+}
+
+export function createAIAssistantCore(deps: AIAssistantCoreDeps): AIAssistantCore {
+  const defaultMaxOutputTokens = deps.config.summaryMaxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
+  const failureCooldownMs = deps.config.failureCooldownMs ?? DEFAULT_FAILURE_COOLDOWN_MS;
+
   const outputPolicy: AIOutputPolicy = {
     maxSummaryWords: deps.config.summaryMaxWords,
     minSuggestions: deps.config.minSuggestions ?? DEFAULT_AI_OUTPUT_POLICY.minSuggestions,
@@ -68,6 +90,8 @@ export function createAIAssistantModule(deps: AIAssistantModuleDeps): AIAssistan
     suggestionTtlHours:
       deps.config.suggestionTtlHours ?? DEFAULT_AI_OUTPUT_POLICY.suggestionTtlHours,
     leaseDurationSec: deps.config.leaseDurationSec ?? DEFAULT_AI_OUTPUT_POLICY.leaseDurationSec,
+    defaultMaxOutputTokens,
+    failureCooldownMs,
   };
 
   const provider: AIProvider =
@@ -78,6 +102,7 @@ export function createAIAssistantModule(deps: AIAssistantModuleDeps): AIAssistan
       baseUrl: deps.config.geminiApiBaseUrl,
       defaultTimeoutMs: outputPolicy.responseTimeoutMs,
       maxTimeoutMs: outputPolicy.responseTimeoutMs,
+      defaultMaxOutputTokens,
     });
 
   const usagePolicy = new AIUsagePolicy(new PgAIUsageRepository(deps.pool), {
@@ -98,16 +123,24 @@ export function createAIAssistantModule(deps: AIAssistantModuleDeps): AIAssistan
     usagePolicy,
     provider,
     outputPolicy,
+    logger: deps.logger,
   });
 
-  const router = createAIRouter(summaryService, deps.auth);
-
   return {
-    router,
     provider,
     usagePolicy,
     coordinator,
     outputPolicy,
     summaryService,
+  };
+}
+
+export function createAIAssistantModule(deps: AIAssistantModuleDeps): AIAssistantModule {
+  const core = createAIAssistantCore(deps);
+  const router = createAIRouter(core.summaryService, deps.auth);
+
+  return {
+    ...core,
+    router,
   };
 }

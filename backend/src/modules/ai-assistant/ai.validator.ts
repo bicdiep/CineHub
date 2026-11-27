@@ -5,6 +5,8 @@ export type SummaryValidationResult =
 
 const HTML_TAG_PATTERN = /<\s*\/?\s*[a-zA-Z!/?][^>]*>/;
 const SCRIPT_OR_URI_PATTERN = /<script\b|javascript:|\bon[a-z]+\s*=/i;
+const MARKDOWN_LINE_PATTERN = /^\s*(?:#{1,6}\s+|[-*•]\s+)/m;
+const MARKDOWN_INLINE_PATTERN = /\*\*[^*]+\*\*|__[^_]+__|`|\[[^\]]+\]\([^)]+\)/;
 
 const REFUSAL_PATTERNS: readonly RegExp[] = [
   /tôi không thể tóm tắt/i,
@@ -57,13 +59,18 @@ export class AIOutputValidator {
     sourceSynopsis: string,
     maxWords = 150,
   ): SummaryValidationResult {
-    const normalized = normalizePromptWhitespace(rawText);
+    const trimmedRaw = rawText.trim();
+    const normalized = normalizePromptWhitespace(trimmedRaw);
     if (!normalized) {
       return { valid: false, reason: 'EMPTY_OUTPUT' };
     }
 
-    if (HTML_TAG_PATTERN.test(normalized) || SCRIPT_OR_URI_PATTERN.test(normalized)) {
+    if (HTML_TAG_PATTERN.test(trimmedRaw) || SCRIPT_OR_URI_PATTERN.test(trimmedRaw)) {
       return { valid: false, reason: 'UNSAFE_HTML_CONTENT' };
+    }
+
+    if (MARKDOWN_LINE_PATTERN.test(trimmedRaw) || MARKDOWN_INLINE_PATTERN.test(normalized)) {
+      return { valid: false, reason: 'MARKDOWN_FORBIDDEN' };
     }
 
     if (containsPiiMarkers(normalized)) {

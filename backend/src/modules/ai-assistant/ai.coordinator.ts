@@ -1,5 +1,12 @@
 import type { Pool, PoolClient } from 'pg';
-import type { GenerationKind, GenerationState } from './ai.types.js';
+import type { GenerationFailureReason, GenerationKind, GenerationState } from './ai.types.js';
+
+export type CooldownFailureReason = 'PROVIDER_ERROR' | 'TIMED_OUT' | 'INVALID_OUTPUT';
+
+export interface RecentFailureRecord {
+  failureReason: CooldownFailureReason;
+  finishedAt: Date;
+}
 
 export interface CachedSummaryRecord {
   movieId: string;
@@ -31,7 +38,11 @@ export type GenerationLease = LeaderLease | FollowerLease;
 
 export type SharedSummaryWaitResult =
   | { status: 'ACCEPTED'; summary: string }
-  | { status: 'FAILED'; reason: 'TIMED_OUT' | 'FAILED' | 'SUPERSEDED' | 'NOT_FOUND' };
+  | {
+      status: 'FAILED';
+      reason: 'TIMED_OUT' | 'FAILED' | 'SUPERSEDED' | 'NOT_FOUND';
+      failureReason?: GenerationFailureReason | null;
+    };
 
 export interface FinalizeSummaryParams {
   generationId: string;
@@ -66,6 +77,11 @@ interface CachedSummaryRow {
   generated_at: Date;
 }
 
+interface RecentFailureRow {
+  failure_reason: CooldownFailureReason;
+  finished_at: Date;
+}
+
 interface ClaimInsertRow {
   id: string;
   generation_token: string;
@@ -82,6 +98,7 @@ interface RunningLeaseRow {
 
 interface GenerationPollRow {
   state: GenerationState;
+  failure_reason: GenerationFailureReason | null;
   expired: boolean;
 }
 
@@ -92,7 +109,7 @@ interface MovieCheckRow {
   duration_min: number;
 }
 
-const POLL_INTERVAL_MS = 60;
+const POLL_INTERVAL_MS = 200;
 const MAX_CLAIM_ATTEMPTS = 5;
 
 function sleep(ms: number): Promise<void> {
@@ -141,6 +158,43 @@ export class GenerationCoordinator {
     };
   }
 
+  /**
+   * Checks whether the same `(kind, scopeId, contextHash)` recently failed due to upstream
+   * provider failure, timeout, or invalid model output within `cooldownMs`.
+   * Explicitly excludes `QUOTA_REJECTED`, `STORAGE_ERROR`, and `MOVIE_UNPUBLISHED` so a single
+   * quota-exhausted customer can never poison cooldown for other customers.
+   */
+  async findRecentFailure(
+    kind: GenerationKind,
+    scopeId: string,
+    contextHash: string,
+    cooldownMs: number,
+  ): Promise<RecentFailureRecord | null> {
+    if (cooldownMs <= 0) {
+      return null;
+    }
+    const { rows } = await this.pool.query<RecentFailureRow>(
+      `SELECT failure_reason, finished_at
+       FROM ai_generations
+       WHERE kind = $1
+         AND scope_id = $2
+         AND context_hash = $3
+         AND state IN ('FAILED', 'TIMED_OUT')
+         AND failure_reason IN ('PROVIDER_ERROR', 'TIMED_OUT', 'INVALID_OUTPUT')
+         AND finished_at IS NOT NULL
+         AND finished_at > clock_timestamp() - ($4::double precision * interval '1 millisecond')
+       ORDER BY finished_at DESC, id DESC
+       LIMIT 1`,
+      [kind, scopeId, contextHash, cooldownMs],
+    );
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      failureReason: row.failure_reason,
+      finishedAt: row.finished_at,
+    };
+  }
+
   async claimOrJoin(
     kind: GenerationKind,
     scopeId: string,
@@ -155,6 +209,7 @@ export class GenerationCoordinator {
       await this.pool.query(
         `UPDATE ai_generations
          SET state = CASE WHEN context_hash = $3 THEN 'TIMED_OUT' ELSE 'SUPERSEDED' END,
+             failure_reason = CASE WHEN context_hash = $3 THEN 'TIMED_OUT' ELSE NULL END,
              finished_at = clock_timestamp()
          WHERE kind = $1
            AND scope_id = $2
@@ -240,56 +295,117 @@ export class GenerationCoordinator {
     throw new Error('Failed to claim or join AI generation lease');
   }
 
-  async awaitCompletion(
+  private async pollUntilComplete(
     generationId: string,
     deadlineAtMs: number,
-  ): Promise<GenerationState | 'NOT_FOUND'> {
+  ): Promise<{
+    state: GenerationState | 'NOT_FOUND';
+    failureReason: GenerationFailureReason | null;
+  }> {
     while (true) {
       const { rows } = await this.pool.query<GenerationPollRow>(
-        `SELECT state, deadline_at <= clock_timestamp() AS expired
+        `SELECT state, failure_reason, deadline_at <= clock_timestamp() AS expired
          FROM ai_generations
          WHERE id = $1`,
         [generationId],
       );
       const row = rows[0];
-      if (!row) return 'NOT_FOUND';
-      if (row.state !== 'RUNNING') return row.state;
+      if (!row) {
+        return { state: 'NOT_FOUND', failureReason: null };
+      }
+      if (row.state !== 'RUNNING') {
+        return { state: row.state, failureReason: row.failure_reason };
+      }
 
       const remainingMs = deadlineAtMs - Date.now();
       if (row.expired || remainingMs <= 0) {
         await this.pool
           .query(
             `UPDATE ai_generations
-             SET state = 'TIMED_OUT', finished_at = clock_timestamp()
+             SET state = 'TIMED_OUT',
+                 failure_reason = 'TIMED_OUT',
+                 finished_at = clock_timestamp()
              WHERE id = $1 AND state = 'RUNNING' AND deadline_at <= clock_timestamp()`,
             [generationId],
           )
           .catch(() => undefined);
-        return 'TIMED_OUT';
+        return { state: 'TIMED_OUT', failureReason: 'TIMED_OUT' };
       }
 
       await sleep(Math.min(POLL_INTERVAL_MS, Math.max(10, remainingMs)));
     }
   }
 
+  /**
+   * Reusable follower wait primitive (used by UC23 suggestions and UC22 summaries).
+   * Polls `ai_generations` every 200ms up to the original leader's deadline without extending TTL.
+   */
+  async awaitCompletion(
+    generationId: string,
+    deadlineAtMs: number,
+  ): Promise<GenerationState | 'NOT_FOUND'> {
+    const outcome = await this.pollUntilComplete(generationId, deadlineAtMs);
+    return outcome.state;
+  }
+
+  /**
+   * UC22 summary-specific follower helper: waits for lease completion and reads `ai_summaries`.
+   * UC23 should use `awaitCompletion(...)` and read `ai_suggestions` from its own repository.
+   */
   async awaitSharedResult(
     generationId: string,
     movieId: string,
     contextHash: string,
     deadlineAtMs: number,
   ): Promise<SharedSummaryWaitResult> {
-    const finalState = await this.awaitCompletion(generationId, deadlineAtMs);
-    if (finalState === 'ACCEPTED' || finalState === 'SUPERSEDED') {
+    const outcome = await this.pollUntilComplete(generationId, deadlineAtMs);
+    if (outcome.state === 'ACCEPTED' || outcome.state === 'SUPERSEDED') {
       const cached = await this.getCachedSummary(movieId, contextHash);
       if (cached) {
         return { status: 'ACCEPTED', summary: cached.summary };
       }
-      return { status: 'FAILED', reason: finalState === 'SUPERSEDED' ? 'SUPERSEDED' : 'FAILED' };
+      return {
+        status: 'FAILED',
+        reason: outcome.state === 'SUPERSEDED' ? 'SUPERSEDED' : 'FAILED',
+        failureReason: outcome.failureReason,
+      };
     }
-    if (finalState === 'TIMED_OUT' || finalState === 'NOT_FOUND') {
-      return { status: 'FAILED', reason: finalState };
+    if (outcome.state === 'TIMED_OUT' || outcome.state === 'NOT_FOUND') {
+      return {
+        status: 'FAILED',
+        reason: outcome.state,
+        failureReason: outcome.failureReason,
+      };
     }
-    return { status: 'FAILED', reason: 'FAILED' };
+    return {
+      status: 'FAILED',
+      reason: 'FAILED',
+      failureReason: outcome.failureReason,
+    };
+  }
+
+  /**
+   * Reusable transactional lease acceptance primitive for both UC22 (`ai_summaries`)
+   * and UC23 (`ai_suggestions`). Verifies token ownership, `RUNNING` state, and DB `deadline_at`
+   * inside the caller's open `PoolClient` transaction before writing derived AI results.
+   */
+  async acceptLease(
+    client: PoolClient,
+    generationId: string,
+    generationToken: string,
+  ): Promise<boolean> {
+    const updateRes = await client.query(
+      `UPDATE ai_generations
+       SET state = 'ACCEPTED',
+           failure_reason = NULL,
+           finished_at = clock_timestamp()
+       WHERE id = $1
+         AND generation_token = $2::uuid
+         AND state = 'RUNNING'
+         AND deadline_at >= clock_timestamp()`,
+      [generationId, generationToken],
+    );
+    return (updateRes.rowCount ?? 0) === 1;
   }
 
   async finalizeAndSaveSummary(params: FinalizeSummaryParams): Promise<FinalizeSummaryResult> {
@@ -308,7 +424,9 @@ export class GenerationCoordinator {
       if (!movie || movie.status !== 'APPROVED') {
         await client.query(
           `UPDATE ai_generations
-           SET state = 'SUPERSEDED', finished_at = clock_timestamp()
+           SET state = 'FAILED',
+               failure_reason = 'MOVIE_UNPUBLISHED',
+               finished_at = clock_timestamp()
            WHERE id = $1 AND generation_token = $2::uuid AND state = 'RUNNING'`,
           [params.generationId, params.generationToken],
         );
@@ -325,7 +443,9 @@ export class GenerationCoordinator {
       if (sourceChanged) {
         await client.query(
           `UPDATE ai_generations
-           SET state = 'SUPERSEDED', finished_at = clock_timestamp()
+           SET state = 'SUPERSEDED',
+               failure_reason = NULL,
+               finished_at = clock_timestamp()
            WHERE id = $1 AND generation_token = $2::uuid AND state = 'RUNNING'`,
           [params.generationId, params.generationToken],
         );
@@ -338,22 +458,15 @@ export class GenerationCoordinator {
         };
       }
 
-      const updateRes = await client.query(
-        `UPDATE ai_generations
-         SET state = 'ACCEPTED', finished_at = clock_timestamp()
-         WHERE id = $1
-           AND generation_token = $2::uuid
-           AND state = 'RUNNING'
-           AND deadline_at >= clock_timestamp()`,
-        [params.generationId, params.generationToken],
-      );
-
-      if ((updateRes.rowCount ?? 0) !== 1) {
+      const accepted = await this.acceptLease(client, params.generationId, params.generationToken);
+      if (!accepted) {
         await client.query('ROLLBACK');
         await this.pool
           .query(
             `UPDATE ai_generations
-             SET state = 'TIMED_OUT', finished_at = clock_timestamp()
+             SET state = 'TIMED_OUT',
+                 failure_reason = 'TIMED_OUT',
+                 finished_at = clock_timestamp()
              WHERE id = $1
                AND generation_token = $2::uuid
                AND state = 'RUNNING'
@@ -381,9 +494,12 @@ export class GenerationCoordinator {
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       if (acceptedBeforeWrite) {
-        await this.markFailed(params.generationId, params.generationToken, 'FAILED').catch(
-          () => undefined,
-        );
+        await this.markFailed(
+          params.generationId,
+          params.generationToken,
+          'FAILED',
+          'STORAGE_ERROR',
+        ).catch(() => undefined);
         return { accepted: true, saved: false, reason: 'STORAGE_WRITE_ERROR' };
       }
       throw error;
@@ -396,16 +512,37 @@ export class GenerationCoordinator {
     generationId: string,
     generationToken: string,
     state: 'FAILED' | 'TIMED_OUT' | 'SUPERSEDED' = 'FAILED',
+    failureReason: GenerationFailureReason | null = null,
   ): Promise<void> {
+    const resolvedReason: GenerationFailureReason | null =
+      state === 'SUPERSEDED'
+        ? null
+        : state === 'TIMED_OUT'
+          ? (failureReason ?? 'TIMED_OUT')
+          : (failureReason ?? 'PROVIDER_ERROR');
     await this.pool.query(
       `UPDATE ai_generations
-       SET state = $3, finished_at = clock_timestamp()
+       SET state = $3,
+           failure_reason = $4,
+           finished_at = clock_timestamp()
        WHERE id = $1 AND generation_token = $2::uuid AND state = 'RUNNING'`,
-      [generationId, generationToken, state],
+      [generationId, generationToken, state, resolvedReason],
     );
   }
 
-  async invalidateMovieSummary(movieId: string): Promise<void> {
-    await this.pool.query('DELETE FROM ai_summaries WHERE movie_id = $1', [movieId]);
+  /**
+   * Retention maintenance helper for pruning historical finished coordination rows.
+   * Never touches `RUNNING` leases.
+   */
+  async pruneFinishedGenerations(olderThanHours = 24): Promise<number> {
+    const safeHours = Math.max(1, Math.floor(olderThanHours));
+    const res = await this.pool.query(
+      `DELETE FROM ai_generations
+       WHERE state <> 'RUNNING'
+         AND finished_at IS NOT NULL
+         AND finished_at < clock_timestamp() - make_interval(hours => $1)`,
+      [safeHours],
+    );
+    return res.rowCount ?? 0;
   }
 }
