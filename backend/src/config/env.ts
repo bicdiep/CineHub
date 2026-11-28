@@ -4,6 +4,8 @@ import { z } from 'zod';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
 
+const DEFAULT_GEMINI_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
@@ -31,6 +33,15 @@ const envSchema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
   SEAT_HOLD_SWEEP_INTERVAL_MS: z.coerce.number().int().min(10).max(60_000).default(1000),
+  GEMINI_API_KEY: z.string().trim().optional().default(''),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
+  GEMINI_API_BASE_URL: z.string().url().default(DEFAULT_GEMINI_API_BASE_URL),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(10_000),
+  AI_MAX_SYSTEM_CALLS_PER_DAY: z.coerce.number().int().min(1).default(1000),
+  AI_MAX_CUSTOMER_CALLS_PER_DAY: z.coerce.number().int().min(1).default(5),
+  AI_SUMMARY_MAX_WORDS: z.coerce.number().int().min(10).max(500).default(150),
+  AI_SUMMARY_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(64).max(8192).default(1024),
+  AI_FAILURE_COOLDOWN_MS: z.coerce.number().int().min(0).max(3_600_000).default(180_000),
 });
 
 export const env = envSchema.parse(process.env);
