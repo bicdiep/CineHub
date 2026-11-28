@@ -37,12 +37,14 @@ export class PgAccountsRepository {
     fullName: string,
     passwordHash: string,
     role: UserRole,
+    phone: string | null = null,
   ): Promise<UserRow> {
     return (
       await db.query<UserRow>(
-        `INSERT INTO users(email,full_name,password_hash,role,status) VALUES($1,$2,$3,$4,'ACTIVE')
+        `INSERT INTO users(email,full_name,password_hash,role,status,phone)
+         VALUES($1,$2,$3,$4,'ACTIVE',$5)
          RETURNING id::text AS id,email,role,status`,
-        [email, fullName, passwordHash, role],
+        [email, fullName, passwordHash, role, phone],
       )
     ).rows[0];
   }

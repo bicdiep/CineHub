@@ -48,7 +48,7 @@ export class AccountsService {
     const hash = await bcrypt.hash(req.password, this.config.bcryptCost);
     try {
       return this.publicUser(
-        await this.repo.insertUser(this.pool, req.email, req.fullName, hash, 'CUSTOMER'),
+        await this.repo.insertUser(this.pool, req.email, req.fullName, hash, 'CUSTOMER', req.phone),
       );
     } catch (error) {
       throw this.mapUnique(error);
@@ -64,7 +64,14 @@ export class AccountsService {
     const tx = await this.pool.connect();
     try {
       await tx.query('BEGIN');
-      const user = await this.repo.insertUser(tx, req.email, req.fullName, hash, 'DISTRIBUTOR');
+      const user = await this.repo.insertUser(
+        tx,
+        req.email,
+        req.fullName,
+        hash,
+        'DISTRIBUTOR',
+        req.phone,
+      );
       await this.repo.insertDistributorProfile(tx, user.id, {
         companyName: req.companyName,
         representativeName: req.representativeName,
