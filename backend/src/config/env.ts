@@ -17,6 +17,11 @@ const envSchema = z.object({
   SESSION_TTL_MINUTES: z.coerce.number().int().min(1).max(43200).default(1440),
   REMEMBER_ME_TTL_MINUTES: z.coerce.number().int().min(1).max(43200).default(43200),
   BCRYPT_COST: z.coerce.number().int().min(10).max(14).default(10),
+  // UC03 avatars. Default: <repo>/uploads/avatars. In production point it at a persistent volume.
+  AVATAR_DIR: z
+    .string()
+    .min(1)
+    .default(fileURLToPath(new URL('../../../uploads/avatars', import.meta.url))),
   ALLOWED_ORIGINS: z
     .string()
     .default('http://localhost:5173,http://localhost:8080')
