@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AdminPortalPage } from '../features/admin/AdminPortalPage.js';
 import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
@@ -28,7 +29,12 @@ function Header() {
             <span className="who">{session.email ?? 'Tài khoản'}</span>
             <Link to="/profile">Hồ sơ</Link>
             {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
-            {session.role === 'ADMIN' && <Link to="/admin/rooms">Quản lý phòng chiếu</Link>}
+            {session.role === 'ADMIN' && (
+              <>
+                <Link to="/admin">Quản trị duyệt</Link>
+                <Link to="/admin/rooms">Quản lý phòng chiếu</Link>
+              </>
+            )}
             <button
               type="button"
               className="btn btn-outline"
@@ -56,17 +62,18 @@ function Routes() {
   const checkout = /^\/checkout\/(\d+)$/.exec(path);
   const ticket = /^\/tickets\/(\d+)$/.exec(path);
   const history = path === '/history' || path === '/history/';
-  const adminRooms =
-    path === '/admin' || path === '/admin/' || path === '/admin/rooms' || path === '/admin/rooms/';
+  const adminRooms = path === '/admin/rooms' || path === '/admin/rooms/';
+  const adminApprovals = !adminRooms && (path === '/admin' || path.startsWith('/admin/'));
   // UC03: every signed-in role has a profile, so this page needs a session but no particular role.
   const profile = path === '/profile' || path === '/profile/';
-  const requiredRole = adminRooms
-    ? 'ADMIN'
-    : path === '/distributor'
-      ? 'DISTRIBUTOR'
-      : checkout || ticket || history
-        ? 'CUSTOMER'
-        : null;
+  const requiredRole =
+    adminRooms || adminApprovals
+      ? 'ADMIN'
+      : path === '/distributor'
+        ? 'DISTRIBUTOR'
+        : checkout || ticket || history
+          ? 'CUSTOMER'
+          : null;
   const guarded =
     !loading &&
     ((requiredRole !== null && session?.role !== requiredRole) || (profile && !session));
@@ -87,6 +94,9 @@ function Routes() {
   if (path === '/register') return <RegisterPage />;
   if (adminRooms) {
     return guarded ? null : <AdminRoomsPage />;
+  }
+  if (adminApprovals) {
+    return guarded ? null : <AdminPortalPage />;
   }
   if (path === '/distributor') {
     return guarded ? null : <DistributorPortalPage />;

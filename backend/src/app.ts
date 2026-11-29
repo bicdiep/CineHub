@@ -12,6 +12,7 @@ import {
   checkoutErrorHandler,
 } from './modules/booking-ticketing/checkout.routes.js';
 import { CheckoutService } from './modules/booking-ticketing/checkout.service.js';
+import { createDistributorAdminModule } from './modules/distributor-admin/distributor-admin.module.js';
 import { createRoomAdminModule } from './modules/distributor-admin/room-admin.module.js';
 import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
 import {
@@ -50,6 +51,7 @@ export const aiAssistant: AIAssistantModule = {
 };
 const seatHoldController = new SeatHoldController(seatHoldingService);
 const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
+const distributorAdmin = createDistributorAdminModule({ pool, accounts });
 export const roomAdmin = createRoomAdminModule({ pool, accounts });
 
 export const app = express();
@@ -66,6 +68,7 @@ app.use('/api/v1', aiAssistant.router);
 app.use('/api/v1', roomAdmin.router);
 app.use('/api/v1', seatHoldRouter);
 app.use('/api', seatHoldRouter);
+app.use('/api/v1', distributorAdmin.router);
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
@@ -75,6 +78,7 @@ app.use(accounts.errorHandler);
 app.use(roomAdmin.errorHandler);
 app.use(checkoutErrorHandler);
 app.use(aiErrorHandler);
+app.use(distributorAdmin.errorHandler);
 
 app.use(
   (
