@@ -106,7 +106,10 @@ export class PgCatalogRepository implements CatalogRepository {
               r.id::text AS room_id, r.name AS room_name, r.screen_type,
               (SELECT count(*)::text
                  FROM showtime_seat_inventory i JOIN seats se ON se.id = i.seat_id
-                WHERE i.showtime_id = s.id AND se.is_active AND NOT se.is_blocked
+                WHERE i.showtime_id = s.id
+                  AND ((s.layout_id IS NOT NULL AND se.layout_id = s.layout_id)
+                       OR (s.layout_id IS NULL AND se.is_active))
+                  AND NOT se.is_blocked
                   AND (i.state = 'AVAILABLE' OR (i.state = 'HELD' AND i.expires_at <= $2))
               ) AS available_seats,
               (SELECT json_agg(json_build_object('seatType', t.code, 'price', cp.price)
@@ -117,7 +120,9 @@ export class PgCatalogRepository implements CatalogRepository {
                                 ORDER BY p.effective_from DESC LIMIT 1) cp ON TRUE
                 WHERE EXISTS (SELECT 1 FROM seats se
                                WHERE se.room_id = s.room_id AND se.seat_type_id = t.id
-                                 AND se.is_active AND NOT se.is_blocked)
+                                 AND ((s.layout_id IS NOT NULL AND se.layout_id = s.layout_id)
+                                      OR (s.layout_id IS NULL AND se.is_active))
+                                 AND NOT se.is_blocked)
               ) AS prices
          FROM showtimes s JOIN rooms r ON r.id = s.room_id
         WHERE s.movie_id = $1 AND s.status = 'SCHEDULED' AND s.start_time > $2

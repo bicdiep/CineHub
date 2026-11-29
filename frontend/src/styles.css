@@ -3,6 +3,7 @@
 @import './features/booking/booking.css';
 @import './features/auth/profile.css';
 @import './features/admin/admin.css';
+@import './features/admin/room-admin.css';
 
 :root {
   font-family: var(--font-family-base);

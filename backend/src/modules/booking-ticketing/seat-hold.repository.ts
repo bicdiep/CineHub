@@ -4,6 +4,7 @@ import { SeatHoldError, type CustomerSession } from './seat-hold.types.js';
 export interface LockedShowtime {
   id: string;
   room_id: string;
+  layout_id?: string | null;
   start_time: Date;
   status: string;
   room_status: string;
@@ -15,6 +16,7 @@ export interface LockedInventory {
   hold_id: string | null;
   seat_type_id: string;
   seat_type: string;
+  layout_id?: string | null;
   is_active: boolean;
   is_blocked: boolean;
   row_label?: string;
@@ -61,7 +63,7 @@ export class PgSeatHoldRepository {
   async showtime(tx: PoolClient, id: string): Promise<LockedShowtime | undefined> {
     return (
       await tx.query<LockedShowtime>(
-        `SELECT s.id,s.room_id,s.start_time,s.status,r.status AS room_status FROM showtimes s
+        `SELECT s.id,s.room_id,s.layout_id,s.start_time,s.status,r.status AS room_status FROM showtimes s
          JOIN rooms r ON r.id=s.room_id WHERE s.id=$1 FOR SHARE OF s`,
         [id],
       )
@@ -75,7 +77,7 @@ export class PgSeatHoldRepository {
   ): Promise<LockedInventory[]> {
     return (
       await tx.query<LockedInventory>(
-        `SELECT i.seat_id,i.state,i.hold_id,i.expires_at,s.seat_type_id,st.code AS seat_type,s.is_active,s.is_blocked,
+        `SELECT i.seat_id,i.state,i.hold_id,i.expires_at,s.seat_type_id,st.code AS seat_type,s.layout_id,s.is_active,s.is_blocked,
                 s.row_label,s.seat_number
        FROM showtime_seat_inventory i JOIN seats s ON s.id=i.seat_id JOIN seat_types st ON st.id=s.seat_type_id
        WHERE i.showtime_id=$1 AND s.room_id=$2 AND i.seat_id=ANY($3::bigint[])
