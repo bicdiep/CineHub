@@ -112,7 +112,12 @@ export class SeatHoldingService {
         const now = await this.repo.now(tx); // Must be sampled after every resource lock/wait.
         if (show.status !== 'SCHEDULED' || show.room_status !== 'ACTIVE' || show.start_time <= now)
           return { status: 409, data: { code: 'SHOWTIME_UNAVAILABLE' } };
-        if (seats.length !== sorted.length || seats.some((s) => !s.is_active || s.is_blocked))
+        const inShowtimeLayout = (s: { is_active: boolean; layout_id?: string | null }) =>
+          show.layout_id ? s.layout_id === show.layout_id : s.is_active;
+        if (
+          seats.length !== sorted.length ||
+          seats.some((s) => !inShowtimeLayout(s) || s.is_blocked)
+        )
           return { status: 400, data: { code: 'INVALID_SEATS' } };
         const unavailable = seats.filter(
           (s) => s.state === 'SOLD' || (s.state === 'HELD' && s.expires_at && s.expires_at > now),
@@ -543,6 +548,7 @@ export class SeatHoldingService {
           start_time: Date;
           status: string;
           room_id: string;
+          layout_id: string | null;
           room_status: string;
           movie_id: string | null;
           movie_title: string | null;
@@ -553,12 +559,14 @@ export class SeatHoldingService {
           local_date: string;
           local_time: string;
         }>(
-          `SELECT s.start_time,s.status,s.room_id,r.status AS room_status,
+          `SELECT s.start_time,s.status,s.room_id,s.layout_id,r.status AS room_status,
              s.movie_id,m.title AS movie_title,r.name AS room_name,r.screen_type,
-             r.grid_rows,r.grid_cols,
+             COALESCE(l.grid_rows,r.grid_rows) AS grid_rows,
+             COALESCE(l.grid_cols,r.grid_cols) AS grid_cols,
              to_char(s.start_time AT TIME ZONE '${CINEMA_TIME_ZONE}','YYYY-MM-DD') AS local_date,
              to_char(s.start_time AT TIME ZONE '${CINEMA_TIME_ZONE}','HH24:MI') AS local_time
            FROM showtimes s JOIN rooms r ON r.id=s.room_id
+           LEFT JOIN room_seat_layouts l ON l.id=s.layout_id
            LEFT JOIN movies m ON m.id=s.movie_id WHERE s.id=$1`,
           [showtimeId],
         )
@@ -584,9 +592,11 @@ export class SeatHoldingService {
            COALESCE(s.col_span, 1) AS "colSpan"
            FROM seats s JOIN seat_types st ON st.id=s.seat_type_id
            LEFT JOIN showtime_seat_inventory i ON i.seat_id=s.id AND i.showtime_id=$1
-           LEFT JOIN holds h ON h.id=i.hold_id WHERE s.room_id=$4 AND s.is_active
+           LEFT JOIN holds h ON h.id=i.hold_id
+           WHERE s.room_id=$4
+             AND (($5::bigint IS NOT NULL AND s.layout_id=$5) OR ($5::bigint IS NULL AND s.is_active))
            ORDER BY COALESCE(s.grid_row, 1), COALESCE(s.grid_col, s.id::integer), s.id`,
-        [showtimeId, now, ctx ? ctx.userId : null, show.room_id],
+        [showtimeId, now, ctx ? ctx.userId : null, show.room_id, show.layout_id ?? null],
       );
       return {
         showtimeId,

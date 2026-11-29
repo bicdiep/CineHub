@@ -7,6 +7,7 @@ interface AuthValue {
   loading: boolean;
   signIn: (email: string, password: string, rememberMe: boolean) => Promise<Session>;
   signOut: () => Promise<void>;
+  clearSession: () => void;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -49,9 +50,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const clearSession = useCallback(() => {
+    setSession(null);
+  }, []);
+
   const value = useMemo(
-    () => ({ session, loading, signIn, signOut }),
-    [session, loading, signIn, signOut],
+    () => ({ session, loading, signIn, signOut, clearSession }),
+    [session, loading, signIn, signOut, clearSession],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
