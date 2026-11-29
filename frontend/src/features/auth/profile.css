@@ -1,0 +1,78 @@
+/* CH-101: Manage Profile (UC03). Tokens only, see docs/design_rules.md §2.1. */
+.profile-role {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
+}
+.profile-section-title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-title-section);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-deep);
+}
+.profile-hint-tight {
+  margin-top: calc(-1 * var(--space-3));
+  margin-bottom: var(--space-4);
+}
+.field-hint {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+.field input[readonly] {
+  color: var(--color-text-muted);
+  background: var(--color-bg-canvas-neutral);
+  cursor: default;
+}
+.avatar-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.avatar {
+  display: block;
+  flex: none;
+  width: calc(var(--space-12) * 2);
+  height: calc(var(--space-12) * 2);
+  object-fit: cover;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-button);
+}
+.avatar-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-title-page);
+  font-weight: var(--font-weight-black);
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+}
+.avatar-actions {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.avatar-actions .field-hint,
+.avatar-actions .field-error {
+  flex-basis: 100%;
+}
+.genre-picker {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+.genre-picker legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-deep);
+}
+.genre-picker .field-hint {
+  margin-bottom: var(--space-3);
+}

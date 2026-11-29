@@ -18,14 +18,19 @@ export const setCsrfToken = (token: string | null) => {
   csrfToken = token;
 };
 
-type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown };
+/** URL of an API route for places that cannot use `apiRequest`, such as an <img src>. */
+export const apiUrl = (path: string) => `${API_BASE}${path}`;
+
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown };
 
 export async function apiRequest<T>(
   path: string,
   { method = 'GET', body }: Options = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // A File/Blob is sent as it is, with its own type (avatar upload); anything else is JSON.
+  const binary = body instanceof Blob;
+  if (body !== undefined) headers['Content-Type'] = binary ? body.type : 'application/json';
   if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
   let response: Response;
@@ -34,7 +39,7 @@ export async function apiRequest<T>(
       method,
       headers,
       credentials: 'same-origin', // HttpOnly session cookie
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : binary ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR');

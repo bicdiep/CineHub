@@ -1,9 +1,13 @@
 import type { Router } from 'express';
 import type { Pool } from 'pg';
+import path from 'node:path';
 import { createAccountsMiddleware } from './accounts.middleware.js';
 import { accountsErrorHandler, createAccountsRouter } from './accounts.routes.js';
 import { AccountsService } from './accounts.service.js';
 import type { AccountsConfig, SessionRevocationHook } from './accounts.types.js';
+import { AvatarStorage } from './avatar.storage.js';
+import { createProfileRouter } from './profile.routes.js';
+import { ProfileService } from './profile.service.js';
 
 export interface AccountsModuleDeps {
   pool: Pool;
@@ -12,11 +16,16 @@ export interface AccountsModuleDeps {
   secureCookies: boolean;
   /** Required, not optional: without it, logout would leave seats held. */
   revocation: SessionRevocationHook;
+  /** Where UC03 avatars are stored on the server. Defaults to ./uploads/avatars. */
+  avatarDir?: string;
 }
 
 export interface AccountsModule {
   router: Router;
+  /** UC03 Manage Profile: mount at `/api/v1/profile`. */
+  profileRouter: Router;
   service: AccountsService;
+  profileService: ProfileService;
   originGuard: ReturnType<typeof createAccountsMiddleware>['originGuard'];
   authenticate: ReturnType<typeof createAccountsMiddleware>['authenticate'];
   requireCsrf: ReturnType<typeof createAccountsMiddleware>['requireCsrf'];
@@ -32,5 +41,19 @@ export function createAccountsModule(deps: AccountsModuleDeps): AccountsModule {
     secureCookies: deps.secureCookies,
     sessionTtlSeconds: deps.config.sessionTtlSeconds,
   });
-  return { router, service, errorHandler: accountsErrorHandler, ...mw };
+  const profileService = new ProfileService(
+    deps.pool,
+    new AvatarStorage(deps.avatarDir ?? path.resolve('uploads', 'avatars')),
+    deps.revocation,
+    deps.config.bcryptCost,
+  );
+  const profileRouter = createProfileRouter(profileService, mw);
+  return {
+    router,
+    profileRouter,
+    service,
+    profileService,
+    errorHandler: accountsErrorHandler,
+    ...mw,
+  };
 }

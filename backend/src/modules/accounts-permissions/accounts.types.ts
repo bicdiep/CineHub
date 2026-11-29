@@ -7,22 +7,25 @@ export type UserRole = (typeof USER_ROLES)[number];
 export type DistributorApprovalStatus = 'PENDING_APPROVAL' | 'ACTIVE' | 'REJECTED';
 
 // PostgreSQL BIGINT identifiers cross JSON boundaries as decimal strings.
+// The refinement also runs when the regex has already failed, so it must not call BigInt() on
+// input that is not a number: that would throw (a 500) instead of a validation error (a 400).
+const DATABASE_ID = /^[1-9]\d{0,18}$/;
 export const databaseId = z
   .string()
-  .regex(/^[1-9]\d{0,18}$/)
-  .refine((v) => BigInt(v) <= 9223372036854775807n);
+  .regex(DATABASE_ID)
+  .refine((v) => !DATABASE_ID.test(v) || BigInt(v) <= 9223372036854775807n);
 
-const email = z.string().trim().toLowerCase().max(254).email();
+export const email = z.string().trim().toLowerCase().max(254).email();
 
 // bcrypt only hashes the first 72 BYTES; longer input is silently truncated, so reject it.
-const password = z
+export const password = z
   .string()
   .min(8)
   .refine((v) => Buffer.byteLength(v, 'utf8') <= 72, 'password exceeds 72 bytes');
 
-const fullName = z.string().trim().min(1).max(255);
-const companyName = z.string().trim().min(1).max(255);
-const representativeName = z.string().trim().min(1).max(255);
+export const fullName = z.string().trim().min(1).max(255);
+export const companyName = z.string().trim().min(1).max(255);
+export const representativeName = z.string().trim().min(1).max(255);
 // distributor_profiles.tax_code CHECK (tax_code ~ '^[0-9-]+$'); the length cap is an API-side limit.
 const taxCode = z
   .string()
@@ -31,9 +34,14 @@ const taxCode = z
   .max(20)
   .regex(/^[0-9-]+$/);
 
+// Mirrors users.phone CHECK (phone ~ '^0[0-9]{9}$') in db/migrations/001, so a value that passes
+// validation can never violate the constraint (that would surface as a 500).
+export const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^0[0-9]{9}$/, 'Số điện thoại không hợp lệ');
+
 // .strict(): a body carrying `role`, `status`, ... is rejected rather than silently ignored.
-// Định nghĩa thêm validate cho số điện thoại (điều chỉnh regex theo chuẩn dự án của bạn)
-const phoneSchema = z.string().trim().min(9, 'Số điện thoại không hợp lệ').max(15);
 
 export const registerCustomerInput = z
   .object({

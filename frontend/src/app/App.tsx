@@ -3,6 +3,7 @@ import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
+import { ProfilePage } from '../features/auth/ProfilePage.js';
 import { RegisterPage } from '../features/auth/RegisterPage.js';
 import { BookingHistoryPage } from '../features/booking/BookingHistoryPage.js';
 import { CheckoutPage } from '../features/booking/CheckoutPage.js';
@@ -25,6 +26,7 @@ function Header() {
         {session ? (
           <>
             <span className="who">{session.email ?? 'Tài khoản'}</span>
+            <Link to="/profile">Hồ sơ</Link>
             {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
             {session.role === 'ADMIN' && <Link to="/admin/rooms">Quản lý phòng chiếu</Link>}
             <button
@@ -56,6 +58,8 @@ function Routes() {
   const history = path === '/history' || path === '/history/';
   const adminRooms =
     path === '/admin' || path === '/admin/' || path === '/admin/rooms' || path === '/admin/rooms/';
+  // UC03: every signed-in role has a profile, so this page needs a session but no particular role.
+  const profile = path === '/profile' || path === '/profile/';
   const requiredRole = adminRooms
     ? 'ADMIN'
     : path === '/distributor'
@@ -63,7 +67,9 @@ function Routes() {
       : checkout || ticket || history
         ? 'CUSTOMER'
         : null;
-  const guarded = requiredRole !== null && !loading && session?.role !== requiredRole;
+  const guarded =
+    !loading &&
+    ((requiredRole !== null && session?.role !== requiredRole) || (profile && !session));
   useEffect(() => {
     if (!guarded) return;
     // UC07 A4 / UC08 A6: a customer whose session ended comes back to the same page after login.
@@ -87,6 +93,7 @@ function Routes() {
   }
   if (checkout) return guarded ? null : <CheckoutPage holdId={checkout[1]} />;
   if (history) return guarded ? null : <BookingHistoryPage />;
+  if (profile) return guarded ? null : <ProfilePage />;
   if (ticket) return guarded ? null : <ETicketPage bookingId={ticket[1]} />;
 
   // UC06: movie details (step 1/5) and showtimes (step 2/5); keyed so each movie loads fresh.
