@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * Minimal History-API router (no new dependency).
- * Paths: /, /login, /register, /distributor, /profile, /admin, /admin/rooms,
+ * Paths: /, /login, /register, /distributor, /profile, /admin, /admin/rooms, /admin/pricing,
  * /movies/:id, /movies/:id/showtimes, /showtimes/:id/seats
  */
 export function navigate(path: string, replace = false) {

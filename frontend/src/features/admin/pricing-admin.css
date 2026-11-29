@@ -1,0 +1,488 @@
+/* CH-118 / SCRUM-136: Manage Ticket Types & Prices (UC18).
+   Strictly uses CSS variables from shared/styles/design-tokens.css (zero raw color literals). */
+
+.admin-pricing-page {
+  min-width: 0;
+  overflow-x: clip;
+  padding: var(--space-4);
+  background: var(--color-bg-canvas-neutral);
+  border-radius: var(--radius-card);
+}
+
+.pricing-panel {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.pricing-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.pricing-page-title {
+  margin: 0;
+  font-size: var(--font-size-title-page);
+  font-weight: var(--font-weight-black);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-deep);
+  letter-spacing: normal;
+}
+
+.pricing-page-subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
+  max-width: 48rem;
+}
+
+.pricing-snapshot-notice {
+  margin: 0;
+}
+
+.pricing-card {
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.pricing-section-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-title-section);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-deep);
+}
+
+.pricing-hint-text {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.pricing-retry-wrap {
+  margin-top: var(--space-3);
+}
+
+/* Ticket type cards grid */
+.pricing-cards-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .pricing-cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pricing-type-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-shadow: var(--shadow-hard);
+}
+
+.pricing-type-card.is-selected {
+  border-color: var(--color-primary-cobalt);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.pricing-type-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pricing-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  border-radius: var(--radius-chip);
+  border: 1px solid;
+}
+
+.pricing-type-pill.is-standard {
+  background: var(--seat-standard-bg);
+  border-color: var(--seat-standard-border);
+  color: var(--seat-standard-text);
+}
+
+.pricing-type-pill.is-vip {
+  background: var(--seat-vip-bg);
+  border-color: var(--seat-vip-border);
+  color: var(--seat-vip-text);
+}
+
+.pricing-type-pill.is-couple {
+  background: var(--seat-couple-bg);
+  border-color: var(--seat-couple-border);
+  color: var(--seat-couple-text);
+}
+
+.pricing-code-tag {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
+}
+
+.pricing-amount-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+}
+
+.pricing-amount-label {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.pricing-amount-value {
+  font-size: var(--font-size-title-page);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.pricing-type-desc {
+  margin: 0;
+  font-size: var(--font-size-body);
+  color: var(--color-text-main);
+  overflow-wrap: anywhere;
+}
+
+.pricing-meta-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.pricing-meta-list div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.pricing-meta-list dt {
+  font-weight: var(--font-weight-bold);
+}
+
+.pricing-meta-list dd {
+  margin: 0;
+}
+
+.pricing-upcoming-chip {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-caption);
+  background: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-input);
+  color: var(--color-info-text);
+}
+
+.pricing-card-actions {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.pricing-card-actions .btn {
+  width: 100%;
+}
+
+/* Edit & Batch Forms */
+.pricing-editor-card {
+  display: grid;
+  gap: var(--space-4);
+  box-shadow: var(--shadow-hard);
+}
+
+.pricing-editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pricing-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .pricing-editor-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+}
+
+.pricing-textarea {
+  min-height: var(--btn-height-lg);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-text-deep);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  resize: vertical;
+}
+
+.pricing-textarea[aria-invalid='true'] {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+}
+
+.pricing-preview-text {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary-dark);
+}
+
+.pricing-effective-fieldset {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+}
+
+.pricing-effective-fieldset legend {
+  padding: 0 var(--space-2);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-deep);
+}
+
+.pricing-radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pricing-radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+
+.pricing-radio-option:has(input:checked) {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+}
+
+.pricing-datetime-field {
+  margin-top: var(--space-3);
+  margin-bottom: 0;
+  max-width: 20rem;
+}
+
+.pricing-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pricing-batch-rows {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pricing-batch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+}
+
+.pricing-batch-row .field {
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .pricing-batch-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+}
+
+/* Upcoming schedule list */
+.pricing-upcoming-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pricing-upcoming-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-input);
+  color: var(--color-info-text);
+  font-size: var(--font-size-body);
+}
+
+.pricing-upcoming-author {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Price history table & filters */
+.pricing-history-card {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.pricing-history-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pricing-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pricing-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-deep);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+}
+
+.pricing-chip.is-selected {
+  color: var(--color-text-inverse);
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+
+.pricing-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+}
+
+.pricing-history-table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: var(--font-size-body);
+}
+
+.pricing-history-table th,
+.pricing-history-table td {
+  padding: var(--space-3);
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-text-deep);
+}
+
+.pricing-history-table th {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-subtle);
+}
+
+.pricing-td-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pricing-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-extrabold);
+  border-radius: var(--radius-chip);
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.pricing-status-badge.is-active {
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.pricing-status-badge.is-scheduled {
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
+
+.pricing-status-badge.is-superseded {
+  background: var(--seat-sold-bg);
+  border-color: var(--seat-sold-border);
+  color: var(--color-text-muted);
+}
+
+.pricing-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pricing-pagination-info {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.pricing-pagination-btns {
+  display: flex;
+  gap: var(--space-2);
+}
