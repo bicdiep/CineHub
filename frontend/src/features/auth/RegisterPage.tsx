@@ -7,7 +7,7 @@ import { TextField } from '../../shared/components/Input/TextField.js';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { registerCustomer, registerDistributor } from './authApi.js';
-import { validateRegister } from './validation.js';
+import { formatPhone, phoneDigits, validateRegister } from './validation.js';
 import type { Errors } from './validation.js';
 
 type Tab = 'CUSTOMER' | 'DISTRIBUTOR';
@@ -49,7 +49,7 @@ export function RegisterPage() {
     const base = {
       fullName: form.fullName.trim(),
       email: form.email.trim(),
-      phone: form.phone.trim(),
+      phone: phoneDigits(form.phone),
       password: form.password,
       confirmPassword: form.confirmPassword,
     };
@@ -142,9 +142,11 @@ export function RegisterPage() {
           label="Số điện thoại"
           type="tel"
           autoComplete="tel"
+          inputMode="numeric"
+          maxLength={12}
           value={form.phone}
           error={errors.phone}
-          onChange={set('phone')}
+          onChange={(v) => set('phone')(formatPhone(v))}
         />
         {distributor && (
           <>
