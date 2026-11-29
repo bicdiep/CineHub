@@ -17,6 +17,18 @@ const TAX = /^[0-9-]+$/; // matches distributor_profiles.tax_code CHECK
 
 const required = (v: string) => v.trim().length === 0;
 
+/** Keeps digits only (max 10); a pasted "+84…" / "84…" prefix becomes the leading 0. */
+export const phoneDigits = (v: string) => {
+  const d = v.replace(/\D/g, '');
+  return (/^\s*\+?84/.test(v) && d.length > 10 ? `0${d.slice(2)}` : d).slice(0, 10);
+};
+
+/** 0912345678 -> "0912 345 678" (4-3-3); partial input is grouped as it grows. */
+export const formatPhone = (v: string) => {
+  const d = phoneDigits(v);
+  return [d.slice(0, 4), d.slice(4, 7), d.slice(7, 10)].filter(Boolean).join(' ');
+};
+
 export function validateRegister(
   f: {
     fullName: string;
@@ -35,7 +47,7 @@ export function validateRegister(
   if (required(f.email)) e.email = MSG.required;
   else if (!EMAIL.test(f.email.trim())) e.email = MSG.email;
   if (required(f.phone)) e.phone = MSG.required;
-  else if (!PHONE.test(f.phone.trim())) e.phone = MSG.phone;
+  else if (!PHONE.test(phoneDigits(f.phone))) e.phone = MSG.phone;
   if (f.password.length === 0) e.password = MSG.required;
   else if (f.password.length < 8) e.password = MSG.passwordShort;
   else if (new TextEncoder().encode(f.password).length > 72) e.password = MSG.passwordLong;
