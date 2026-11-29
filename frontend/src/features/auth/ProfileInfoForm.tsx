@@ -17,13 +17,14 @@ import {
 import type { Notify } from './profileErrors.js';
 import { PROFILE_MSG, validateInfo } from './profileValidation.js';
 import type { InfoForm } from './profileValidation.js';
+import { formatPhone, phoneDigits } from './validation.js';
 import type { Errors } from './validation.js';
 
 const KEEP: AvatarChange = { kind: 'keep' };
 
 const fieldsOf = (p: Profile): InfoForm => ({
   fullName: p.fullName,
-  phone: p.phone ?? '',
+  phone: formatPhone(p.phone ?? ''),
   representativeName: p.distributor?.representativeName ?? '',
 });
 
@@ -77,7 +78,7 @@ export function ProfileInfoForm({
   const saved = fieldsOf(profile);
   const dirty =
     form.fullName !== saved.fullName ||
-    form.phone !== saved.phone ||
+    phoneDigits(form.phone) !== phoneDigits(saved.phone) ||
     form.representativeName !== saved.representativeName ||
     avatar.kind !== 'keep' ||
     (customer && !sameSet(genres, profile.preferredGenreIds));
@@ -104,11 +105,11 @@ export function ProfileInfoForm({
     const changes: ProfileChanges = {};
     if (customer) {
       changes.fullName = form.fullName.trim();
-      changes.phone = form.phone.trim();
+      changes.phone = phoneDigits(form.phone);
       changes.preferredGenreIds = genres;
     } else if (distributor) {
       changes.representativeName = form.representativeName.trim();
-      changes.phone = form.phone.trim();
+      changes.phone = phoneDigits(form.phone);
     } else {
       changes.fullName = form.fullName.trim();
     }
@@ -207,9 +208,11 @@ export function ProfileInfoForm({
           label={distributor ? 'Số điện thoại công ty' : 'Số điện thoại'}
           type="tel"
           autoComplete="tel"
+          inputMode="numeric"
+          maxLength={12}
           value={form.phone}
           error={errors.phone}
-          onChange={set('phone')}
+          onChange={(v) => set('phone')(formatPhone(v))}
         />
       )}
       {distributor && profile.distributor && (

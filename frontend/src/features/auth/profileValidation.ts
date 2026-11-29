@@ -1,4 +1,4 @@
-import { MSG } from './validation.js';
+import { MSG, phoneDigits } from './validation.js';
 import type { Errors } from './validation.js';
 import type { Role } from './authApi.js';
 
@@ -39,7 +39,7 @@ export function validateInfo(f: InfoForm, role: Role): Errors<InfoForm> {
     e.representativeName = PROFILE_MSG.required;
   if (role !== 'ADMIN') {
     if (blank(f.phone)) e.phone = PROFILE_MSG.required;
-    else if (!PHONE.test(f.phone.trim())) e.phone = PROFILE_MSG.phone;
+    else if (!PHONE.test(phoneDigits(f.phone))) e.phone = PROFILE_MSG.phone;
   }
   return e;
 }
