@@ -2,10 +2,12 @@ import type { Router } from 'express';
 import type { Pool } from 'pg';
 import path from 'node:path';
 import { createAccountsMiddleware } from './accounts.middleware.js';
+import { PgAccountsRepository } from './accounts.repository.js';
 import { accountsErrorHandler, createAccountsRouter } from './accounts.routes.js';
 import { AccountsService } from './accounts.service.js';
 import type { AccountsConfig, SessionRevocationHook } from './accounts.types.js';
 import { AvatarStorage } from './avatar.storage.js';
+import { DistributorStatusService } from './distributor-status.service.js';
 import { createProfileRouter } from './profile.routes.js';
 import { ProfileService } from './profile.service.js';
 
@@ -26,6 +28,7 @@ export interface AccountsModule {
   profileRouter: Router;
   service: AccountsService;
   profileService: ProfileService;
+  distributorStatusService: DistributorStatusService;
   originGuard: ReturnType<typeof createAccountsMiddleware>['originGuard'];
   authenticate: ReturnType<typeof createAccountsMiddleware>['authenticate'];
   requireCsrf: ReturnType<typeof createAccountsMiddleware>['requireCsrf'];
@@ -35,7 +38,9 @@ export interface AccountsModule {
 }
 
 export function createAccountsModule(deps: AccountsModuleDeps): AccountsModule {
-  const service = new AccountsService(deps.pool, deps.config, deps.revocation);
+  const repo = new PgAccountsRepository();
+  const service = new AccountsService(deps.pool, deps.config, deps.revocation, repo);
+  const distributorStatusService = new DistributorStatusService(repo);
   const mw = createAccountsMiddleware(service, deps.allowedOrigins);
   const router = createAccountsRouter(service, mw, {
     secureCookies: deps.secureCookies,
@@ -53,6 +58,7 @@ export function createAccountsModule(deps: AccountsModuleDeps): AccountsModule {
     profileRouter,
     service,
     profileService,
+    distributorStatusService,
     errorHandler: accountsErrorHandler,
     ...mw,
   };

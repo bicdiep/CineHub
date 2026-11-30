@@ -2,6 +2,7 @@
 @import './features/catalog/catalog.css';
 @import './features/booking/booking.css';
 @import './features/auth/profile.css';
+@import './features/admin/admin.css';
 @import './features/admin/room-admin.css';
 @import './features/admin/pricing-admin.css';
 

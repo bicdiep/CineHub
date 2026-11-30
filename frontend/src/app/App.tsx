@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AdminPortalPage } from '../features/admin/AdminPortalPage.js';
 import { AdminPricingPage } from '../features/admin/AdminPricingPage.js';
 import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
@@ -31,6 +32,7 @@ function Header() {
             {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
             {session.role === 'ADMIN' && (
               <>
+                <Link to="/admin">Quản trị duyệt</Link>
                 <Link to="/admin/rooms">Quản lý phòng chiếu</Link>
                 <Link to="/admin/pricing">Quản lý giá vé</Link>
               </>
@@ -62,13 +64,14 @@ function Routes() {
   const checkout = /^\/checkout\/(\d+)$/.exec(path);
   const ticket = /^\/tickets\/(\d+)$/.exec(path);
   const history = path === '/history' || path === '/history/';
-  const adminRooms =
-    path === '/admin' || path === '/admin/' || path === '/admin/rooms' || path === '/admin/rooms/';
+  const adminRooms = path === '/admin/rooms' || path === '/admin/rooms/';
   const adminPricing = path === '/admin/pricing' || path === '/admin/pricing/';
+  const adminApprovals =
+    !adminRooms && !adminPricing && (path === '/admin' || path.startsWith('/admin/'));
   // UC03: every signed-in role has a profile, so this page needs a session but no particular role.
   const profile = path === '/profile' || path === '/profile/';
   const requiredRole =
-    adminRooms || adminPricing
+    adminRooms || adminPricing || adminApprovals
       ? 'ADMIN'
       : path === '/distributor'
         ? 'DISTRIBUTOR'
@@ -98,6 +101,9 @@ function Routes() {
   }
   if (adminPricing) {
     return guarded ? null : <AdminPricingPage />;
+  }
+  if (adminApprovals) {
+    return guarded ? null : <AdminPortalPage />;
   }
   if (path === '/distributor') {
     return guarded ? null : <DistributorPortalPage />;
