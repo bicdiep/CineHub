@@ -13,6 +13,7 @@ import { SeatSelectionPage } from '../features/booking/SeatSelectionPage.js';
 import { HomePage } from '../features/catalog/HomePage.js';
 import { MovieDetailsPage } from '../features/catalog/MovieDetailsPage.js';
 import { ShowtimesPage } from '../features/catalog/ShowtimesPage.js';
+import { FilmSubmissionPage } from '../features/distributor/FilmSubmissionPage.js';
 import { Link } from './Link.js';
 import { matchPath, navigate, usePath } from './router.js';
 
@@ -29,6 +30,7 @@ function Header() {
             <span className="who">{session.email ?? 'Tài khoản'}</span>
             <Link to="/profile">Hồ sơ</Link>
             {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
+            {session.role === 'DISTRIBUTOR' && <Link to="/distributor">Cổng Nhà phân phối</Link>}
             {session.role === 'ADMIN' && (
               <>
                 <Link to="/admin">Quản trị duyệt</Link>
@@ -64,12 +66,20 @@ function Routes() {
   const history = path === '/history' || path === '/history/';
   const adminRooms = path === '/admin/rooms' || path === '/admin/rooms/';
   const adminApprovals = !adminRooms && (path === '/admin' || path.startsWith('/admin/'));
+  const distributorNewMovie =
+    path === '/distributor/movies/new' || path === '/distributor/movies/new/';
+  const distributorEditMovie = matchPath('/distributor/movies/:id/edit', path);
+  const distributorRoute =
+    path === '/distributor' ||
+    path === '/distributor/' ||
+    distributorNewMovie ||
+    Boolean(distributorEditMovie);
   // UC03: every signed-in role has a profile, so this page needs a session but no particular role.
   const profile = path === '/profile' || path === '/profile/';
   const requiredRole =
     adminRooms || adminApprovals
       ? 'ADMIN'
-      : path === '/distributor'
+      : distributorRoute
         ? 'DISTRIBUTOR'
         : checkout || ticket || history
           ? 'CUSTOMER'
@@ -98,7 +108,15 @@ function Routes() {
   if (adminApprovals) {
     return guarded ? null : <AdminPortalPage />;
   }
-  if (path === '/distributor') {
+  if (distributorNewMovie) {
+    return guarded ? null : <FilmSubmissionPage />;
+  }
+  if (distributorEditMovie) {
+    return guarded ? null : (
+      <FilmSubmissionPage key={distributorEditMovie.id} movieId={distributorEditMovie.id!} />
+    );
+  }
+  if (path === '/distributor' || path === '/distributor/') {
     return guarded ? null : <DistributorPortalPage />;
   }
   if (checkout) return guarded ? null : <CheckoutPage holdId={checkout[1]} />;
