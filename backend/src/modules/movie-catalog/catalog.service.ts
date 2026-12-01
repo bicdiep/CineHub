@@ -1,6 +1,18 @@
 import type { CatalogRepository, MovieRow } from './catalog.repository.js';
-import { CatalogError, listMoviesQuery, movieIdParam } from './catalog.types.js';
-import type { MovieDetails, MoviePage, MovieSummary, ShowtimeView } from './catalog.types.js';
+import {
+  CatalogError,
+  CINEMA_TIME_ZONE,
+  listMoviesQuery,
+  movieIdParam,
+  searchMoviesQuery,
+} from './catalog.types.js';
+import type {
+  GenreView,
+  MovieDetails,
+  MoviePage,
+  MovieSummary,
+  ShowtimeView,
+} from './catalog.types.js';
 
 /** Only http(s) links are returned, so a stored value can never become a `javascript:` URL (NFR4). */
 export function safeHttpUrl(value: string | null): string | null {
@@ -32,6 +44,16 @@ function toSummary(row: MovieRow): MovieSummary {
   };
 }
 
+/** The cinema-local calendar day (YYYY-MM-DD) of an instant. */
+function localDay(at: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: CINEMA_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(at);
+}
+
 export class CatalogService {
   constructor(
     private readonly repository: CatalogRepository,
@@ -50,6 +72,27 @@ export class CatalogService {
       this.clock(),
     );
     return { data: rows.map(toSummary), meta: { page, pageSize, total } };
+  }
+
+  /** UC05 steps 4-5. A2: invalid criteria (malformed value, date in the past) give a 400. */
+  async searchMovies(rawQuery: unknown): Promise<MoviePage> {
+    const parsed = searchMoviesQuery.safeParse(rawQuery);
+    if (!parsed.success) throw new CatalogError(400, 'VALIDATION_FAILED');
+    const { q, genre, status, date, page, pageSize } = parsed.data;
+    const asOf = this.clock();
+    if (date && date < localDay(asOf)) throw new CatalogError(400, 'VALIDATION_FAILED');
+    const { rows, total } = await this.repository.searchMovies(
+      { q, genreId: genre, status, date },
+      pageSize,
+      (page - 1) * pageSize,
+      asOf,
+    );
+    return { data: rows.map(toSummary), meta: { page, pageSize, total } };
+  }
+
+  /** Genres offered as filter chips. */
+  async listGenres(): Promise<GenreView[]> {
+    return this.repository.listGenres();
   }
 
   /** UC06 steps 2-3. A1: a movie that is not published is reported as not found. */
