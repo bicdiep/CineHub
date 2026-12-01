@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
-import { QrCode } from '../../shared/components/QrCode/QrCode.js';
-import { formatShowtime, formatVnd, roomLabel, seatTypeLabel } from '../../shared/utils/format.js';
+import { formatShowtime, formatVnd, roomLabel } from '../../shared/utils/format.js';
 import { getBooking } from './bookingApi.js';
 import type { Booking } from './bookingApi.js';
 import { errorMessage, isUnauthenticated } from './errorMessages.js';
+import { TicketList } from './TicketList.js';
 
 type Load =
   { state: 'loading' } | { state: 'ready'; booking: Booking } | { state: 'error'; message: string };
@@ -78,26 +78,7 @@ export function ETicketPage({ bookingId }: { bookingId: string }) {
         <strong>{formatVnd(booking.totalAmount)}</strong>
       </p>
 
-      <ul className="ticket-list">
-        {booking.tickets.map((ticket) => (
-          <li key={ticket.ticketId} className="ticket-card">
-            <div>
-              <p className="ticket-seat">Ghế {ticket.seatLabel}</p>
-              <p className="checkout-meta">
-                {seatTypeLabel(ticket.seatType)} · {formatVnd(ticket.unitPrice)}
-              </p>
-              {ticket.status !== 'VALID' && (
-                <p className="field-error">
-                  <span aria-hidden="true">(✕) </span>Vé đã hủy
-                </p>
-              )}
-            </div>
-            {ticket.status === 'VALID' && (
-              <QrCode value={ticket.qrCode} label={`Mã QR vé ghế ${ticket.seatLabel}`} />
-            )}
-          </li>
-        ))}
-      </ul>
+      <TicketList tickets={booking.tickets} />
       <Link to="/" className="btn btn-outline">
         Về trang chủ
       </Link>

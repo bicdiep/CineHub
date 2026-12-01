@@ -553,7 +553,7 @@ body {
   outline-offset: -2px;
 }
 
-/* Booking history (UC09 / F4.1) */
+/* CH-102: booking history and booking details (UC09). Design tokens only. */
 .booking-list {
   display: grid;
   gap: var(--space-3);
@@ -564,10 +564,83 @@ body {
 
 .booking-item {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-input);
+}
+
+.booking-main {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.booking-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.booking-head h1 {
+  margin: 0;
+}
+
+/* A status is never shown by colour alone: the symbol and the text say the same thing. */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  border: 1px solid;
+  border-radius: var(--radius-chip);
+}
+.status-valid {
+  color: var(--color-success-text);
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+}
+.status-past {
+  color: var(--color-text-secondary);
+  background: var(--color-bg-canvas-neutral);
+  border-color: var(--color-border);
+}
+.status-cancelled {
+  color: var(--color-error-text);
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  color: var(--color-primary-dark);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+}
+
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* The QR code must be big enough to scan from a phone screen. */
+.eticket .qr-code {
+  width: min(16rem, 100%);
+}
+@media (max-width: 479px) {
+  .eticket .ticket-card {
+    justify-content: center;
+    text-align: center;
+  }
+  .eticket .qr-code {
+    margin-inline: auto;
+  }
 }

@@ -277,6 +277,80 @@ describe('Checkout on real PostgreSQL', { skip: !url, concurrency: false }, () =
     );
   });
 
+  test('history items carry the seat labels and a derived status: Valid, Past or Cancelled', async () => {
+    // Showtime 2 is in the future; showtime 1 is moved into the past after its booking.
+    await pool.query(`
+      INSERT INTO showtimes(movie_id,room_id,start_time,cleaning_minutes,end_time,created_by)
+        VALUES (1,1,clock_timestamp()+interval '3 days',15,clock_timestamp()+interval '3 days 2 hours',3);
+      INSERT INTO showtime_seat_inventory(showtime_id,seat_id) SELECT 2,id FROM seats;`);
+    const bookOn = async (showtimeId: string, seatIds: string[]) => {
+      const held = await holds.createHold(alice, {
+        showtimeId,
+        seatIds,
+        idempotencyKey: randomUUID(),
+      });
+      assert.equal(held.status, 201);
+      const view = (await pay((held.data as HoldView).holdId)).data as CheckoutView;
+      assert.equal(view.result, 'SUCCESS');
+      return view.bookingId!;
+    };
+
+    const past = await bookOn('1', ['1']);
+    await pool.query(
+      "UPDATE showtimes SET start_time=clock_timestamp()-interval '3 hours',end_time=clock_timestamp()-interval '1 hour' WHERE id=1",
+    );
+    const valid = await bookOn('2', ['2', '3']);
+    const cancelled = await bookOn('2', ['4']);
+    await pool.query("UPDATE tickets SET status='CANCELLED' WHERE booking_id=$1", [cancelled]);
+    await pool.query(
+      "UPDATE showtime_seat_inventory SET state='AVAILABLE',booking_id=NULL WHERE booking_id=$1",
+      [cancelled],
+    );
+    await pool.query("UPDATE bookings SET status='CANCELLED',cancelled_at=now() WHERE id=$1", [
+      cancelled,
+    ]);
+
+    const list = await checkout.myBookings(alice);
+    assert.deepEqual(
+      list.map((b) => [b.bookingId, b.displayStatus, b.status]),
+      [
+        [cancelled, 'CANCELLED', 'CANCELLED'],
+        [valid, 'VALID', 'VALID'],
+        [past, 'PAST', 'VALID'],
+      ],
+    );
+    assert.deepEqual(
+      list.map((b) => b.seats),
+      [['A4'], ['A2', 'A3'], ['A1']],
+    );
+    assert.deepEqual(
+      list.map((b) => b.ticketCount),
+      [1, 2, 1],
+    );
+    assert.equal(list[1].movieTitle, 'Fictional Movie');
+    assert.equal(list[1].roomName, 'Room 01');
+
+    // Details (UC09 step 5): QR codes for the tickets, cancellation time only when cancelled.
+    const validView = await checkout.booking(alice, valid);
+    assert.equal(validView.displayStatus, 'VALID');
+    assert.equal(validView.cancelledAt, null);
+    assert.equal(validView.tickets.length, 2);
+    for (const t of validView.tickets) assert.match(t.qrCode, /^CH1-[0-9a-f]{32}$/);
+    const cancelledView = await checkout.booking(alice, cancelled);
+    assert.equal(cancelledView.displayStatus, 'CANCELLED');
+    assert.ok(cancelledView.cancelledAt);
+    assert.deepEqual(
+      cancelledView.tickets.map((t) => t.status),
+      ['CANCELLED'],
+    );
+    assert.equal((await checkout.booking(alice, past)).displayStatus, 'PAST');
+
+    // Ownership is enforced in SQL whatever the status of the booking.
+    for (const id of [past, valid, cancelled])
+      assert.equal(await code(checkout.booking(bob, id)), '404 BOOKING_NOT_FOUND', id);
+    assert.deepEqual(await checkout.myBookings(bob), []);
+  });
+
   test('a revoked session cannot pay', async () => {
     const h = await hold();
     await pool.query("UPDATE sessions SET revoked_at=now() WHERE jti='alice-session'");

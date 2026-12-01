@@ -229,12 +229,15 @@ export class CheckoutService {
     return summary;
   }
 
-  /** UC08 step 9: e-ticket page. Anyone but the owner gets 404, never a hint that it exists. */
-  /** UC09 / F4.1: the caller's own bookings, newest first. */
+  /** UC09 steps 2-3: the caller's own bookings, newest first. The id comes from the session. */
   async myBookings(ctx: CustomerSession): Promise<BookingListItem[]> {
     return this.repo.bookingsForUser(this.pool, ctx.userId);
   }
 
+  /**
+   * UC08 step 9 (e-ticket) and UC09 step 5 (booking details). The owner is checked in the SQL
+   * (`b.user_id=$2`): anyone but the owner gets 404, never a hint that the booking exists.
+   */
   async booking(ctx: CustomerSession, bookingId: string): Promise<BookingView> {
     databaseId.parse(bookingId);
     const view = await this.repo.bookingView(this.pool, bookingId, ctx.userId);

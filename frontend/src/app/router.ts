@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 /**
  * Minimal History-API router (no new dependency).
  * Paths: /, /login, /register, /distributor, /profile, /admin, /admin/distributors,
- * /admin/movies, /admin/rooms, /movies/:id, /movies/:id/showtimes, /showtimes/:id/seats
+ * /admin/movies, /admin/rooms, /movies/:id, /movies/:id/showtimes, /showtimes/:id/seats,
+ * /history, /history/:bookingId
  */
 export function navigate(path: string, replace = false) {
   const previousPath = window.location.pathname;
