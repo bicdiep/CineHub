@@ -29,10 +29,10 @@ Selecting a showtime in the web app opens `/showtimes/:id/seats` (UC07, step 3/5
 
 ## Search and filters (CH-103: UC05)
 
-| Method | Path                      | Response                                                                                  |
-| ------ | ------------------------- | ----------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/movies/search`   | Same shape as the list: `{ data: MovieSummary[], meta }`, newest release first.           |
-| GET    | `/api/v1/movies/genres`   | `{ data: [{ id, name }] }`: genres that have at least one published movie (filter chips). |
+| Method | Path                    | Response                                                                                  |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/movies/search` | Same shape as the list: `{ data: MovieSummary[], meta }`, newest release first.           |
+| GET    | `/api/v1/movies/genres` | `{ data: [{ id, name }] }`: genres that have at least one published movie (filter chips). |
 
 Query of `/movies/search` (all optional, blank = no filter, filters combine with AND): `q` title
 keyword (case-insensitive, max 100, `%` and `_` are literal), `genre` genre id, `status`
