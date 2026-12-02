@@ -1,4 +1,6 @@
-import type { Router } from 'express';
+import { Router } from 'express';
+import type { ErrorRequestHandler } from 'express';
+import path from 'node:path';
 import type { Pool } from 'pg';
 import { ApprovalController } from './approval.controller.js';
 import { ApprovalPolicy } from './approval.policy.js';
@@ -7,6 +9,13 @@ import { approvalErrorHandler, createApprovalRouter } from './approval.routes.js
 import type { ApprovalAuthGuards } from './approval.routes.js';
 import { ApprovalService } from './approval.service.js';
 import type { IAccountsDistributorAdmin } from './approval.types.js';
+import { PgFilmSubmissionRepository } from './film-submission.repository.js';
+import {
+  createFilmSubmissionRouter,
+  filmSubmissionErrorHandler,
+} from './film-submission.routes.js';
+import { FilmSubmissionService } from './film-submission.service.js';
+import { PosterStorage } from './poster.storage.js';
 
 export type ApprovalAccountsDeps = ApprovalAuthGuards & {
   distributorStatusService: IAccountsDistributorAdmin;
@@ -15,13 +24,15 @@ export type ApprovalAccountsDeps = ApprovalAuthGuards & {
 export interface DistributorAdminModuleDeps {
   pool: Pool;
   accounts: ApprovalAccountsDeps;
+  posterDir?: string;
 }
 
 export interface DistributorAdminModule {
   router: Router;
   approvalController: ApprovalController;
   approvalService: ApprovalService;
-  errorHandler: typeof approvalErrorHandler;
+  filmSubmissionService: FilmSubmissionService;
+  errorHandler: ErrorRequestHandler;
 }
 
 export function createDistributorAdminModule(
@@ -36,12 +47,36 @@ export function createDistributorAdminModule(
     approvalPolicy,
   );
   const approvalController = new ApprovalController(approvalService);
-  const router = createApprovalRouter(approvalController, deps.accounts);
+  const approvalRouter = createApprovalRouter(approvalController, deps.accounts);
+
+  const posterStorage = new PosterStorage(deps.posterDir ?? path.resolve('uploads/posters'));
+  const filmSubmissionRepository = new PgFilmSubmissionRepository();
+  const filmSubmissionService = new FilmSubmissionService(
+    deps.pool,
+    filmSubmissionRepository,
+    posterStorage,
+  );
+  const filmSubmissionRouter = createFilmSubmissionRouter(filmSubmissionService, deps.accounts);
+
+  const router = Router();
+  router.use(approvalRouter);
+  router.use(filmSubmissionRouter);
+
+  const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
+    approvalErrorHandler(error, req, res, (nextError?: unknown) => {
+      if (nextError !== undefined) {
+        filmSubmissionErrorHandler(nextError, req, res, next);
+      } else {
+        next();
+      }
+    });
+  };
 
   return {
     router,
     approvalController,
     approvalService,
-    errorHandler: approvalErrorHandler,
+    filmSubmissionService,
+    errorHandler,
   };
 }

@@ -60,7 +60,8 @@ CREATE TABLE movies (
   title            TEXT NOT NULL,
   synopsis         TEXT NOT NULL,
   duration_min     INTEGER NOT NULL CHECK (duration_min > 0),
-  release_date     DATE NOT NULL,
+  age_rating       TEXT NOT NULL DEFAULT 'P' CHECK (age_rating IN ('P','T13','T16','T18')),
+  release_date     DATE NOT NULL DEFAULT CURRENT_DATE,
   poster_path      TEXT,
   trailer_url      TEXT,
   status           TEXT NOT NULL DEFAULT 'DRAFT'
@@ -75,6 +76,7 @@ CREATE TABLE movies (
 );
 CREATE INDEX ix_movies_status      ON movies (status);
 CREATE INDEX ix_movies_distributor ON movies (distributor_id);
+CREATE UNIQUE INDEX ux_movies_distributor_title ON movies (distributor_id, lower(btrim(title)));
 
 CREATE TABLE movie_genres (
   movie_id BIGINT REFERENCES movies(id) ON DELETE CASCADE,
