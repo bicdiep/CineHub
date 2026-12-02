@@ -24,6 +24,11 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default(fileURLToPath(new URL('../../../uploads/avatars', import.meta.url))),
+  // UC11 movie posters. Default: <repo>/uploads/posters. In production point it at a persistent volume.
+  POSTER_DIR: z
+    .string()
+    .min(1)
+    .default(fileURLToPath(new URL('../../../uploads/posters', import.meta.url))),
   ALLOWED_ORIGINS: z
     .string()
     .default('http://localhost:5173,http://localhost:8080')
