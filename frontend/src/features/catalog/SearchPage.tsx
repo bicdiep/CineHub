@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { navigate, useLocation } from '../../app/router.js';
 import { MovieCard } from '../../shared/components/Card/MovieCard.js';
 import { FilterChip } from '../../shared/components/Chip/FilterChip.js';
+import { Toast } from '../../shared/components/Toast/Toast.js';
 import { fetchGenres, searchMovies } from './catalogApi.js';
 import type { Genre, MovieGroup, MovieSummary, SearchCriteria } from './catalogApi.js';
 import { LoadError } from './LoadError.js';
@@ -13,11 +14,17 @@ const STATUS_OPTIONS: { value: MovieGroup; label: string }[] = [
   { value: 'COMING_SOON', label: 'Sắp chiếu' },
 ];
 
-/** Today in the browser's local calendar, as YYYY-MM-DD (the `min` of the date input). */
+/** The cinema's time zone, the same one the server uses to decide what "today" is (NFR10). */
+const CINEMA_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+
+/** Today in the cinema's calendar, as YYYY-MM-DD (the `min` of the date input). */
 function todayLocal(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: CINEMA_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 }
 
 function readCriteria(search: string): SearchCriteria {
@@ -61,6 +68,8 @@ export function SearchPage() {
   // A result is only current for the URL and retry it was fetched for; otherwise it is loading.
   const queryKey = `${search}#${attempt}`;
   const current = result && result.key === queryKey ? result : null;
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setDismissedKey(queryKey), [queryKey]);
   const today = todayLocal();
   const dateInvalid = criteria.date !== '' && criteria.date < today; // UC05 A2
 
@@ -75,12 +84,16 @@ export function SearchPage() {
     setText(criteria.q);
   }
 
-  // Debounce: write the keyword to the URL once typing pauses.
+  // Debounce: write the keyword to the URL once typing pauses. The filters are read from the URL
+  // when the timer fires, so a chip clicked during the pause is not overwritten by stale values.
   useEffect(() => {
     if (text === criteria.q) return;
-    const timer = window.setTimeout(() => update({ q: text }), DEBOUNCE_MS);
+    const timer = window.setTimeout(() => {
+      const latest = readCriteria(window.location.search);
+      navigate(`/search${toSearchString({ ...latest, q: text })}`, true);
+    }, DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- update() reads the latest criteria
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new text restarts the pause
   }, [text]);
 
   useEffect(() => {
@@ -149,8 +162,22 @@ export function SearchPage() {
     criteria.q.trim() || criteria.genre || criteria.status || criteria.date,
   );
 
+  // UC05 A1: tell the person there is nothing to show (once per search, until dismissed).
+  const showEmptyToast =
+    !dateInvalid &&
+    current?.status === 'ready' &&
+    current.movies.length === 0 &&
+    dismissedKey !== queryKey;
+
   return (
     <div className="home search-page">
+      {showEmptyToast && (
+        <Toast
+          variant="warning"
+          message="Không tìm thấy bộ phim nào phù hợp với từ khóa hoặc bộ lọc đã chọn!"
+          onDismiss={dismissToast}
+        />
+      )}
       <h1 className="page-title">Tìm phim</h1>
 
       <div className="search-box">
