@@ -51,7 +51,11 @@ export const aiAssistant: AIAssistantModule = {
 };
 const seatHoldController = new SeatHoldController(seatHoldingService);
 const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
-const distributorAdmin = createDistributorAdminModule({ pool, accounts });
+const distributorAdmin = createDistributorAdminModule({
+  pool,
+  accounts,
+  posterDir: env.POSTER_DIR,
+});
 export const roomAdmin = createRoomAdminModule({ pool, accounts });
 
 export const app = express();
