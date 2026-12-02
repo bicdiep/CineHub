@@ -53,7 +53,23 @@ export function FilmSubmissionPage({ movieId }: Props) {
   const [loading, setLoading] = useState(isActiveDistributor);
   const [loadError, setLoadError] = useState('');
   const [submittingMode, setSubmittingMode] = useState<'draft' | 'submit' | null>(null);
-  const [toast, setToast] = useState<ToastState | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(() => {
+    const saved = new URLSearchParams(window.location.search).get('saved');
+    if (saved === 'draft') {
+      return {
+        variant: 'success',
+        message: 'Đã lưu bản nháp hồ sơ phim thành công.',
+      };
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('saved')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, [movieId]);
 
   const ageRatingId = useId();
   const synopsisId = useId();
@@ -190,19 +206,21 @@ export function FilmSubmissionPage({ movieId }: Props) {
         ? await updateDistributorMovie(movieId, payload)
         : await createDistributorMovie(payload);
 
+      const wasRejected = existingMovie?.status === 'REJECTED';
       setExistingMovie(saved);
       setErrors({});
-      setToast({
-        variant: 'success',
-        message: isDraft
-          ? `Đã lưu bản nháp "${saved.title}" thành công.`
-          : `Đã gửi hồ sơ phim "${saved.title}" cho Quản trị viên phê duyệt.`,
-      });
 
       if (!movieId && isDraft) {
-        navigate(`/distributor/movies/${saved.id}/edit`, true);
+        navigate(`/distributor/movies/${saved.id}/edit?saved=draft`, true);
       } else if (!isDraft) {
-        navigate('/distributor', true);
+        navigate(`/distributor?submitted=1&title=${encodeURIComponent(saved.title)}`, true);
+      } else {
+        setToast({
+          variant: 'success',
+          message: wasRejected
+            ? `Đã lưu thay đổi cho "${saved.title}".`
+            : `Đã lưu bản nháp "${saved.title}" thành công.`,
+        });
       }
     } catch (error: unknown) {
       if (isSessionExpiredError(error)) {

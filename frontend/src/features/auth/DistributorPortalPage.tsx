@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { navigate } from '../../app/router.js';
-import { fetchOwnMovies } from '../distributor/distributorApi.js';
+import { Toast } from '../../shared/components/Toast/Toast.js';
+import {
+  extractDistributorErrorMessage,
+  fetchOwnMovies,
+  isSessionExpiredError,
+} from '../distributor/distributorApi.js';
 import type { DistributorMovie, DistributorMovieStatus } from '../distributor/distributorApi.js';
 import { DistributorStatusNotice } from './StatusNotice.js';
 import { useAuth } from './AuthContext.js';
@@ -12,35 +17,63 @@ const PORTAL_FUNCTIONS = [
   { id: 'uc14', label: 'UC14 · Doanh thu phim', path: null },
 ] as const;
 
-const STATUS_LABEL: Record<DistributorMovieStatus, string> = {
-  DRAFT: 'Nháp',
-  PENDING: 'Chờ duyệt',
-  APPROVED: 'Đã duyệt',
-  REJECTED: 'Bị từ chối',
+const STATUS_BADGE: Record<DistributorMovieStatus, { icon: string; label: string }> = {
+  DRAFT: { icon: '✎', label: 'Nháp' },
+  PENDING: { icon: '⏳', label: 'Chờ duyệt' },
+  APPROVED: { icon: '✓', label: 'Đã duyệt' },
+  REJECTED: { icon: '✕', label: 'Bị từ chối' },
 };
 
 /** Distributor portal shell: enforces UC02 step 7 lock rule and exposes UC11 film submission. */
 export function DistributorPortalPage() {
-  const { session } = useAuth();
+  const { session, clearSession } = useAuth();
   const status = session?.distributorStatus;
   const locked = status !== 'ACTIVE';
   const [movies, setMovies] = useState<DistributorMovie[] | null>(null);
-  const loadingMovies = !locked && movies === null;
+  const [loadError, setLoadError] = useState('');
+  const [toastMessage, setToastMessage] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('submitted') === '1') {
+      const title = params.get('title')?.trim();
+      return title
+        ? `Đã gửi hồ sơ phim "${title}" cho Quản trị viên phê duyệt.`
+        : 'Đã gửi hồ sơ phim cho Quản trị viên phê duyệt.';
+    }
+    return null;
+  });
+  const loadingMovies = !locked && movies === null && !loadError;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('submitted') || params.has('title')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     if (locked) return;
     let active = true;
     fetchOwnMovies()
       .then((items) => {
-        if (active) setMovies(items);
+        if (!active) return;
+        setLoadError('');
+        setMovies(items);
       })
-      .catch(() => {
-        if (active) setMovies([]);
+      .catch((error: unknown) => {
+        if (!active) return;
+        if (isSessionExpiredError(error)) {
+          clearSession();
+          navigate(`/login?next=${encodeURIComponent('/distributor')}`, true);
+          return;
+        }
+        setLoadError(
+          extractDistributorErrorMessage(error, 'Không thể tải danh sách hồ sơ phim của bạn.'),
+        );
       });
     return () => {
       active = false;
     };
-  }, [locked]);
+  }, [locked, clearSession]);
 
   return (
     <section className="auth-card wide">
@@ -82,16 +115,23 @@ export function DistributorPortalPage() {
               Đang tải danh sách phim…
             </p>
           )}
-          {!loadingMovies && movies && movies.length === 0 && (
+          {!loadingMovies && loadError && (
+            <div className="distributor-error-box" role="alert">
+              <span aria-hidden="true">(!) </span>
+              {loadError}
+            </div>
+          )}
+          {!loadingMovies && !loadError && movies && movies.length === 0 && (
             <p className="distributor-note">
               Bạn chưa có hồ sơ phim nào. Nhấn “UC11 · Gửi hồ sơ phim” để tạo bản nháp hoặc gửi
               duyệt phim mới.
             </p>
           )}
-          {!loadingMovies && movies && movies.length > 0 && (
+          {!loadingMovies && !loadError && movies && movies.length > 0 && (
             <ul className="distributor-film-list">
               {movies.map((movie) => {
                 const canEdit = movie.status === 'DRAFT' || movie.status === 'REJECTED';
+                const badge = STATUS_BADGE[movie.status];
                 const badgeClass =
                   movie.status === 'REJECTED'
                     ? 'distributor-status-badge is-rejected'
@@ -108,7 +148,10 @@ export function DistributorPortalPage() {
                       </span>
                     </div>
                     <div className="distributor-film-actions">
-                      <span className={badgeClass}>{STATUS_LABEL[movie.status]}</span>
+                      <span className={badgeClass}>
+                        <span aria-hidden="true">{badge.icon} </span>
+                        {badge.label}
+                      </span>
                       {canEdit && (
                         <button
                           type="button"
@@ -125,6 +168,9 @@ export function DistributorPortalPage() {
             </ul>
           )}
         </section>
+      )}
+      {toastMessage && (
+        <Toast variant="success" message={toastMessage} onDismiss={() => setToastMessage(null)} />
       )}
     </section>
   );
