@@ -12,6 +12,7 @@ import { ETicketPage } from '../features/booking/ETicketPage.js';
 import { SeatSelectionPage } from '../features/booking/SeatSelectionPage.js';
 import { HomePage } from '../features/catalog/HomePage.js';
 import { MovieDetailsPage } from '../features/catalog/MovieDetailsPage.js';
+import { SearchPage } from '../features/catalog/SearchPage.js';
 import { ShowtimesPage } from '../features/catalog/ShowtimesPage.js';
 import { FilmSubmissionPage } from '../features/distributor/FilmSubmissionPage.js';
 import { Link } from './Link.js';
@@ -28,6 +29,7 @@ function Header() {
         {session ? (
           <>
             <span className="who">{session.email ?? 'Tài khoản'}</span>
+            <Link to="/search">Tìm phim</Link>
             <Link to="/profile">Hồ sơ</Link>
             {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
             {session.role === 'DISTRIBUTOR' && <Link to="/distributor">Cổng Nhà phân phối</Link>}
@@ -47,6 +49,7 @@ function Header() {
           </>
         ) : (
           <>
+            <Link to="/search">Tìm phim</Link>
             <Link to="/login">Đăng nhập</Link>
             <Link to="/register" className="btn btn-primary">
               Đăng ký
@@ -102,6 +105,8 @@ function Routes() {
   if (path === '/login')
     return <LoginPage registered={window.location.search.includes('registered=1')} />;
   if (path === '/register') return <RegisterPage />;
+  // UC05: search and filter movies (no login needed).
+  if (path === '/search' || path === '/search/') return <SearchPage />;
   if (adminRooms) {
     return guarded ? null : <AdminRoomsPage />;
   }
