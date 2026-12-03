@@ -64,3 +64,33 @@ export function formatsOf(showtimes: Showtime[]): ScreenType[] {
   const present = new Set(showtimes.map((s) => s.room.screenType));
   return order.filter((f) => present.has(f));
 }
+
+export interface Genre {
+  id: string;
+  name: string;
+}
+
+export interface SearchCriteria {
+  q: string;
+  genre: string; // genre id, '' = any
+  status: MovieGroup | ''; // '' = both
+  date: string; // YYYY-MM-DD, '' = any
+}
+
+/** UC05: keyword, genre, Now Showing / Coming Soon and showtime-date search. */
+export function searchMovies(
+  criteria: SearchCriteria,
+  page = 1,
+  pageSize = PAGE_SIZE,
+): Promise<MoviePage> {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (criteria.q.trim()) query.set('q', criteria.q.trim());
+  if (criteria.genre) query.set('genre', criteria.genre);
+  if (criteria.status) query.set('status', criteria.status);
+  if (criteria.date) query.set('date', criteria.date);
+  return apiRequest<MoviePage>(`/movies/search?${query.toString()}`);
+}
+
+export async function fetchGenres(): Promise<Genre[]> {
+  return (await apiRequest<{ data: Genre[] }>('/movies/genres')).data;
+}

@@ -20,6 +20,53 @@ export const listMoviesQuery = z.object({
 });
 export type ListMoviesQuery = z.infer<typeof listMoviesQuery>;
 
+/** Empty query-string values ("?genre=") mean "no filter". */
+const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
+/** UC05: keyword (case-insensitive title), genre id, Now Showing / Coming Soon and showtime date. */
+export const searchMoviesQuery = z.object({
+  q: z.preprocess(blankToUndefined, z.string().trim().max(100).optional()),
+  genre: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .regex(/^[1-9]\d{0,18}$/)
+      .optional(),
+  ),
+  status: z.preprocess(blankToUndefined, z.enum(MOVIE_GROUPS).optional()),
+  date: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      // Zod 4 still runs refine() after a failed regex, so re-check the shape here.
+      .refine((v) => {
+        const d = new Date(v + 'T00:00:00Z');
+        return (
+          /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+          !Number.isNaN(d.getTime()) &&
+          d.toISOString().startsWith(v)
+        );
+      })
+      .optional(),
+  ),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(12),
+});
+
+export interface MovieSearchFilters {
+  q?: string | undefined;
+  genreId?: string | undefined;
+  status?: MovieGroup | undefined;
+  /** Cinema-local day, YYYY-MM-DD. */
+  date?: string | undefined;
+}
+
+export interface GenreView {
+  id: string;
+  name: string;
+}
+
 export interface MovieSummary {
   id: string;
   title: string;

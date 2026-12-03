@@ -8,6 +8,8 @@ import { CatalogError } from './catalog.types.js';
  * showtimes (UC04 and UC06 preconditions).
  *
  *   GET /movies?group=NOW_SHOWING|COMING_SOON&page=1&pageSize=12
+ *   GET /movies/search?q=&genre=<id>&status=NOW_SHOWING|COMING_SOON&date=YYYY-MM-DD (UC05)
+ *   GET /movies/genres
  *   GET /movies/:id
  *   GET /movies/:id/showtimes
  */
@@ -18,6 +20,25 @@ export function createCatalogRouter(service: CatalogService): Router {
     try {
       res.set('Cache-Control', 'public, max-age=60');
       res.json(await service.listMovies(req.query));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // Registered before "/movies/:id" so "search" and "genres" are not read as ids.
+  router.get('/movies/search', async (req, res, next) => {
+    try {
+      res.set('Cache-Control', 'public, max-age=30');
+      res.json(await service.searchMovies(req.query));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/movies/genres', async (_req, res, next) => {
+    try {
+      res.set('Cache-Control', 'public, max-age=60');
+      res.json({ data: await service.listGenres() });
     } catch (error) {
       next(error);
     }

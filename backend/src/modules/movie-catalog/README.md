@@ -26,3 +26,18 @@ screenType }, availableSeats, prices [{ seatType, price }]` (current price of ea
   showtimes are `no-store` because seat counts change with every hold.
 
 Selecting a showtime in the web app opens `/showtimes/:id/seats` (UC07, step 3/5).
+
+## Search and filters (CH-103: UC05)
+
+| Method | Path                    | Response                                                                                  |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/movies/search` | Same shape as the list: `{ data: MovieSummary[], meta }`, newest release first.           |
+| GET    | `/api/v1/movies/genres` | `{ data: [{ id, name }] }`: genres that have at least one published movie (filter chips). |
+
+Query of `/movies/search` (all optional, blank = no filter, filters combine with AND): `q` title
+keyword (case-insensitive, max 100, `%` and `_` are literal), `genre` genre id, `status`
+`NOW_SHOWING|COMING_SOON` (omitted = both), `date` `YYYY-MM-DD` of a scheduled showtime that has not
+started (cinema local day), plus `page` / `pageSize` as in the list. Invalid criteria, including a
+past `date` (UC05 A2), give `400 VALIDATION_FAILED`. SQL is fully parameterized.
+
+The web page is `/search` (criteria kept in the URL; keyword debounced 300 ms).

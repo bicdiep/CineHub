@@ -58,7 +58,13 @@ export async function fetchSession(): Promise<Session | null> {
       csrfToken: string;
     }>('/auth/me');
     setCsrfToken(r.csrfToken);
-    return { userId: r.userId, email: null, role: r.role, distributorStatus: r.distributorStatus };
+    // /auth/me does not return the e-mail, so read it from the profile (best effort: the header
+    // falls back to a generic label if this fails).
+    const email = await apiRequest<{ profile: { email: string } }>('/profile').then(
+      (p) => p.profile.email,
+      () => null,
+    );
+    return { userId: r.userId, email, role: r.role, distributorStatus: r.distributorStatus };
   } catch {
     return null;
   }

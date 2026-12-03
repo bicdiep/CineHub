@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { CINEMA_TIME_ZONE } from './catalog.types.js';
-import type { MovieGroup, SeatTypeCode } from './catalog.types.js';
+import type { MovieGroup, MovieSearchFilters, SeatTypeCode } from './catalog.types.js';
 
 export interface MovieRow {
   id: string;
@@ -36,6 +36,13 @@ export interface CatalogRepository {
     offset: number,
     asOf: Date,
   ): Promise<{ rows: MovieRow[]; total: number }>;
+  searchMovies(
+    filters: MovieSearchFilters,
+    limit: number,
+    offset: number,
+    asOf: Date,
+  ): Promise<{ rows: MovieRow[]; total: number }>;
+  listGenres(): Promise<{ id: string; name: string }[]>;
   findPublishedMovie(id: string, asOf: Date): Promise<MovieDetailsRow | null>;
   listUpcomingShowtimes(movieId: string, asOf: Date): Promise<ShowtimeRow[]>;
 }
@@ -82,6 +89,61 @@ export class PgCatalogRepository implements CatalogRepository {
       ),
     ]);
     return { rows: page.rows, total: Number(count.rows[0]?.total ?? 0) };
+  }
+
+  /**
+   * UC05: keyword + genre + status + showtime date. Every user value is a bound parameter; only the
+   * fixed SQL fragments below are concatenated. $1 is always "now".
+   */
+  async searchMovies(filters: MovieSearchFilters, limit: number, offset: number, asOf: Date) {
+    const params: unknown[] = [asOf];
+    const bind = (value: unknown) => `$${params.push(value)}`;
+    const conditions = [`m.status = 'APPROVED'`];
+    if (filters.q) {
+      // Escape LIKE wildcards so "100%" or "_" are matched literally (case-insensitive).
+      const escaped = filters.q.replace(/[\\%_]/g, (c) => `\\${c}`);
+      conditions.push(`m.title ILIKE ${bind(`%${escaped}%`)} ESCAPE '\\'`);
+    }
+    if (filters.genreId) {
+      conditions.push(
+        `EXISTS (SELECT 1 FROM movie_genres mg
+                  WHERE mg.movie_id = m.id AND mg.genre_id = ${bind(filters.genreId)}::bigint)`,
+      );
+    }
+    if (filters.status) conditions.push(GROUP_FILTER[filters.status]);
+    if (filters.date) {
+      conditions.push(
+        `EXISTS (SELECT 1 FROM showtimes s
+                  WHERE s.movie_id = m.id AND s.status = 'SCHEDULED' AND s.start_time > $1
+                    AND (s.start_time AT TIME ZONE '${CINEMA_TIME_ZONE}')::date = ${bind(filters.date)}::date)`,
+      );
+    }
+    const where = conditions.join(' AND ');
+    const filterParams = [...params];
+    const [page, count] = await Promise.all([
+      this.pool.query<MovieRow>(
+        `SELECT ${MOVIE_COLUMNS} FROM movies m WHERE ${where}
+         ORDER BY m.release_date DESC, m.title, m.id
+         LIMIT ${bind(limit)} OFFSET ${bind(offset)}`,
+        params,
+      ),
+      this.pool.query<{ total: string }>(
+        `SELECT count(*)::text AS total FROM movies m WHERE ${where}`,
+        filterParams,
+      ),
+    ]);
+    return { rows: page.rows, total: Number(count.rows[0]?.total ?? 0) };
+  }
+
+  /** Genres that at least one published movie has: the filter chips. */
+  async listGenres() {
+    const { rows } = await this.pool.query<{ id: string; name: string }>(
+      `SELECT g.id::text AS id, g.name FROM genres g
+        WHERE EXISTS (SELECT 1 FROM movie_genres mg JOIN movies m ON m.id = mg.movie_id
+                       WHERE mg.genre_id = g.id AND m.status = 'APPROVED')
+        ORDER BY g.name`,
+    );
+    return rows;
   }
 
   async findPublishedMovie(id: string, asOf: Date) {

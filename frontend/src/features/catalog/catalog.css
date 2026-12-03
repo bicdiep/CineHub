@@ -587,3 +587,43 @@
 .showtime-chip:disabled .showtime-time {
   color: var(--color-text-muted);
 }
+
+/* CH-103: search and filters (UC05). Layout holds from 360 px (NFR1). */
+.search-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.search-box,
+.filter-group {
+  min-width: 0;
+}
+.search-input {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text-deep);
+  background: var(--color-bg-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+.search-input[aria-invalid='true'] {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+}
+.filter-label {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-deep);
+}
+.filter-date {
+  max-width: 280px;
+}
+.search-page > .btn {
+  align-self: flex-start;
+}
+.search-results .section-title {
+  margin-top: var(--space-2);
+}
