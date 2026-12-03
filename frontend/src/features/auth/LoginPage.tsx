@@ -38,11 +38,15 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
       const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       const adminTarget =
         next && (next === '/admin' || next.startsWith('/admin/')) ? next : '/admin';
+      const distributorTarget =
+        next && (next === '/distributor' || next.startsWith('/distributor/'))
+          ? next
+          : '/distributor';
       navigate(
         s.role === 'ADMIN'
           ? adminTarget
           : s.role === 'DISTRIBUTOR'
-            ? '/distributor'
+            ? distributorTarget
             : (next ?? '/'),
         true,
       );
@@ -66,7 +70,9 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
         <p className="notice notice-info" role="status">
           {nextParam === '/admin' || nextParam.startsWith('/admin/')
             ? 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại bằng tài khoản Quản trị viên.'
-            : 'Vui lòng đăng nhập để tiếp tục đặt vé.'}
+            : nextParam === '/distributor' || nextParam.startsWith('/distributor/')
+              ? 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại bằng tài khoản Nhà phát hành.'
+              : 'Vui lòng đăng nhập để tiếp tục đặt vé.'}
         </p>
       )}
       {registered && (

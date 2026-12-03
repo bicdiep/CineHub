@@ -1,5 +1,5 @@
 -- CineHub physical schema v1.3. Target: PostgreSQL 18.
--- Aligned with SCRUM-21, UCS v1.2, Vision v1.3. Generated from db/migrations/001-009.
+-- Aligned with SCRUM-21, UCS v1.2, Vision v1.3. Generated from db/migrations/001-010.
 -- For a clean database only. Use db/migrations/ for versioned, ordered runs.
 BEGIN;
 
@@ -462,5 +462,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_seats_layout_grid
   ON seats (layout_id, grid_row, grid_col) WHERE layout_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_seats_layout ON seats (layout_id) WHERE layout_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_showtimes_layout ON showtimes (layout_id) WHERE layout_id IS NOT NULL;
+
+-- CineHub v1.3 | 010 | Movie Submission Fields & Title Uniqueness (UC11, SCRUM-116)
+ALTER TABLE movies
+  ADD COLUMN IF NOT EXISTS age_rating TEXT NOT NULL DEFAULT 'P'
+  CHECK (age_rating IN ('P', 'T13', 'T16', 'T18'));
+
+ALTER TABLE movies
+  ALTER COLUMN release_date SET DEFAULT CURRENT_DATE;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_movies_distributor_title
+  ON movies (distributor_id, lower(btrim(title)));
 
 COMMIT;
