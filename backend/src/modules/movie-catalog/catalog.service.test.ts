@@ -25,6 +25,13 @@ function fakeRepo(overrides: Partial<CatalogRepository> = {}) {
       calls.push(args);
       return { rows: [movie], total: 1 };
     },
+    async searchMovies(...args) {
+      calls.push(args);
+      return { rows: [movie], total: 1 };
+    },
+    async listGenres() {
+      return [{ id: '1', name: 'Hành Động' }];
+    },
     async findPublishedMovie(id) {
       return id === '7' ? movie : null;
     },
@@ -137,4 +144,71 @@ test('listShowtimes maps rows and requires a published movie', async () => {
   ]);
   assert.equal(asOfSeen, NOW);
   await assert.rejects(service.listShowtimes('8'), CatalogError);
+});
+
+test('searchMovies passes trimmed filters to the repository and blanks mean no filter', async () => {
+  const { repo, calls } = fakeRepo();
+  const service = new CatalogService(repo, () => NOW);
+  const page = await service.searchMovies({
+    q: '  dune ',
+    genre: '3',
+    status: 'COMING_SOON',
+    date: '2026-11-20',
+    page: '2',
+    pageSize: '5',
+  });
+  assert.deepEqual(calls[0], [
+    { q: 'dune', genreId: '3', status: 'COMING_SOON', date: '2026-11-20' },
+    5,
+    5,
+    NOW,
+  ]);
+  assert.deepEqual(page.meta, { page: 2, pageSize: 5, total: 1 });
+  assert.equal(page.data[0]?.id, '7');
+
+  await service.searchMovies({ q: '', genre: '', status: '', date: '' });
+  assert.deepEqual(calls[1], [
+    { q: undefined, genreId: undefined, status: undefined, date: undefined },
+    12,
+    0,
+    NOW,
+  ]);
+});
+
+test('searchMovies rejects invalid criteria without querying (UC05 A2)', async () => {
+  const { repo, calls } = fakeRepo();
+  const service = new CatalogService(repo, () => NOW); // 2026-11-18 10:00 in Ho Chi Minh City
+  for (const bad of [
+    { date: '2026-11-17' }, // in the past
+    { date: '2026-02-30' }, // not a real day
+    { date: 'tomorrow' },
+    { genre: 'abc' },
+    { genre: '0' },
+    { status: 'ALL' },
+    { q: 'x'.repeat(101) },
+    { page: '0' },
+  ]) {
+    await assert.rejects(
+      service.searchMovies(bad),
+      (e) => e instanceof CatalogError && e.status === 400,
+    );
+  }
+  assert.equal(calls.length, 0);
+  await service.searchMovies({ date: '2026-11-18' }); // today is allowed
+  assert.equal(calls.length, 1);
+});
+
+test('searchMovies uses the cinema-local day for "today"', async () => {
+  const { repo } = fakeRepo();
+  // 18:00 UTC on 17/11 is already 18/11 in Ho Chi Minh City.
+  const service = new CatalogService(repo, () => new Date('2026-11-17T18:00:00Z'));
+  await assert.rejects(service.searchMovies({ date: '2026-11-17' }), CatalogError);
+  await service.searchMovies({ date: '2026-11-18' });
+});
+
+test('listGenres returns the repository genres', async () => {
+  const { repo } = fakeRepo();
+  assert.deepEqual(await new CatalogService(repo, () => NOW).listGenres(), [
+    { id: '1', name: 'Hành Động' },
+  ]);
 });
