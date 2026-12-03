@@ -174,7 +174,7 @@ export class PgPricingRepository implements IPricingRepository {
   ): Promise<StoredPriceRow> {
     const { rows } = await tx.query<StoredPriceRow>(
       `INSERT INTO seat_type_prices (seat_type_id, price, effective_from, created_by)
-       VALUES ($1, $2, COALESCE($3::timestamptz, clock_timestamp()), $4)
+       VALUES ($1, $2, COALESCE($3::timestamptz, date_trunc('milliseconds', clock_timestamp())), $4)
        RETURNING id::text AS id,
                  seat_type_id::text AS seat_type_id,
                  price::text AS price,

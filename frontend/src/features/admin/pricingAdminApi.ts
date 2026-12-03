@@ -109,10 +109,24 @@ export function toVietnamDateTimeLocalInput(
 
 export function datetimeLocalToVietnamIso(localValue: string): string | null {
   const trimmed = localValue.trim();
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(trimmed);
+  if (!match) return null;
   const iso = `${trimmed}:00+07:00`;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return null;
+  // Reject JS calendar rollovers (e.g. 2026-02-30 rolling into March) in any browser TZ.
+  const parts = VIETNAM_DATETIME_FORMATTER.formatToParts(parsed);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  if (
+    get('year') !== match[1] ||
+    get('month') !== match[2] ||
+    get('day') !== match[3] ||
+    get('hour') !== match[4] ||
+    get('minute') !== match[5]
+  ) {
+    return null;
+  }
   return iso;
 }
 

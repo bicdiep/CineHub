@@ -28,6 +28,7 @@ const MIGRATION_FILES = [
   'db/migrations/007_seed_reference_data.sql',
   'db/migrations/008_ai_usage_daily.sql',
   'db/migrations/009_room_layout_revisions.sql',
+  'db/migrations/010_movie_submission_fields.sql',
 ];
 
 function loadMigrationSql(relPath: string): string {

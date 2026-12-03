@@ -41,6 +41,9 @@
 
 .pricing-snapshot-notice {
   margin: 0;
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
 }
 
 .pricing-card {

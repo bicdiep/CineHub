@@ -269,8 +269,12 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
           : `Đã cập nhật giá vé ${label} thành ${formatted}.`;
       setEditingItem(null);
       showToast(msg, 'success');
-      await Promise.all([refreshOverview(), refreshHistory(historyFilter, 1)]);
-      setHistoryPage(1);
+      if (historyPage === 1) {
+        await Promise.all([refreshOverview(), refreshHistory(historyFilter, 1)]);
+      } else {
+        setHistoryPage(1);
+        await refreshOverview();
+      }
     } catch (err) {
       const parsed = parsePricingAdminError(err);
       if (parsed.isSessionExpired) {
@@ -350,8 +354,11 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
           : 'Đã cập nhật đồng loạt bảng giá cho cả 3 loại vé.',
         'success',
       );
-      setHistoryPage(1);
-      await refreshHistory(historyFilter, 1);
+      if (historyPage === 1) {
+        await refreshHistory(historyFilter, 1);
+      } else {
+        setHistoryPage(1);
+      }
     } catch (err) {
       const parsed = parsePricingAdminError(err);
       if (parsed.isSessionExpired) {
