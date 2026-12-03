@@ -33,7 +33,6 @@ function Header() {
             <Link to="/search">Tìm phim</Link>
             <Link to="/profile">Hồ sơ</Link>
             {session.role === 'CUSTOMER' && <Link to="/history">Vé của tôi</Link>}
-            {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
             {session.role === 'DISTRIBUTOR' && <Link to="/distributor">Cổng Nhà phân phối</Link>}
             {session.role === 'ADMIN' && (
               <>
