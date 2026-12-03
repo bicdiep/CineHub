@@ -87,7 +87,7 @@ export function BookingDetailsPage({ bookingId }: { bookingId: string }) {
           </strong>
           <p>
             {booking.cancelledAt && `Hủy lúc ${formatShowtime(booking.cancelledAt)}. `}
-            Các mã QR bên dưới không còn dùng được.
+            Các mã QR của đơn vé này đã bị vô hiệu hóa.
           </p>
         </div>
       )}

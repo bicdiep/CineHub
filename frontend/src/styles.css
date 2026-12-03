@@ -618,7 +618,9 @@ body {
 }
 
 .back-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
   margin-bottom: var(--space-3);
   color: var(--color-primary-dark);
   font-weight: var(--font-weight-bold);
