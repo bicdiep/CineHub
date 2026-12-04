@@ -1,31 +1,45 @@
 import type { Pool, PoolClient } from 'pg';
 import { AccountsError } from '../accounts-permissions/accounts.types.js';
-import { ApprovalPolicy } from './approval.policy.js';
+import { ApprovalPolicy, formatIsoDateDdMmYyyy } from './approval.policy.js';
 import type { IApprovalRepository } from './approval.repository.js';
 import { ApprovalError } from './approval.types.js';
 import type {
   AdminDistributorItem,
   AdminMovieItem,
+  AdminShowtimeRequestDetail,
+  AdminShowtimeRequestItem,
   ApprovalPage,
   DistributorApprovalStatus,
   DistributorStatusCounts,
   IAccountsDistributorAdmin,
   MovieStatusCounts,
   ReviewAction,
+  ShowtimeDraftContext,
+  ShowtimeRequestStatusCounts,
 } from './approval.types.js';
+import { PgSchedulingReadGateway } from './scheduling-gateway.js';
+import type { IApprovalSchedulingGateway } from './scheduling-gateway.js';
 
 /**
- * SAD v1.1 §4.4.2: Application service for Administrator approvals (UC15, UC16).
+ * SAD v1.1 §4.4.2: Application service for Administrator approvals (UC15, UC16, UC19).
  * Delegates UC15 Distributor status writes to Accounts & Permissions via
- * `IAccountsDistributorAdmin.setDistributorStatus(..., tx)` inside the same transaction.
+ * `IAccountsDistributorAdmin.setDistributorStatus(..., tx)` inside the same transaction,
+ * and delegates UC19 room availability & UC20 handoff context reads via
+ * `IApprovalSchedulingGateway` (SAD §4.5.4, zero `tx` exposed).
  */
 export class ApprovalService {
+  private readonly schedulingGateway: IApprovalSchedulingGateway;
+
   constructor(
     private readonly pool: Pool,
     private readonly repository: IApprovalRepository,
     private readonly accountsGateway: IAccountsDistributorAdmin,
     private readonly policy: ApprovalPolicy = new ApprovalPolicy(),
-  ) {}
+    schedulingGateway?: IApprovalSchedulingGateway,
+  ) {
+    this.schedulingGateway =
+      schedulingGateway ?? new PgSchedulingReadGateway(pool, repository, policy);
+  }
 
   private async transaction<T>(work: (tx: PoolClient) => Promise<T>): Promise<T> {
     const tx = await this.pool.connect();
@@ -267,5 +281,149 @@ export class ApprovalService {
       throw new ApprovalError(404, 'MOVIE_NOT_FOUND', 'Không tìm thấy hồ sơ phim.');
     }
     return updated;
+  }
+
+  /**
+   * UC19: list distributor showtime requests using SAD §4.0 PageRequest / Page<T>.
+   * Includes requests even when the linked movie is no longer APPROVED or the distributor is
+   * inactive so Admin can see the A3 warning and cleanly reject stuck PENDING requests.
+   */
+  async listShowtimeRequests(
+    rawQuery: unknown,
+  ): Promise<ApprovalPage<AdminShowtimeRequestItem, ShowtimeRequestStatusCounts>> {
+    const { status, page, size } = this.policy.parseListShowtimeRequestsQuery(rawQuery);
+    const offset = (page - 1) * size;
+    const { items, counts } = await this.repository.listShowtimeRequests(
+      this.pool,
+      status,
+      size,
+      offset,
+    );
+    return {
+      items,
+      page,
+      size,
+      totalItems: counts[status],
+      counts,
+    };
+  }
+
+  /**
+   * UC19 Steps 3–5: fetch one showtime request together with active-room availability for its
+   * `[dateFrom, dateTo]` window (via `IApprovalSchedulingGateway`) and linked showtimes.
+   */
+  async getShowtimeRequest(rawId: unknown): Promise<AdminShowtimeRequestDetail> {
+    const requestId = this.policy.parseEntityId(rawId, 'yêu cầu suất chiếu');
+    const item = await this.repository.findShowtimeRequestById(this.pool, requestId);
+    if (!item) {
+      throw new ApprovalError(
+        404,
+        'SHOWTIME_REQUEST_NOT_FOUND',
+        'Không tìm thấy yêu cầu suất chiếu.',
+      );
+    }
+
+    const [availability, scheduledShowtimes] = await Promise.all([
+      this.schedulingGateway.findAllActiveRoomsAvailability({
+        dateFrom: item.dateFrom,
+        dateTo: item.dateTo,
+      }),
+      this.repository.findLinkedShowtimesByRequestId(this.pool, requestId),
+    ]);
+
+    return {
+      ...item,
+      cleaningMinutesDefault: availability.cleaningMinutesDefault,
+      roomAvailability: availability.rooms,
+      scheduledShowtimes,
+    };
+  }
+
+  /**
+   * UC19 Steps 6–7 & A1/A3: accept (`PENDING -> ACCEPTED`) or reject (`PENDING -> REJECTED`)
+   * a showtime request atomically under `FOR UPDATE OF sr FOR SHARE OF m, u`, recording both
+   * `audit_log` and a Vietnamese `notifications` entry in the same transaction. Never creates
+   * `showtimes` rows and never transitions `ACCEPTED -> SCHEDULED` (owned by UC20).
+   */
+  async reviewShowtimeRequest(
+    rawAdminId: unknown,
+    rawRequestId: unknown,
+    rawInput: unknown,
+  ): Promise<AdminShowtimeRequestItem> {
+    const adminId = this.policy.parseEntityId(rawAdminId, 'quản trị viên');
+    const requestId = this.policy.parseEntityId(rawRequestId, 'yêu cầu suất chiếu');
+    const { action, rejectionReason } = this.policy.validateShowtimeRequestDecision(rawInput);
+
+    await this.transaction(async (tx) => {
+      const locked = await this.repository.lockShowtimeRequestForReview(tx, requestId);
+      this.policy.assertShowtimeRequestReviewable(locked, action);
+
+      const nextStatus = action === 'ACCEPT' ? 'ACCEPTED' : 'REJECTED';
+      const decisionRow = await this.repository.updateShowtimeRequestDecision(
+        tx,
+        requestId,
+        nextStatus,
+        rejectionReason,
+        adminId,
+      );
+      if (!decisionRow) {
+        throw new ApprovalError(
+          409,
+          'ALREADY_REVIEWED',
+          'Yêu cầu suất chiếu này đã được xử lý trước đó.',
+        );
+      }
+
+      const auditAction =
+        action === 'ACCEPT' ? 'SHOWTIME_REQUEST_ACCEPTED' : 'SHOWTIME_REQUEST_REJECTED';
+      await this.repository.insertAuditLog(tx, {
+        actorId: adminId,
+        entityType: 'SHOWTIME_REQUEST',
+        entityId: requestId,
+        action: auditAction,
+        oldValue: { status: locked.status },
+        newValue: { status: nextStatus, rejectionReason },
+        reason: rejectionReason,
+      });
+
+      const fromText = formatIsoDateDdMmYyyy(locked.date_from);
+      const toText = formatIsoDateDdMmYyyy(locked.date_to);
+      const dateRangeText =
+        locked.date_from === locked.date_to ? `ngày ${fromText}` : `từ ${fromText} đến ${toText}`;
+
+      await this.repository.insertNotification(tx, {
+        userId: locked.distributor_id,
+        type: auditAction,
+        message:
+          action === 'ACCEPT'
+            ? `Yêu cầu suất chiếu cho phim "${locked.movie_title}" (${dateRangeText}) đã được chấp nhận.`
+            : `Yêu cầu suất chiếu cho phim "${locked.movie_title}" (${dateRangeText}) đã bị từ chối. Lý do: ${rejectionReason}`,
+        entityType: 'SHOWTIME_REQUEST',
+        entityId: requestId,
+      });
+    });
+
+    const updated = await this.repository.findShowtimeRequestById(this.pool, requestId);
+    if (!updated) {
+      throw new ApprovalError(
+        404,
+        'SHOWTIME_REQUEST_NOT_FOUND',
+        'Không tìm thấy yêu cầu suất chiếu.',
+      );
+    }
+    return updated;
+  }
+
+  /**
+   * UC19 Step 8 & A4 (`SAD v1.1` Fig 4.4-2 & §4.5.4): prepare read-only `ShowtimeDraftContext`
+   * for handing off an `ACCEPTED` showtime request into UC20 scheduling without writing showtimes.
+   */
+  async handoffAcceptedRequest(
+    rawAdminId: unknown,
+    rawRequestId: unknown,
+  ): Promise<ShowtimeDraftContext> {
+    const adminId = this.policy.parseEntityId(rawAdminId, 'quản trị viên');
+    const requestId = this.policy.parseEntityId(rawRequestId, 'yêu cầu suất chiếu');
+    return this.schedulingGateway.handoffAcceptedRequest(requestId, { userId: adminId });
   }
 }

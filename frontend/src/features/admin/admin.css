@@ -1,4 +1,4 @@
-/* CH-99: Admin approvals (UC15 Distributor Approval, UC16 Film Approval). Tokens only. */
+/* CH-99 & CH-119: Admin approvals (UC15 Distributor, UC16 Film, UC19 Showtime Requests). Tokens only. */
 .admin-portal {
   min-width: 0;
   max-width: 100%;
@@ -172,6 +172,33 @@
   background: var(--color-error-bg);
   border-color: var(--color-error-border);
   color: var(--color-error-text);
+}
+
+.admin-badge-scheduled {
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
+
+.admin-item-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+@media (max-width: 479px) {
+  .admin-list-item {
+    flex-wrap: wrap;
+  }
+
+  .admin-item-badges {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 }
 
 .admin-detail-card {
@@ -357,6 +384,128 @@
   font-weight: var(--font-weight-bold);
 }
 
-.admin-detail-card .notice {
+.admin-detail-card .notice,
+.admin-handoff-card .notice,
+.admin-panel > .notice {
   margin: 0;
+}
+
+.admin-handoff-banner {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.admin-handoff-banner-body {
+  min-width: 0;
+}
+
+.admin-handoff-card {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-hard);
+}
+
+.admin-tag-list-inline {
+  margin-top: 0;
+}
+
+.admin-availability-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.admin-availability-head {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.admin-room-availability-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.admin-room-card {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+}
+
+.admin-room-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.admin-room-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.admin-room-name {
+  color: var(--color-text-deep);
+  font-weight: var(--font-weight-extrabold);
+  overflow-wrap: anywhere;
+}
+
+.admin-room-free {
+  margin: 0;
+  color: var(--color-success-text);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+.admin-truncation-note {
+  margin: 0;
+  font-size: var(--font-size-caption);
+}
+
+.admin-slot-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.admin-slot-item {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+  color: var(--color-text-deep);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.admin-linked-showtime-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
 }

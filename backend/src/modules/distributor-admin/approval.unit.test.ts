@@ -402,6 +402,24 @@ describe('ApprovalController & ApprovalService transaction orchestration over HT
       movieStatus = status;
       return { reviewedAt: new Date('2026-11-27T07:05:00.000Z') };
     },
+    async listShowtimeRequests() {
+      return {
+        items: [],
+        counts: { PENDING: 0, ACCEPTED: 0, SCHEDULED: 0, REJECTED: 0 },
+      };
+    },
+    async findShowtimeRequestById() {
+      return null;
+    },
+    async findLinkedShowtimesByRequestId() {
+      return [];
+    },
+    async lockShowtimeRequestForReview() {
+      return null;
+    },
+    async updateShowtimeRequestDecision() {
+      return undefined;
+    },
     async insertAuditLog(tx, entry: AuditLogEntry) {
       assert.equal(tx, txMarker);
       events.push(`REPO:insertAuditLog(${entry.action})`);
