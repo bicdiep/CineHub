@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import { bookingDisplayStatus } from './booking-status.js';
 import type { BookingListItem, BookingView, PaymentSummary } from './checkout.types.js';
 
 export interface LockedHoldItem {
@@ -179,6 +180,7 @@ export class PgCheckoutRepository {
     };
   }
 
+  /** UC09 step 2: only the caller's bookings, newest first (the user comes from the session). */
   async bookingsForUser(pool: Pool, userId: string): Promise<BookingListItem[]> {
     const rows = (
       await pool.query<{
@@ -191,11 +193,16 @@ export class PgCheckoutRepository {
         room_name: string;
         screen_type: string;
         start_time: Date;
-        ticket_count: string;
+        end_time: Date;
+        server_now: Date;
+        seats: string[] | null;
       }>(
         `SELECT b.id,b.booking_code,b.status,b.total_amount::text AS total,b.created_at,
-                m.title,r.name AS room_name,r.screen_type,s.start_time,
-                (SELECT count(*) FROM tickets t WHERE t.booking_id=b.id) AS ticket_count
+                m.title,r.name AS room_name,r.screen_type,s.start_time,s.end_time,
+                now() AS server_now,
+                (SELECT array_agg(se.row_label||se.seat_number ORDER BY se.grid_row,se.grid_col)
+                 FROM tickets t JOIN seats se ON se.id=t.seat_id
+                 WHERE t.booking_id=b.id) AS seats
          FROM bookings b JOIN showtimes s ON s.id=b.showtime_id
          JOIN movies m ON m.id=s.movie_id JOIN rooms r ON r.id=s.room_id
          WHERE b.user_id=$1
@@ -207,16 +214,19 @@ export class PgCheckoutRepository {
       bookingId: r.id,
       bookingCode: r.booking_code,
       status: r.status,
+      displayStatus: bookingDisplayStatus(r.status, r.end_time, r.server_now),
       totalAmount: r.total,
       createdAt: r.created_at.toISOString(),
       movieTitle: r.title,
       roomName: r.room_name,
       screenType: r.screen_type,
       startTime: r.start_time.toISOString(),
-      ticketCount: Number(r.ticket_count),
+      seats: r.seats ?? [],
+      ticketCount: (r.seats ?? []).length,
     }));
   }
 
+  /** UC09 step 5: a booking with its tickets; `undefined` too when it is someone else's. */
   async bookingView(
     pool: Pool,
     bookingId: string,
@@ -229,13 +239,17 @@ export class PgCheckoutRepository {
         status: string;
         total: string;
         created_at: Date;
+        cancelled_at: Date | null;
         title: string;
         room_name: string;
         screen_type: string;
         start_time: Date;
+        end_time: Date;
+        server_now: Date;
       }>(
         `SELECT b.id,b.booking_code,b.status,b.total_amount::text AS total,b.created_at,
-                m.title,r.name AS room_name,r.screen_type,s.start_time
+                b.cancelled_at,m.title,r.name AS room_name,r.screen_type,s.start_time,
+                s.end_time,now() AS server_now
          FROM bookings b JOIN showtimes s ON s.id=b.showtime_id
          JOIN movies m ON m.id=s.movie_id JOIN rooms r ON r.id=s.room_id
          WHERE b.id=$1 AND b.user_id=$2`,
@@ -264,8 +278,10 @@ export class PgCheckoutRepository {
       bookingId: head.id,
       bookingCode: head.booking_code,
       status: head.status,
+      displayStatus: bookingDisplayStatus(head.status, head.end_time, head.server_now),
       totalAmount: head.total,
       createdAt: head.created_at.toISOString(),
+      cancelledAt: head.cancelled_at ? head.cancelled_at.toISOString() : null,
       movieTitle: head.title,
       roomName: head.room_name,
       screenType: head.screen_type,

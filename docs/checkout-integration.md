@@ -4,8 +4,8 @@
 
 Payment page (summary, remaining hold time, method, Pay / Cancel), simulated payment with
 Success / Failure / Cancelled, one transaction for payment + booking + tickets + SOLD seats,
-a unique QR token per ticket, and the e-ticket page. Cancelling a booking and booking history
-(UC09/UC10) are out of scope.
+a unique QR token per ticket, and the e-ticket page. Booking history is in
+`booking-history-integration.md` (CH-102); cancelling a booking (UC10) is out of scope.
 
 ## API (all under `/api/v1`, Customer session cookie, CSRF header on POST)
 

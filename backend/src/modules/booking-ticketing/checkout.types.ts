@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { BookingDisplayStatus } from './booking-status.js';
 import { databaseId, requestKey } from './seat-hold.types.js';
 
 /** UC08 step 4: the customer only picks a method; no card data is ever collected (simulated). */
@@ -58,11 +59,14 @@ export interface TicketView {
   qrCode: string;
   status: string;
 }
-/** One row of the customer's booking history (UC09 / F4.1); details come from BookingView. */
+/** One row of the customer's booking history (UC09 step 3); details come from BookingView. */
 export interface BookingListItem {
   bookingId: string;
   bookingCode: string;
+  /** Stored status: VALID or CANCELLED. */
   status: string;
+  /** What the history shows: VALID, PAST (showtime ended) or CANCELLED. */
+  displayStatus: BookingDisplayStatus;
   totalAmount: string;
   createdAt: string;
   movieTitle: string;
@@ -70,14 +74,21 @@ export interface BookingListItem {
   screenType: string;
   startTime: string;
   ticketCount: number;
+  /** Seat labels, in seating-chart order (for example ["A1", "A2"]). */
+  seats: string[];
 }
 
 export interface BookingView {
   bookingId: string;
   bookingCode: string;
+  /** Stored status: VALID or CANCELLED. */
   status: string;
+  /** What the history shows: VALID, PAST (showtime ended) or CANCELLED. */
+  displayStatus: BookingDisplayStatus;
   totalAmount: string;
   createdAt: string;
+  /** Set only for a cancelled booking (UC10). */
+  cancelledAt: string | null;
   movieTitle: string;
   roomName: string;
   screenType: string;

@@ -6,6 +6,7 @@ import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js
 import { LoginPage } from '../features/auth/LoginPage.js';
 import { ProfilePage } from '../features/auth/ProfilePage.js';
 import { RegisterPage } from '../features/auth/RegisterPage.js';
+import { BookingDetailsPage } from '../features/booking/BookingDetailsPage.js';
 import { BookingHistoryPage } from '../features/booking/BookingHistoryPage.js';
 import { CheckoutPage } from '../features/booking/CheckoutPage.js';
 import { ETicketPage } from '../features/booking/ETicketPage.js';
@@ -31,7 +32,7 @@ function Header() {
             <span className="who">{session.email ?? 'Tài khoản'}</span>
             <Link to="/search">Tìm phim</Link>
             <Link to="/profile">Hồ sơ</Link>
-            {session.role === 'CUSTOMER' && <Link to="/history">Lịch sử đặt vé</Link>}
+            {session.role === 'CUSTOMER' && <Link to="/history">Vé của tôi</Link>}
             {session.role === 'DISTRIBUTOR' && <Link to="/distributor">Cổng Nhà phân phối</Link>}
             {session.role === 'ADMIN' && (
               <>
@@ -67,6 +68,7 @@ function Routes() {
   const checkout = /^\/checkout\/(\d+)$/.exec(path);
   const ticket = /^\/tickets\/(\d+)$/.exec(path);
   const history = path === '/history' || path === '/history/';
+  const historyDetail = /^\/history\/(\d+)$/.exec(path);
   const adminRooms = path === '/admin/rooms' || path === '/admin/rooms/';
   const adminApprovals = !adminRooms && (path === '/admin' || path.startsWith('/admin/'));
   const distributorNewMovie =
@@ -84,7 +86,7 @@ function Routes() {
       ? 'ADMIN'
       : distributorRoute
         ? 'DISTRIBUTOR'
-        : checkout || ticket || history
+        : checkout || ticket || history || historyDetail
           ? 'CUSTOMER'
           : null;
   const guarded =
@@ -126,6 +128,10 @@ function Routes() {
   }
   if (checkout) return guarded ? null : <CheckoutPage holdId={checkout[1]} />;
   if (history) return guarded ? null : <BookingHistoryPage />;
+  if (historyDetail)
+    return guarded ? null : (
+      <BookingDetailsPage key={historyDetail[1]} bookingId={historyDetail[1]} />
+    );
   if (profile) return guarded ? null : <ProfilePage />;
   if (ticket) return guarded ? null : <ETicketPage bookingId={ticket[1]} />;
 

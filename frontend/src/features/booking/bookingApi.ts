@@ -31,11 +31,19 @@ export interface Ticket {
   qrCode: string;
   status: string;
 }
+/** UC09 step 3: VALID, PAST (the showtime has ended) or CANCELLED. */
+export type BookingDisplayStatus = 'VALID' | 'PAST' | 'CANCELLED';
+
 export interface Booking {
   bookingId: string;
   bookingCode: string;
+  /** Stored status: VALID or CANCELLED. */
   status: string;
+  displayStatus: BookingDisplayStatus;
   totalAmount: string;
+  createdAt: string;
+  /** Set only for a cancelled booking (UC10). */
+  cancelledAt: string | null;
   movieTitle: string;
   roomName: string;
   screenType: string;
@@ -64,6 +72,7 @@ export interface BookingListItem {
   bookingId: string;
   bookingCode: string;
   status: string;
+  displayStatus: BookingDisplayStatus;
   totalAmount: string;
   createdAt: string;
   movieTitle: string;
@@ -71,9 +80,11 @@ export interface BookingListItem {
   screenType: string;
   startTime: string;
   ticketCount: number;
+  /** Seat labels in seating-chart order, for example ["A1", "A2"]. */
+  seats: string[];
 }
 
-/** UC09 / F4.1: the signed-in customer's bookings, newest first. */
+/** UC09 step 2: the signed-in customer's own bookings, newest first. */
 export const getMyBookings = () =>
   apiRequest<{ bookings: BookingListItem[] }>('/bookings/me').then((r) => r.bookings);
 
