@@ -1,0 +1,40 @@
+[0.023s][warning][cds] Archived non-system classes are disabled because the java.system.class.loader property is specified (value = "groovy.lang.GroovyClassLoader"). To use archived non-system classes, this property must not be set
+2026-12-06 00:06:42.773 INFO  c.k.k.c.l.logback.LogbackConfigurator    - Logback default configuration initialized from: C:\Users\Admin\.katalon\packages\KS-11.7.0\configuration\org.eclipse.osgi\166\0\.cp\resources\logback\logback-execution.xml
+2026-12-06 00:06:42.779 INFO  c.k.k.c.l.logback.LogbackConfigurator    - Logback custom configuration initialized from: D:\CNPM_review\CineHub-CH106\tests\katalon\Include\config\log.properties
+2026-12-06 00:06:43.851 INFO  c.k.katalon.core.main.TestCaseExecutor   - --------------------
+2026-12-06 00:06:43.851 INFO  c.k.katalon.core.main.TestCaseExecutor   - START Test Cases/UC02/TC-UC02-01_ValidRoleRedirect
+2026-12-06 00:06:44.753 DEBUG testcase.TC-UC02-01_ValidRoleRedirect    - 1: LoginChecks.preflight()
+2026-12-06 00:06:45.495 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - AUT checkout: build-1 / c9af18f676216def880517230edc6ae239602d9f; URL: http://localhost:5173
+2026-12-06 00:06:45.507 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Tester: Đoàn Hàm Triêm; run time: 2026-12-06T00:06:45.505467900+07:00
+2026-12-06 00:06:45.513 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+2026-12-06 00:06:45.516 DEBUG testcase.TC-UC02-01_ValidRoleRedirect    - 2: roles = [["prefix":"customer", "role":"CUSTOMER", "path":"/"], ["prefix":"admin", "role":"ADMIN", "path":"/admin"], ["prefix":"distributor", "role":"DISTRIBUTOR", "path":"/distributor"]]
+2026-12-06 00:06:45.520 DEBUG testcase.TC-UC02-01_ValidRoleRedirect    - 3: roles.each({ java.lang.Object entry -> ... })
+2026-12-06 00:06:45.730 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 00:06:45.736 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 00:06:45.752 WARN  c.k.k.core.webui.driver.DriverFactory    - The "Wait for network requests to finish" option is deprecated and can slow down execution. Smart Wait already waits for the target element to be ready.
+2026-12-06 00:06:45.784 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 00:06:48.096 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = 49d06fcc518f598216b4a1474b93f36f
+2026-12-06 00:06:48.097 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 00:06:48.098 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 00:06:48.099 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 00:06:48.106 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 00:06:50.171 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 00:06:55.390 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 00:06:55.391 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 00:06:55.394 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 00:06:56.716 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = 24743e2a6d40c6507a6761c9a4303908
+2026-12-06 00:06:56.718 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 00:06:56.719 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 00:06:56.721 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 00:06:56.722 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 00:06:58.562 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 00:07:03.099 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 00:07:03.100 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 00:07:03.103 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 00:07:04.296 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = 4cfca983a823f872de8c6ae17943f963
+2026-12-06 00:07:04.297 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 00:07:04.298 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 00:07:04.299 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 00:07:04.299 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 00:07:06.109 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 00:07:10.755 INFO  c.k.katalon.core.main.TestCaseExecutor   - END Test Cases/UC02/TC-UC02-01_ValidRoleRedirect
