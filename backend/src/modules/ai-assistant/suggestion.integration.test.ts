@@ -174,34 +174,42 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
     const hash = await bcrypt.hash(PASSWORD, 4);
     await pool.query(
       `INSERT INTO users (id, role, full_name, email, password_hash) OVERRIDING SYSTEM VALUE VALUES
-         (1, 'DISTRIBUTOR', 'Dist', 'dist@example.test', $1),
-         (2, 'ADMIN', 'Admin', 'admin@example.test', $1),
-         (3, 'CUSTOMER', 'Alice', '${ALICE.email}', $1),
-         (4, 'CUSTOMER', 'Bob', '${BOB.email}', $1),
-         (5, 'CUSTOMER', 'Cara', '${CARA.email}', $1);
-       INSERT INTO distributor_profiles (user_id, company_name, representative_name, tax_code, approval_status)
-         VALUES (1, 'Acme', 'Dist', '0312345678', 'ACTIVE');
-       INSERT INTO sessions (jti, user_id, expires_at)
-         SELECT 'fx-' || u, u, clock_timestamp() + interval '1 day' FROM generate_series(3, 5) u;
-       INSERT INTO genres (name) VALUES ('Hành Động'), ('Chính Kịch'), ('Khoa Học Viễn Tưởng'), ('Hài');
-       INSERT INTO rooms (name, screen_type, grid_rows, grid_cols) VALUES ('Room 01', '2D', 1, 12);
-       INSERT INTO seats (room_id, row_label, seat_number, seat_type_id, grid_row, grid_col, col_span)
-         SELECT 1, 'A', n, (SELECT id FROM seat_types WHERE code = 'STANDARD'), 1, n, 1
-           FROM generate_series(1, 12) n ORDER BY n;`,
+        (1, 'DISTRIBUTOR', 'Dist', 'dist@example.test', $1),
+        (2, 'ADMIN', 'Admin', 'admin@example.test', $1),
+        (3, 'CUSTOMER', 'Alice', '${ALICE.email}', $1),
+        (4, 'CUSTOMER', 'Bob', '${BOB.email}', $1),
+        (5, 'CUSTOMER', 'Cara', '${CARA.email}', $1)`,
       [hash],
+    );
+    await pool.query(
+      `INSERT INTO distributor_profiles (user_id, company_name, representative_name, tax_code, approval_status)
+         VALUES (1, 'Acme', 'Dist', '0312345678', 'ACTIVE')`,
+    );
+    await pool.query(
+      `INSERT INTO sessions (jti, user_id, expires_at)
+         SELECT 'fx-' || u, u, clock_timestamp() + interval '1 day' FROM generate_series(3, 5) u`,
+    );
+    await pool.query(`INSERT INTO genres (name) VALUES ('Hành Động'), ('Chính Kịch'), ('Khoa Học Viễn Tưởng'), ('Hài')`);
+    await pool.query(`INSERT INTO rooms (name, screen_type, grid_rows, grid_cols) VALUES ('Room 01', '2D', 1, 12)`);
+    await pool.query(
+      `INSERT INTO seats (room_id, row_label, seat_number, seat_type_id, grid_row, grid_col, col_span)
+         SELECT 1, 'A', n, (SELECT id FROM seat_types WHERE code = 'STANDARD'), 1, n, 1
+         FROM generate_series(1, 12) n ORDER BY n`,
     );
     // Movies 1-4 are published (3 are Now Showing, 5 is Coming Soon), 6 is a draft.
     await pool.query(
       `INSERT INTO movies (distributor_id, title, synopsis, duration_min, release_date, status, poster_path)
-       VALUES
+      VALUES
          (1, 'Phim Hành Động', 's', 100, current_date - 10, 'APPROVED', '/uploads/posters/m1.png'),
          (1, 'Phim Chính Kịch', 's', 110, current_date - 20, 'APPROVED', NULL),
          (1, 'Phim Khoa Học', 's', 120, current_date - 40, 'APPROVED', NULL),
          (1, 'Phim Hài', 's', 90, current_date - 30, 'APPROVED', NULL),
          (1, 'Phim Sắp Chiếu', 's', 95, current_date + 60, 'APPROVED', NULL),
-         (1, 'Phim Nháp', 's', 95, current_date - 5, 'DRAFT', NULL);
-       INSERT INTO movie_genres (movie_id, genre_id) VALUES
-         (1, ${ACTION}), (2, ${DRAMA}), (3, ${SCIFI}), (4, 4), (5, ${ACTION}), (6, ${ACTION});`,
+         (1, 'Phim Nháp', 's', 95, current_date - 5, 'DRAFT', NULL)`,
+    );
+    await pool.query(
+      `INSERT INTO movie_genres (movie_id, genre_id)
+       VALUES (1, ${ACTION}), (2, ${DRAMA}), (3, ${SCIFI}), (4, 4), (5, ${ACTION}), (6, ${ACTION})`,
     );
     ids.m1past = await showtime(1, '-5 days');
     ids.m2past = await showtime(2, '-6 days');
