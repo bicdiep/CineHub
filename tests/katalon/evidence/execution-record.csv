@@ -1,0 +1,4 @@
+Case ID,Run type,Status,Actual result,Tester,Executed at,Timezone,AUT tag,AUT commit,Test source commit,Studio version,OS,Browser and version,Driver version,Base URL,Profile,Fixture revision,Native report path,Screenshot path
+TC-UC02-01,Individual,Not Run,,,,,build-1,c9af18f676216def880517230edc6ae239602d9f,,,,,,,,,,,
+TC-UC02-02,Individual,Not Run,,,,,build-1,c9af18f676216def880517230edc6ae239602d9f,,,,,,,,,,,
+TC-UC02-03,Individual,Not Run,,,,,build-1,c9af18f676216def880517230edc6ae239602d9f,,,,,,,,,,,

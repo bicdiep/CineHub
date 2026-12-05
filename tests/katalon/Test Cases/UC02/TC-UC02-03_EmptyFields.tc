@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+  <description>Both fields empty, email empty, password empty; field errors and no session.</description><name>TC-UC02-03_EmptyFields</name><tag>UC02,CH-106,SCRUM-124</tag>
+  <comment>Run independently on build-1; scripts manage their own browser lifecycle.</comment>
+  <testCaseGuid>f9445027-fcd1-48e0-a5d2-077033f06646</testCaseGuid>
+</TestCaseEntity>

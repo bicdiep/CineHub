@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+  <description>Valid login for Customer, Admin and Active Distributor; route and session role; isolated browsers.</description><name>TC-UC02-01_ValidRoleRedirect</name><tag>UC02,CH-106,SCRUM-124</tag>
+  <comment>Run independently on build-1; scripts manage their own browser lifecycle.</comment>
+  <testCaseGuid>13ebd64b-2416-4714-8ecb-4623e3e38ff2</testCaseGuid>
+</TestCaseEntity>
