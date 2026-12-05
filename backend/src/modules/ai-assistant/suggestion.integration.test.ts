@@ -189,8 +189,12 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
       `INSERT INTO sessions (jti, user_id, expires_at)
          SELECT 'fx-' || u, u, clock_timestamp() + interval '1 day' FROM generate_series(3, 5) u`,
     );
-    await pool.query(`INSERT INTO genres (name) VALUES ('Hành Động'), ('Chính Kịch'), ('Khoa Học Viễn Tưởng'), ('Hài')`);
-    await pool.query(`INSERT INTO rooms (name, screen_type, grid_rows, grid_cols) VALUES ('Room 01', '2D', 1, 12)`);
+    await pool.query(
+      `INSERT INTO genres (name) VALUES ('Hành Động'), ('Chính Kịch'), ('Khoa Học Viễn Tưởng'), ('Hài')`,
+    );
+    await pool.query(
+      `INSERT INTO rooms (name, screen_type, grid_rows, grid_cols) VALUES ('Room 01', '2D', 1, 12)`,
+    );
     await pool.query(
       `INSERT INTO seats (room_id, row_label, seat_number, seat_type_id, grid_row, grid_col, col_span)
          SELECT 1, 'A', n, (SELECT id FROM seat_types WHERE code = 'STANDARD'), 1, n, 1
