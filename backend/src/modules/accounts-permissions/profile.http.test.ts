@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import express from 'express';
 import { createAccountsModule } from './accounts.module.js';
 import type { AccountsModule } from './accounts.module.js';
 import type { AccountsConfig, SessionRevocationHook } from './accounts.types.js';
-import { AVATAR_MAX_BYTES } from './avatar.storage.js';
+import { AVATAR_MAX_BYTES } from './avatar.image.js';
 import { createTestDb, TEST_DATABASE_URL } from './test-fixtures/accounts-test-db.js';
 import type { TestDb } from './test-fixtures/accounts-test-db.js';
 import { JPEG_BYTES, PNG_BYTES, WEBP_BYTES } from './test-fixtures/image-bytes.js';
@@ -67,20 +64,17 @@ describe(
     let mod: AccountsModule;
     let server: Server;
     let base: string;
-    let avatarDir: string;
     const hook = new RecordingHook();
 
     before(async () => {
       db = await createTestDb();
       await db.pool.query(GENRE_SCHEMA);
-      avatarDir = await mkdtemp(path.join(tmpdir(), 'cinehub-profile-test-'));
       mod = createAccountsModule({
         pool: db.pool,
         config,
         allowedOrigins: [ORIGIN],
         secureCookies: false,
         revocation: hook,
-        avatarDir,
       });
       const app = express();
       app.use('/api/v1/auth', mod.router);
@@ -94,12 +88,10 @@ describe(
     after(async () => {
       server.close();
       await db.drop();
-      await rm(avatarDir, { recursive: true, force: true });
     });
 
     beforeEach(async () => {
       await db.pool.query('TRUNCATE users, genres RESTART IDENTITY CASCADE');
-      await rm(avatarDir, { recursive: true, force: true });
       hook.calls = [];
       hook.fail = false;
     });
@@ -185,7 +177,13 @@ describe(
           [id],
         )
       ).rows.map((r) => r.genre_id);
-    const avatarFiles = () => readdir(avatarDir).catch(() => [] as string[]);
+    /** How many users have an avatar stored in the database. */
+    const storedAvatars = async () =>
+      (
+        await db.pool.query<{ n: number }>(
+          'SELECT count(*)::int AS n FROM users WHERE avatar_data IS NOT NULL',
+        )
+      ).rows[0].n;
 
     // ------------------------------------------------------------------ access control
     describe('access control', () => {
@@ -514,18 +512,18 @@ describe(
         const up = await call('PUT', '/api/v1/profile/avatar', { cookie, csrf, raw: PNG_BYTES });
         assert.equal(up.status, 200);
         assert.match(up.body.avatarVersion, /^[0-9a-f-]{36}$/);
-        assert.equal((await avatarFiles()).length, 1);
+        assert.equal(await storedAvatars(), 1);
 
         const img = await call('GET', '/api/v1/profile/avatar', { cookie });
         assert.equal(img.status, 200);
         assert.equal(img.headers.get('content-type'), 'image/png');
         assert.equal(img.headers.get('x-content-type-options'), 'nosniff');
-        assert.match(img.headers.get('cache-control') ?? '', /^private/);
+        assert.match(img.headers.get('cache-control') ?? '', /^public/);
         assert.deepEqual(img.bytes, PNG_BYTES);
 
         const profile = await call('GET', '/api/v1/profile', { cookie });
         assert.equal(profile.body.profile.avatarVersion, up.body.avatarVersion);
-        assert.equal(JSON.stringify(profile.body).includes('.png'), false); // no file name leaks
+        assert.equal(JSON.stringify(profile.body).includes('avatar_data'), false); // no raw column leaks
       });
 
       test('accepts WEBP as well (UC03 step 4: jpg/jpeg/png/webp)', async () => {
@@ -543,7 +541,7 @@ describe(
         assert.deepEqual(img.bytes, WEBP_BYTES);
       });
 
-      test('replacing the avatar removes the old file (JPEG after PNG)', async () => {
+      test('replacing the avatar overwrites the old image (JPEG after PNG)', async () => {
         await addUser('CUSTOMER', 'cus@example.com');
         const { cookie, csrf } = await login('cus@example.com');
         const first = await call('PUT', '/api/v1/profile/avatar', { cookie, csrf, raw: PNG_BYTES });
@@ -555,11 +553,10 @@ describe(
         });
         assert.equal(second.status, 200);
         assert.notEqual(first.body.avatarVersion, second.body.avatarVersion);
-        const files = await avatarFiles();
-        assert.equal(files.length, 1);
-        assert.match(files[0], /\.jpg$/);
+        assert.equal(await storedAvatars(), 1);
         const img = await call('GET', '/api/v1/profile/avatar', { cookie });
         assert.equal(img.headers.get('content-type'), 'image/jpeg');
+        assert.deepEqual(img.bytes, JPEG_BYTES);
       });
 
       test('rejects what is not a JPG/PNG even if the header says so (UC03 validation)', async () => {
@@ -594,7 +591,7 @@ describe(
           assert.equal(res.status, 415, contentType);
           assert.equal(res.body.error.code, 'UNSUPPORTED_MEDIA_TYPE');
         }
-        assert.deepEqual(await avatarFiles(), []);
+        assert.equal(await storedAvatars(), 0);
       });
 
       test('rejects a file over 5 MB with 413 and stores nothing', async () => {
@@ -604,18 +601,18 @@ describe(
         const res = await call('PUT', '/api/v1/profile/avatar', { cookie, csrf, raw: tooBig });
         assert.equal(res.status, 413);
         assert.equal(res.body.error.code, 'PAYLOAD_TOO_LARGE');
-        assert.deepEqual(await avatarFiles(), []);
+        assert.equal(await storedAvatars(), 0);
       });
 
-      test('removing the avatar deletes the file; GET then answers 404', async () => {
+      test('removing the avatar clears it; GET then answers 404', async () => {
         const id = await addUser('CUSTOMER', 'cus@example.com');
         const { cookie, csrf } = await login('cus@example.com');
         await call('PUT', '/api/v1/profile/avatar', { cookie, csrf, raw: PNG_BYTES });
 
         const del = await call('DELETE', '/api/v1/profile/avatar', { cookie, csrf });
         assert.equal(del.status, 204);
-        assert.deepEqual(await avatarFiles(), []);
-        assert.equal((await userRow(id)).avatar_path, null);
+        assert.equal(await storedAvatars(), 0);
+        assert.equal((await userRow(id)).avatar_version, null);
         const img = await call('GET', '/api/v1/profile/avatar', { cookie });
         assert.equal(img.status, 404);
         assert.equal(img.body.error.code, 'AVATAR_NOT_FOUND');
@@ -626,25 +623,61 @@ describe(
         );
       });
 
-      test('every role can have an avatar, and each user only ever reads their own', async () => {
-        await addUser('CUSTOMER', 'cus@example.com');
-        await addUser('DISTRIBUTOR', 'dist@example.com', { approval: 'PENDING_APPROVAL' });
-        await addUser('ADMIN', 'admin@example.com');
+      test('every role can have an avatar, and anyone can see it without logging in', async () => {
+        const ids = [
+          await addUser('CUSTOMER', 'cus@example.com'),
+          await addUser('DISTRIBUTOR', 'dist@example.com', { approval: 'PENDING_APPROVAL' }),
+          await addUser('ADMIN', 'admin@example.com'),
+        ];
+        const images = [
+          { raw: PNG_BYTES, contentType: 'image/png' },
+          { raw: JPEG_BYTES, contentType: 'image/jpeg' },
+          { raw: WEBP_BYTES, contentType: 'image/webp' },
+        ];
         const sessions: Awaited<ReturnType<typeof login>>[] = [];
-        for (const email of ['cus@example.com', 'dist@example.com', 'admin@example.com']) {
+        for (const [i, email] of [
+          'cus@example.com',
+          'dist@example.com',
+          'admin@example.com',
+        ].entries()) {
           const s = await login(email);
           assert.equal(
-            (await call('PUT', '/api/v1/profile/avatar', { ...s, raw: PNG_BYTES })).status,
+            (await call('PUT', '/api/v1/profile/avatar', { ...s, ...images[i] })).status,
             200,
             email,
           );
           sessions.push(s);
         }
-        assert.equal((await avatarFiles()).length, 3);
-        // A user without an avatar must not be served someone else's.
+        assert.equal(await storedAvatars(), 3);
+
+        // No cookie at all: the avatar of each user is public, and each URL gives that user's image.
+        for (const [i, id] of ids.entries()) {
+          const img = await call('GET', `/api/v1/profile/avatar/${id}`);
+          assert.equal(img.status, 200, id);
+          assert.equal(img.headers.get('content-type'), images[i].contentType);
+          assert.equal(img.headers.get('x-content-type-options'), 'nosniff');
+          assert.match(img.headers.get('cache-control') ?? '', /^public/);
+          assert.deepEqual(img.bytes, images[i].raw);
+        }
+
+        // Another logged-in user sees it too, and a user without an avatar is a plain 404.
+        assert.equal(
+          (await call('GET', `/api/v1/profile/avatar/${ids[0]}`, sessions[1])).status,
+          200,
+        );
         await call('DELETE', '/api/v1/profile/avatar', sessions[0]);
+        assert.equal((await call('GET', `/api/v1/profile/avatar/${ids[0]}`)).status, 404);
         assert.equal((await call('GET', '/api/v1/profile/avatar', sessions[0])).status, 404);
-        assert.equal((await call('GET', '/api/v1/profile/avatar', sessions[1])).status, 200);
+        assert.equal((await call('GET', `/api/v1/profile/avatar/${ids[1]}`)).status, 200);
+      });
+
+      test('the public route answers 404 for unknown and malformed ids', async () => {
+        await addUser('CUSTOMER', 'cus@example.com');
+        for (const id of ['999999', '0', '-1', '1abc', '1.5', '99999999999999999999999']) {
+          const res = await call('GET', `/api/v1/profile/avatar/${id}`);
+          assert.equal(res.status, 404, id);
+          assert.equal(res.body.error.code, 'AVATAR_NOT_FOUND');
+        }
       });
     });
 

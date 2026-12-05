@@ -46,7 +46,7 @@ export function AvatarPicker({
     change.kind === 'replace'
       ? change.previewUrl
       : change.kind === 'keep' && profile.avatarVersion
-        ? avatarSrc(profile.avatarVersion)
+        ? avatarSrc(profile.id, profile.avatarVersion)
         : null;
   const hasAvatar = shown !== null;
 

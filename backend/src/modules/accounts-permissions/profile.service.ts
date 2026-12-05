@@ -2,8 +2,7 @@ import bcrypt from 'bcrypt';
 import type { Pool, PoolClient } from 'pg';
 import { AccountsError } from './accounts.types.js';
 import type { AuthContext, SessionRevocationHook } from './accounts.types.js';
-import { avatarVersion, detectAvatarKind } from './avatar.storage.js';
-import type { AvatarStorage } from './avatar.storage.js';
+import { avatarMimeType, detectAvatarKind, isUserId, newAvatarVersion } from './avatar.image.js';
 import { PgProfileRepository } from './profile.repository.js';
 import {
   adminProfileInput,
@@ -24,7 +23,6 @@ import type { ProfileView } from './profile.types.js';
 export class ProfileService {
   constructor(
     private readonly pool: Pool,
-    private readonly avatars: AvatarStorage,
     private readonly revocation: SessionRevocationHook,
     private readonly bcryptCost: number,
     private readonly repo = new PgProfileRepository(),
@@ -49,7 +47,7 @@ export class ProfileService {
       email: row.email,
       fullName: row.full_name,
       phone: row.phone,
-      avatarVersion: avatarVersion(row.avatar_path),
+      avatarVersion: row.avatar_version,
       createdAt: row.created_at.toISOString(),
       distributor:
         row.role === 'DISTRIBUTOR' && row.approval_status
@@ -103,32 +101,36 @@ export class ProfileService {
 
   // ------------------------------------------------------------------ avatar
 
-  /** Validates the bytes, stores the file, then points the user at it and removes the old file. */
+  /** Validates the bytes, then stores them in the user's row; replacing an avatar overwrites it. */
   async setAvatar(auth: AuthContext, body: unknown): Promise<{ avatarVersion: string }> {
     if (!Buffer.isBuffer(body)) throw new AccountsError(415, 'UNSUPPORTED_MEDIA_TYPE');
     if (body.length === 0) throw new AccountsError(400, 'INVALID_IMAGE');
     const kind = detectAvatarKind(body);
     if (!kind) throw new AccountsError(400, 'INVALID_IMAGE');
 
-    const storedName = await this.avatars.save(auth.userId, body, kind);
-    try {
-      const previous = await this.repo.swapAvatarPath(this.pool, auth.userId, storedName);
-      await this.avatars.remove(previous);
-    } catch (error) {
-      await this.avatars.remove(storedName);
-      throw error;
-    }
-    return { avatarVersion: avatarVersion(storedName)! };
+    const version = newAvatarVersion();
+    const stored = await this.repo.setAvatar(this.pool, auth.userId, {
+      data: body,
+      mimeType: avatarMimeType(kind),
+      version,
+    });
+    if (!stored) throw new AccountsError(401, 'SESSION_INVALID');
+    return { avatarVersion: version };
   }
 
   async removeAvatar(auth: AuthContext): Promise<void> {
-    const previous = await this.repo.swapAvatarPath(this.pool, auth.userId, null);
-    await this.avatars.remove(previous);
+    await this.repo.clearAvatar(this.pool, auth.userId);
   }
 
-  async readAvatar(auth: AuthContext): Promise<{ data: Buffer; mimeType: string } | null> {
-    const storedName = await this.repo.findAvatarPath(this.pool, auth.userId);
-    return storedName ? this.avatars.read(storedName) : null;
+  /**
+   * Avatars are public profile pictures: any user (or visitor) can read the avatar of any user id.
+   * Returns null for a malformed id and for a user without an avatar.
+   */
+  async readAvatar(
+    userId: string,
+  ): Promise<{ data: Buffer; mimeType: string; version: string } | null> {
+    if (!isUserId(userId)) return null;
+    return (await this.repo.findAvatar(this.pool, userId)) ?? null;
   }
 
   // ------------------------------------------------------------------ change password

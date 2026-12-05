@@ -1,6 +1,6 @@
 # CineHub database (v1.3, PostgreSQL 18)
 
-- `migrations/001..010_*.sql` – ordered migrations (no BEGIN/COMMIT; let the migration tool wrap each file; `008` is reserved by AI usage tracking).
+- `migrations/001..011_*.sql` – ordered migrations (no BEGIN/COMMIT; let the migration tool wrap each file; `008` is reserved by AI usage tracking).
 - `schema.sql` – all migrations in one transaction, for a clean database only.
 
 Run on a clean database:

@@ -10,7 +10,7 @@ export interface ProfileRow {
   email: string;
   full_name: string;
   phone: string | null;
-  avatar_path: string | null;
+  avatar_version: string | null;
   created_at: Date;
   company_name: string | null;
   representative_name: string | null;
@@ -24,7 +24,7 @@ export class PgProfileRepository {
   async findProfile(db: Db, userId: string): Promise<ProfileRow | undefined> {
     return (
       await db.query<ProfileRow>(
-        `SELECT u.id::text AS id,u.role,u.email,u.full_name,u.phone,u.avatar_path,u.created_at,
+        `SELECT u.id::text AS id,u.role,u.email,u.full_name,u.phone,u.avatar_version,u.created_at,
                 dp.company_name,dp.representative_name,dp.tax_code,dp.approval_status,
                 dp.rejection_reason
          FROM users u LEFT JOIN distributor_profiles dp ON dp.user_id=u.id
@@ -88,30 +88,43 @@ export class PgProfileRepository {
     return result.rowCount ?? 0;
   }
 
-  async findAvatarPath(db: Db, userId: string): Promise<string | null> {
+  /** The image bytes of any user (avatars are public); `undefined` when the user has none. */
+  async findAvatar(
+    db: Db,
+    userId: string,
+  ): Promise<{ data: Buffer; mimeType: string; version: string } | undefined> {
     const row = (
-      await db.query<{ avatar_path: string | null }>('SELECT avatar_path FROM users WHERE id=$1', [
-        userId,
-      ])
-    ).rows[0];
-    return row?.avatar_path ?? null;
-  }
-
-  /**
-   * Sets (or clears, with null) the avatar and returns the previous file name. The CTE locks the row,
-   * so two concurrent uploads each get the other's file back as `previous` and none is orphaned.
-   */
-  async swapAvatarPath(db: Db, userId: string, avatarPath: string | null): Promise<string | null> {
-    const row = (
-      await db.query<{ previous: string | null }>(
-        `WITH old AS (SELECT avatar_path FROM users WHERE id=$1 FOR UPDATE)
-         UPDATE users u SET avatar_path=$2,updated_at=clock_timestamp()
-         FROM old WHERE u.id=$1
-         RETURNING old.avatar_path AS previous`,
-        [userId, avatarPath],
+      await db.query<{ avatar_data: Buffer; avatar_mime: string; avatar_version: string }>(
+        `SELECT avatar_data,avatar_mime,avatar_version
+         FROM users WHERE id=$1 AND avatar_data IS NOT NULL`,
+        [userId],
       )
     ).rows[0];
-    return row?.previous ?? null;
+    return row && { data: row.avatar_data, mimeType: row.avatar_mime, version: row.avatar_version };
+  }
+
+  /** One UPDATE: bytes, type and version always change together. Returns false if the user is gone. */
+  async setAvatar(
+    db: Db,
+    userId: string,
+    avatar: { data: Buffer; mimeType: string; version: string },
+  ): Promise<boolean> {
+    const result = await db.query(
+      `UPDATE users SET avatar_data=$2,avatar_mime=$3,avatar_version=$4,avatar_path=NULL,
+                        updated_at=clock_timestamp()
+       WHERE id=$1`,
+      [userId, avatar.data, avatar.mimeType, avatar.version],
+    );
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async clearAvatar(db: Db, userId: string): Promise<void> {
+    await db.query(
+      `UPDATE users SET avatar_data=NULL,avatar_mime=NULL,avatar_version=NULL,avatar_path=NULL,
+                        updated_at=clock_timestamp()
+       WHERE id=$1`,
+      [userId],
+    );
   }
 
   async findPasswordHash(db: Db, userId: string): Promise<string | undefined> {
