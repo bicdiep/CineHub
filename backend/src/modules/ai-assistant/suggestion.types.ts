@@ -13,6 +13,7 @@ export type SuggestionFallbackReason =
   | 'SYSTEM_LIMIT_REACHED' // A7: the system used 1,000 AI calls today
   | 'INPUTS_CHANGED' // A5: preferences, history or catalogue changed while the AI was working
   | 'CATALOGUE_EMPTY' // A4: no published movie to suggest
+  | 'INSUFFICIENT_CATALOGUE' // fewer published movies than the 3 a list needs: the AI is not asked
   | 'STORAGE_ERROR'; // A1/A6: the data could not be read
 
 export type SuggestedMovieGroup = 'NOW_SHOWING' | 'COMING_SOON';

@@ -161,8 +161,9 @@ Order of the flow (UCS UC23 steps 2-7); a general list means the labelled Popula
    showtime has ended; an upcoming booking is not viewing history). None of both: general list
    `INSUFFICIENT_DATA`, no AI call (A1).
 2. Read the published movies (Now Showing and Coming Soon); the 40 most relevant are the candidates.
-   None: empty list `CATALOGUE_EMPTY` (A4).
-3. Hash the inputs (genres, history, candidate ids, language, rules). A stored list of the customer
+   None: empty list `CATALOGUE_EMPTY` (A4). Fewer than 3 (the minimum of a list): general list
+   `INSUFFICIENT_CATALOGUE`, with no lease, no quota and no AI call.
+3. Hash the inputs (genres, history, candidate ids and groups, language, rules). A stored list of the customer
    with the same hash and not expired is returned: no AI call, no quota, even at the limits or with
    the AI down. A read failure is a general list `STORAGE_ERROR` without an AI call (A6).
 4. Gates that never touch the AI: provider not configured, daily limits (A7), failure cooldown.
@@ -170,9 +171,12 @@ Order of the flow (UCS UC23 steps 2-7); a general list means the labelled Popula
    stored list again, consumes one quota unit, calls Gemini with JSON output and no open transaction.
 6. Validate the answer: keep movies of the candidate list, no duplicates, supported reasons (short,
    plain text, no spoiler or PII); at most 5. Fewer than 3 left: general list `INVALID_OUTPUT` (A3).
-7. One short transaction: re-read the inputs and compare the hash (A5: changed means not saved and
+7. One short transaction (connection, `BEGIN`, `lock_timeout`, `statement_timeout` and the work are
+   all inside one `try`): re-read the inputs and compare the hash (A5: changed means not saved and
    `INPUTS_CHANGED`), `acceptLease` (a late answer is ignored, A2), replace the customer's single
-   list with a 6-hour expiry, commit. A write failure still shows the accepted list without claiming
+   list with a 6-hour expiry, commit. Any failure **before** the lease is accepted ends in a general
+   list (`STORAGE_ERROR`, or `AI_TIMEOUT` after the deadline) and the AI answer is dropped. Only a
+   failure to **write** after the lease was accepted still shows the accepted list, without claiming
    it was saved, and the AI is not called again to retry the save (A6).
 
 Decisions: "Popular Movies" counts valid tickets of valid bookings of the last 30 days

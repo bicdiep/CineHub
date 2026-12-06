@@ -126,27 +126,27 @@ export class PgSuggestionRepository implements SuggestionRepository {
    * has not ended yet is not viewing history, and a booking is an interest, not proof of viewing.
    */
   async getSignals(db: Db, userId: string): Promise<UserSignals> {
-    const [preferred, history] = await Promise.all([
-      db.query<GenreRef>(
-        `SELECT g.id::text AS id, g.name
-           FROM user_genre_preferences ugp JOIN genres g ON g.id = ugp.genre_id
-          WHERE ugp.user_id = $1
-          ORDER BY g.name, g.id`,
-        [userId],
-      ),
-      db.query<{ id: string; name: string; booking_count: number }>(
-        `SELECT g.id::text AS id, g.name, count(DISTINCT b.id)::int AS booking_count
-           FROM bookings b
-           JOIN showtimes s ON s.id = b.showtime_id
-           JOIN movie_genres mg ON mg.movie_id = s.movie_id
-           JOIN genres g ON g.id = mg.genre_id
-          WHERE b.user_id = $1 AND b.status = 'VALID' AND s.end_time <= clock_timestamp()
-          GROUP BY g.id, g.name
-          ORDER BY booking_count DESC, g.name, g.id
-          LIMIT $2`,
-        [userId, MAX_HISTORY_GENRES],
-      ),
-    ]);
+    // One after the other: inside a transaction both run on the same client anyway.
+    const preferred = await db.query<GenreRef>(
+      `SELECT g.id::text AS id, g.name
+         FROM user_genre_preferences ugp JOIN genres g ON g.id = ugp.genre_id
+        WHERE ugp.user_id = $1
+        ORDER BY g.name, g.id`,
+      [userId],
+    );
+    const history = await db.query<{ id: string; name: string; booking_count: number }>(
+      `SELECT g.id::text AS id, g.name, count(DISTINCT b.id)::int AS booking_count
+         FROM bookings b
+         JOIN showtimes s ON s.id = b.showtime_id
+         JOIN movie_genres mg ON mg.movie_id = s.movie_id
+         JOIN genres g ON g.id = mg.genre_id
+        WHERE b.user_id = $1 AND b.status = 'VALID'
+          AND s.status = 'SCHEDULED' AND s.end_time <= clock_timestamp()
+        GROUP BY g.id, g.name
+        ORDER BY booking_count DESC, g.name, g.id
+        LIMIT $2`,
+      [userId, MAX_HISTORY_GENRES],
+    );
     return {
       preferredGenres: preferred.rows,
       historyGenres: history.rows.map((r): GenreInterest => ({
@@ -246,7 +246,7 @@ export class PgSuggestionRepository implements SuggestionRepository {
          JOIN (SELECT s.movie_id, count(t.id) AS sold
                  FROM tickets t
                  JOIN bookings b ON b.id = t.booking_id AND b.status = 'VALID'
-                 JOIN showtimes s ON s.id = t.showtime_id
+                 JOIN showtimes s ON s.id = t.showtime_id AND s.status = 'SCHEDULED'
                 WHERE t.status = 'VALID'
                   AND b.created_at >= clock_timestamp() - make_interval(days => $2)
                 GROUP BY s.movie_id) p ON p.movie_id = m.id

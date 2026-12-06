@@ -92,6 +92,8 @@ const MESSAGES: Record<SuggestionFallbackReason, string> = {
   SYSTEM_LIMIT_REACHED: 'Hệ thống AI đã đạt giới hạn trong ngày. Đang hiển thị danh sách chung.',
   INPUTS_CHANGED: 'Thông tin của bạn vừa thay đổi. Đang hiển thị danh sách chung.',
   CATALOGUE_EMPTY: 'Hiện chưa có phim để gợi ý. Vui lòng quay lại sau.',
+  INSUFFICIENT_CATALOGUE:
+    'Danh mục phim hiện chưa đủ để tạo gợi ý cá nhân hóa. Đang hiển thị danh sách chung.',
   STORAGE_ERROR: 'Không thể truy xuất dữ liệu gợi ý lúc này. Đang hiển thị danh sách chung.',
 };
 
@@ -165,6 +167,11 @@ export class AISuggestionService {
       return this.fallbackList('STORAGE_ERROR');
     }
     if (candidates.length === 0) return this.emptyView('CATALOGUE_EMPTY');
+    // A list needs at least `minSuggestions` different movies. With fewer candidates the answer
+    // could never be accepted, so the AI is not asked: no lease, no quota, no cooldown.
+    if (candidates.length < this.outputPolicy.minSuggestions) {
+      return this.fallbackList('INSUFFICIENT_CATALOGUE');
+    }
 
     const inputs: Inputs = { userId, signals, candidates, hash: this.hashOf(signals, candidates) };
 
@@ -288,6 +295,13 @@ export class AISuggestionService {
         return this.fallbackList('STORAGE_ERROR');
       }
 
+      // An expired lease must not cost a quota unit.
+      const remainingMs = lease.deadlineAtMs - Date.now();
+      if (remainingMs <= 0) {
+        await closeLease('TIMED_OUT', 'TIMED_OUT');
+        return this.fallbackList('AI_TIMEOUT');
+      }
+
       // The quota is spent only here, by the leader, right before the outbound AI call.
       let quota: QuotaConsumeResult;
       try {
@@ -300,12 +314,6 @@ export class AISuggestionService {
       if (!quota.allowed) {
         await closeLease('FAILED', 'QUOTA_REJECTED');
         return this.fallbackList(quota.reason);
-      }
-
-      const remainingMs = lease.deadlineAtMs - Date.now();
-      if (remainingMs <= 0) {
-        await closeLease('TIMED_OUT', 'TIMED_OUT');
-        return this.fallbackList('AI_TIMEOUT');
       }
 
       // Step 4: no PoolClient or transaction is open while waiting for the AI.
@@ -369,8 +377,11 @@ export class AISuggestionService {
   /**
    * Steps 6-7: inside one short transaction, check that the inputs are still the ones the AI saw
    * (A5), accept the lease (a late answer is ignored, A2) and replace the customer's stored list.
-   * A failure to write still shows the accepted list without claiming it was saved (A6), and the
-   * AI is not called again just to retry the save.
+   *
+   * Everything up to and including `acceptLease` (connection, BEGIN, timeouts, the A5 check) is
+   * "before the answer is accepted": any failure there, or an expired deadline, ends in a general
+   * list and the AI answer is dropped. Only a failure to WRITE after the lease was accepted (A6)
+   * still shows the accepted list, without claiming it was saved; the AI is not called again.
    */
   private async saveAndView(
     lease: Extract<GenerationLease, { isLeader: true }>,
@@ -393,69 +404,65 @@ export class AISuggestionService {
       })),
     });
 
-    let client: PoolClient;
+    let client: PoolClient | undefined;
+    let acceptedBeforeWrite = false;
     try {
       client = await this.pool.connect();
-    } catch (error) {
-      this.logger.warn('UC23 A6: no database connection to save the suggestions', error);
-      await closeLease('FAILED', 'STORAGE_ERROR');
-      return this.aiView(toStored(new Date(), null));
-    }
-
-    try {
       await client.query('BEGIN');
       await client.query("SET LOCAL lock_timeout = '3s'");
+      await client.query("SET LOCAL statement_timeout = '5s'");
 
       // A5: preferences, history or catalogue changed while the AI was working.
-      try {
-        const signals = await this.repo.getSignals(client, inputs.userId);
-        const candidates = await this.repo.listCandidates(client, signals);
-        if (this.hashOf(signals, candidates) !== inputs.hash) {
-          await client.query('ROLLBACK');
-          await closeLease('SUPERSEDED');
-          return this.fallbackList('INPUTS_CHANGED');
-        }
-      } catch (error) {
-        await client.query('ROLLBACK').catch(() => undefined);
-        this.logger.warn('UC23 A5: could not verify the inputs before saving', error);
-        await closeLease('FAILED', 'STORAGE_ERROR');
-        return this.fallbackList('STORAGE_ERROR');
+      const signals = await this.repo.getSignals(client, inputs.userId);
+      const candidates = await this.repo.listCandidates(client, signals);
+      if (this.hashOf(signals, candidates) !== inputs.hash) {
+        await client.query('ROLLBACK');
+        await closeLease('SUPERSEDED');
+        return this.fallbackList('INPUTS_CHANGED');
       }
 
-      try {
-        const accepted = await this.coordinator.acceptLease(
-          client,
-          lease.generationId,
-          lease.generationToken,
-        );
-        if (!accepted) {
-          // Late answer: ignored. The row is still RUNNING after the rollback, so close it.
-          await client.query('ROLLBACK');
-          await closeLease('TIMED_OUT', 'TIMED_OUT');
-          return this.fallbackList('AI_TIMEOUT');
-        }
-        const saved = await this.repo.saveSuggestions(client, {
-          userId: inputs.userId,
-          inputHash: inputs.hash,
-          items,
-          ttlHours: this.outputPolicy.suggestionTtlHours,
-        });
-        if (!saved) {
-          await client.query('ROLLBACK');
-          await closeLease('SUPERSEDED');
-          return this.fallbackList('INPUTS_CHANGED');
-        }
-        await client.query('COMMIT');
-        markCommitted();
-        return this.aiView(toStored(saved.generatedAt, saved.expiresAt));
-      } catch (error) {
-        await client.query('ROLLBACK').catch(() => undefined);
+      const accepted = await this.coordinator.acceptLease(
+        client,
+        lease.generationId,
+        lease.generationToken,
+      );
+      if (!accepted) {
+        // Late answer: ignored. The row is still RUNNING after the rollback, so close it.
+        await client.query('ROLLBACK');
+        await closeLease('TIMED_OUT', 'TIMED_OUT');
+        return this.fallbackList('AI_TIMEOUT');
+      }
+      acceptedBeforeWrite = true;
+
+      const saved = await this.repo.saveSuggestions(client, {
+        userId: inputs.userId,
+        inputHash: inputs.hash,
+        items,
+        ttlHours: this.outputPolicy.suggestionTtlHours,
+      });
+      if (!saved) {
+        await client.query('ROLLBACK');
+        await closeLease('SUPERSEDED');
+        return this.fallbackList('INPUTS_CHANGED');
+      }
+      await client.query('COMMIT');
+      markCommitted();
+      return this.aiView(toStored(saved.generatedAt, saved.expiresAt));
+    } catch (error) {
+      if (client) await client.query('ROLLBACK').catch(() => undefined);
+      if (acceptedBeforeWrite) {
+        // A6: the list was accepted but could not be written. Show it, do not say it was saved.
         this.logger.warn('UC23 A6: failed to save the AI suggestions', error);
         await closeLease('FAILED', 'STORAGE_ERROR');
         return this.aiView(toStored(new Date(), null));
       }
+      // The answer was never accepted: it is not shown. A deadline that has passed is a timeout.
+      this.logger.warn('UC23 A6: failed before the AI answer could be accepted', error);
+      const late = Date.now() >= lease.deadlineAtMs;
+      await closeLease(late ? 'TIMED_OUT' : 'FAILED', late ? 'TIMED_OUT' : 'STORAGE_ERROR');
+      return this.fallbackList(late ? 'AI_TIMEOUT' : 'STORAGE_ERROR');
     } finally {
-      client.release();
+      client?.release();
     }
   }
 
@@ -464,7 +471,7 @@ export class AISuggestionService {
   private hashOf(signals: UserSignals, candidates: readonly CandidateMovie[]): string {
     return computeSuggestionInputHash({
       signals,
-      candidateIds: candidates.map((m) => m.id),
+      candidates,
       minSuggestions: this.outputPolicy.minSuggestions,
       maxSuggestions: this.outputPolicy.maxSuggestions,
     });

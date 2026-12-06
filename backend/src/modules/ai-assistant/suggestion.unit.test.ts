@@ -72,9 +72,10 @@ const GOOD_JSON = JSON.stringify({
 // ---------------------------------------------------------------- prompt and hash
 
 describe('Suggestion input hash (UC23: reuse only for the same inputs)', () => {
+  const c = (id: string, group: 'NOW_SHOWING' | 'COMING_SOON' = 'NOW_SHOWING') => ({ id, group });
   const base = {
     signals: SIGNALS,
-    candidateIds: ['1', '2', '3'],
+    candidates: [c('1'), c('2'), c('3')],
     minSuggestions: 3,
     maxSuggestions: 5,
   };
@@ -83,7 +84,7 @@ describe('Suggestion input hash (UC23: reuse only for the same inputs)', () => {
     const a = computeSuggestionInputHash(base);
     assert.match(a, /^[0-9a-f]{64}$/);
     assert.equal(computeSuggestionInputHash(base), a);
-    assert.equal(computeSuggestionInputHash({ ...base, candidateIds: ['3', '1', '2'] }), a);
+    assert.equal(computeSuggestionInputHash({ ...base, candidates: [c('3'), c('1'), c('2')] }), a);
     assert.equal(
       computeSuggestionInputHash({
         ...base,
@@ -114,8 +115,10 @@ describe('Suggestion input hash (UC23: reuse only for the same inputs)', () => {
       { ...base, signals: { ...SIGNALS, preferredGenres: [ACTION, DRAMA] } },
       { ...base, signals: { ...SIGNALS, historyGenres: [{ ...DRAMA, bookingCount: 3 }] } },
       { ...base, signals: { ...SIGNALS, historyGenres: [] } },
-      { ...base, candidateIds: ['1', '2'] },
-      { ...base, candidateIds: ['1', '2', '3', '10'] },
+      { ...base, candidates: [c('1'), c('2')] },
+      { ...base, candidates: [c('1'), c('2'), c('3'), c('10')] },
+      // A movie that moves from Coming Soon to Now Showing refreshes the stored list.
+      { ...base, candidates: [c('1'), c('2'), c('3', 'COMING_SOON')] },
       { ...base, language: 'en' },
       { ...base, promptVersion: 'uc23-vi-v2' },
       { ...base, minSuggestions: 2 },
@@ -292,7 +295,7 @@ describe('Candidate ranking and poster URL', () => {
 
 class FakeRepo implements SuggestionRepository {
   signals: UserSignals | Error = SIGNALS;
-  signalsQueue: UserSignals[] = []; // consumed first: simulates a change between two reads
+  signalsQueue: (UserSignals | Error)[] = []; // consumed first: a change or failure between reads
   candidates: CandidateMovie[] | Error = CANDIDATES;
   stored: (StoredSuggestionList | null)[] | Error = [null]; // one entry per read; last one repeats
   popular: SuggestedMovie[] | Error = [];
@@ -305,8 +308,11 @@ class FakeRepo implements SuggestionRepository {
   storedReads = 0;
 
   async getSignals(): Promise<UserSignals> {
+    const next = this.signalsQueue.shift();
+    if (next instanceof Error) throw next;
+    if (next) return next;
     if (this.signals instanceof Error) throw this.signals;
-    return this.signalsQueue.shift() ?? this.signals;
+    return this.signals;
   }
   async listCandidates(): Promise<CandidateMovie[]> {
     if (this.candidates instanceof Error) throw this.candidates;
@@ -346,7 +352,7 @@ class FakeCoordinator implements SuggestionCoordinator {
   failure: RecentFailureRecord | null = null;
   lease: GenerationLease = leader();
   awaitState: GenerationState | 'NOT_FOUND' = 'ACCEPTED';
-  accept = true;
+  accept: boolean | Error = true;
   claimCalls = 0;
   acceptCalls = 0;
   failed: [string | undefined, GenerationFailureReason | null | undefined][] = [];
@@ -362,6 +368,7 @@ class FakeCoordinator implements SuggestionCoordinator {
   }
   async acceptLease() {
     this.acceptCalls += 1;
+    if (this.accept instanceof Error) throw this.accept;
     return this.accept;
   }
   async markFailed(
@@ -378,14 +385,21 @@ function setup() {
   const repo = new FakeRepo();
   const coordinator = new FakeCoordinator();
   const sql: string[] = [];
+  const db = { failOn: null as string | null, connectError: null as Error | null };
   const client = {
     query: async (text: string) => {
       sql.push(text.trim().split(/\s/)[0]!);
+      if (db.failOn && text.includes(db.failOn)) throw new Error(`db failed on ${db.failOn}`);
       return { rows: [], rowCount: 0 };
     },
     release: () => sql.push('RELEASE'),
   };
-  const pool = { connect: async () => client } as unknown as Pool;
+  const pool = {
+    connect: async () => {
+      if (db.connectError) throw db.connectError;
+      return client;
+    },
+  } as unknown as Pool;
   const usage = {
     maxSystemCallsPerDay: 1000,
     maxCustomerCallsPerDay: 5,
@@ -428,7 +442,7 @@ function setup() {
     outputPolicy: DEFAULT_AI_OUTPUT_POLICY,
     logger: { warn: (...a: unknown[]) => void warnings.push(a), error: () => undefined },
   });
-  return { service, repo, coordinator, usage, provider, requests, sql, warnings };
+  return { service, repo, coordinator, usage, provider, requests, sql, warnings, db };
 }
 
 const ME = '7';
@@ -460,7 +474,7 @@ describe('AISuggestionService: the personalized list (UC23 main flow)', () => {
     assert.equal(t.repo.saveCalls, 1);
     assert.equal(t.coordinator.acceptCalls, 1);
     assert.deepEqual(t.coordinator.failed, []); // the lease was accepted, not failed
-    assert.deepEqual(t.sql, ['BEGIN', 'SET', 'COMMIT', 'RELEASE']);
+    assert.deepEqual(t.sql, ['BEGIN', 'SET', 'SET', 'COMMIT', 'RELEASE']);
   });
 
   test('the request to the AI asks for JSON and sends no identity of the customer', async () => {
@@ -740,7 +754,7 @@ describe('AISuggestionService: the general list (fallback, never called personal
     assert.equal(t.repo.saveCalls, 0);
     assert.equal(t.coordinator.acceptCalls, 0);
     assert.deepEqual(t.coordinator.failed, [['SUPERSEDED', null]]);
-    assert.deepEqual(t.sql, ['BEGIN', 'SET', 'ROLLBACK', 'RELEASE']);
+    assert.deepEqual(t.sql, ['BEGIN', 'SET', 'SET', 'ROLLBACK', 'RELEASE']);
     assert.equal(t.requests.length, 1); // no regeneration loop
   });
 
@@ -751,7 +765,7 @@ describe('AISuggestionService: the general list (fallback, never called personal
     assert.equal(view.fallbackReason, 'AI_TIMEOUT');
     assert.equal(t.repo.saveCalls, 0);
     assert.deepEqual(t.coordinator.failed, [['TIMED_OUT', 'TIMED_OUT']]);
-    assert.deepEqual(t.sql, ['BEGIN', 'SET', 'ROLLBACK', 'RELEASE']);
+    assert.deepEqual(t.sql, ['BEGIN', 'SET', 'SET', 'ROLLBACK', 'RELEASE']);
   });
 
   test('a movie unpublished during generation rolls the save back -> general list', async () => {
@@ -771,20 +785,91 @@ describe('AISuggestionService: the general list (fallback, never called personal
     assert.equal(view.expiresAt, null); // no promise that it is stored
     assert.equal(t.requests.length, 1);
     assert.deepEqual(t.coordinator.failed, [['FAILED', 'STORAGE_ERROR']]);
-    assert.deepEqual(t.sql, ['BEGIN', 'SET', 'ROLLBACK', 'RELEASE']);
+    assert.deepEqual(t.sql, ['BEGIN', 'SET', 'SET', 'ROLLBACK', 'RELEASE']);
   });
 
-  test('A6: a failure to get a connection to save also keeps the accepted list', async () => {
+  test('a failure before the lease is accepted never shows the AI list: general list, no 500', async () => {
+    const cases: [string, (t: ReturnType<typeof setup>) => void][] = [
+      ['pool.connect()', (t) => (t.db.connectError = new Error('pool exhausted'))],
+      ['BEGIN', (t) => (t.db.failOn = 'BEGIN')],
+      ['SET LOCAL lock_timeout', (t) => (t.db.failOn = 'lock_timeout')],
+      ['SET LOCAL statement_timeout', (t) => (t.db.failOn = 'statement_timeout')],
+      ['the A5 check', (t) => (t.repo.signalsQueue = [SIGNALS, new Error('db down')])],
+      ['acceptLease()', (t) => (t.coordinator.accept = new Error('db down'))],
+    ];
+    for (const [name, arrange] of cases) {
+      const t = setup();
+      arrange(t);
+      const view = await fallbackOf(t); // must not throw
+      assert.equal(view.fallbackReason, 'STORAGE_ERROR', name);
+      assert.equal(view.isFallback, true, name);
+      assert.notEqual(view.label, 'AI', name);
+      assert.equal(t.repo.saveCalls, 0, name);
+      assert.equal(t.requests.length, 1, name); // the AI is not called again
+      assert.deepEqual(t.coordinator.failed, [['FAILED', 'STORAGE_ERROR']], name);
+      if (name !== 'pool.connect()') assert.equal(t.sql.at(-1), 'RELEASE', name);
+    }
+  });
+
+  test('a failure before the lease is accepted after its deadline is a timeout', async () => {
     const t = setup();
-    (t.service as unknown as { pool: unknown }).pool = {
-      connect: async () => {
-        throw new Error('pool exhausted');
-      },
+    t.db.connectError = new Error('pool exhausted');
+    t.provider.handler = async () => {
+      (t.coordinator.lease as { deadlineAtMs: number }).deadlineAtMs = Date.now() - 1;
+      return GOOD_JSON;
     };
+    const view = await fallbackOf(t);
+    assert.equal(view.fallbackReason, 'AI_TIMEOUT');
+    assert.notEqual(view.label, 'AI');
+    assert.deepEqual(t.coordinator.failed, [['TIMED_OUT', 'TIMED_OUT']]);
+  });
+
+  test('A6: only a write failure AFTER the lease was accepted keeps the AI list', async () => {
+    const t = setup();
+    t.repo.save = new Error('disk full');
     const view = await fallbackOf(t);
     assert.equal(view.label, 'AI');
     assert.equal(view.expiresAt, null);
+    assert.equal(t.coordinator.acceptCalls, 1);
     assert.deepEqual(t.coordinator.failed, [['FAILED', 'STORAGE_ERROR']]);
+  });
+
+  test('an expired lease does not cost a quota unit and the AI is not called', async () => {
+    const t = setup();
+    t.coordinator.lease = { ...leader(), deadlineAtMs: Date.now() - 1 } as GenerationLease;
+    const view = await fallbackOf(t);
+    assert.equal(view.fallbackReason, 'AI_TIMEOUT');
+    assert.equal(t.usage.consumeCalls, 0);
+    assert.equal(t.requests.length, 0);
+    assert.deepEqual(t.coordinator.failed, [['TIMED_OUT', 'TIMED_OUT']]);
+  });
+
+  test('fewer published movies than a list needs: no lease, no quota, no AI call', async () => {
+    for (const count of [1, 2]) {
+      const t = setup();
+      t.repo.candidates = CANDIDATES.slice(0, count);
+      const view = await fallbackOf(t);
+      assert.equal(view.fallbackReason, 'INSUFFICIENT_CATALOGUE', String(count));
+      assert.equal(view.isFallback, true);
+      assert.notEqual(view.label, 'AI');
+      assert.match(view.message ?? '', /Danh mục phim hiện chưa đủ/);
+      assert.equal(t.requests.length, 0);
+      assert.equal(t.usage.consumeCalls, 0);
+      assert.equal(t.coordinator.claimCalls, 0);
+      assert.deepEqual(t.coordinator.failed, []);
+    }
+  });
+
+  test('exactly 3 published movies are enough to ask the AI', async () => {
+    const t = setup();
+    t.repo.candidates = CANDIDATES.slice(0, 3);
+    t.provider.handler = async () =>
+      JSON.stringify({
+        suggestions: ['1', '2', '3'].map((id) => ({ movieId: id, reason: 'Hợp gu của bạn.' })),
+      });
+    const view = await fallbackOf(t);
+    assert.equal(view.label, 'AI');
+    assert.equal(t.requests.length, 1);
   });
 
   test('quota storage failure -> general list and no AI call', async () => {

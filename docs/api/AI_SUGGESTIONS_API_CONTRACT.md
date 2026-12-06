@@ -52,6 +52,7 @@ type SuggestionFallbackReason =
   | 'SYSTEM_LIMIT_REACHED'
   | 'INPUTS_CHANGED'
   | 'CATALOGUE_EMPTY'
+  | 'INSUFFICIENT_CATALOGUE'
   | 'STORAGE_ERROR';
 
 interface SuggestedMovie {
@@ -94,7 +95,7 @@ interface SuggestionsView {
 - **`isFallback` / `message`**: khi `isFallback = true`, hiển thị `message` phía trên danh sách (dùng thành phần `notice` hiện có, có biểu tượng + chữ, không chỉ màu).
 - **`items[].reason`**: hiển thị như **văn bản thuần** (React tự escape; không dùng `dangerouslySetInnerHTML`). Chỉ hiển thị khi khác `null`.
 - **`items[].movie`**: tiêu đề, poster và liên kết lấy từ danh mục phim của CineHub, cùng hình dạng với `MovieSummary` của UC04, nên dùng lại thẻ phim hiện có; bấm vào mở `/movies/:id` (UC06).
-- **`items` rỗng:** xảy ra khi không có phim nào để gợi ý (`CATALOGUE_EMPTY`) hoặc không đọc được dữ liệu (`STORAGE_ERROR`). Hiển thị `message`, **giữ nguyên danh sách UC04** đang hiển thị, không xóa trang.
+- **`items` rỗng:** xảy ra khi không có phim nào để gợi ý (`CATALOGUE_EMPTY`) hoặc không đọc được dữ liệu (`STORAGE_ERROR`). Với `INSUFFICIENT_CATALOGUE` danh sách có 1 đến 2 phim. Hiển thị `message`, **giữ nguyên danh sách UC04** đang hiển thị, không xóa trang.
 - **`generatedAt` / `expiresAt`:** chỉ để tham khảo (danh sách được dùng lại tối đa 6 giờ và không gia hạn khi khách xem lại hoặc đăng nhập lại). Không cần hiển thị. `expiresAt = null` ở danh sách AI nghĩa là danh sách chưa được lưu; **đừng nói với khách là "đã lưu"**.
 
 ### 3.2 `fallbackReason` và khi nào xảy ra
@@ -107,6 +108,7 @@ interface SuggestionsView {
 - `SYSTEM_LIMIT_REACHED` (A7): hệ thống đã dùng hết **1.000 lượt AI** trong ngày.
 - `INPUTS_CHANGED` (A5): thể loại yêu thích, lịch sử hoặc danh mục phim vừa thay đổi trong lúc AI đang xử lý. Khách có thể tải lại để nhận danh sách mới.
 - `CATALOGUE_EMPTY` (A4): chưa có phim nào được duyệt và xuất bản.
+- `INSUFFICIENT_CATALOGUE`: có phim xuất bản nhưng **ít hơn 3**, không đủ để tạo một danh sách gợi ý. Backend không gọi AI và không trừ lượt; trả danh sách chung (1 đến 2 phim) kèm `message`.
 - `STORAGE_ERROR` (A1/A6): không đọc được dữ liệu cần thiết.
 
 Giao diện **không cần rẽ nhánh theo `fallbackReason`**; mã này chỉ dùng cho gợi ý bổ sung (ví dụ nút "Chọn thể loại yêu thích" khi `INSUFFICIENT_DATA`) và cho kiểm thử.
@@ -291,6 +293,6 @@ Vì vậy giao diện chỉ cần gọi **một lần khi khách mở "Suggested
 - **Quyền:** Customer đã đăng nhập (cookie phiên). Distributor và Administrator nhận `403`.
 - **Tham số:** không có. Khách hàng được xác định từ phiên.
 - **Phản hồi `200`:** `{ "data": SuggestionsView }`; `label` là `AI`, `POPULAR` hoặc `EXPLORE`. `label = AI` có 3 đến 5 phim kèm `reason`; hai nhãn còn lại là danh sách chung tối đa 5 phim, `reason = null`, kèm `message` giải thích.
-- **Lỗi:** `401 SESSION_INVALID`, `403 FORBIDDEN`, `400 VALIDATION_ERROR`.
+- **Lỗi:** `401 SESSION_INVALID`, `403 FORBIDDEN`, `400 VALIDATION_ERROR`. Mọi sự cố của AI hoặc lưu trữ đều trả `200` với danh sách chung (có `fallbackReason`), không trả `5xx`.
 - **Giới hạn (NFR7):** 5 lượt AI mỗi khách mỗi ngày và 1.000 lượt mỗi ngày cho cả hệ thống, dùng chung với UC22; danh sách đã lưu (hiệu lực 6 giờ) không trừ lượt; thời gian chờ AI 10 giây; không tự thử lại.
 - **Chi tiết đầy đủ:** `docs/api/AI_SUGGESTIONS_API_CONTRACT.md`.

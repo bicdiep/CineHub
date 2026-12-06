@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { after, before, beforeEach, describe, test } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import express from 'express';
 import pg from 'pg';
@@ -18,6 +18,7 @@ import {
   AIProviderError,
   DEFAULT_AI_OUTPUT_POLICY,
   type AIGenerateTextRequest,
+  type AIOutputPolicy,
   type AIProvider,
 } from './ai.types.js';
 import { AIUsagePolicy, PgAIUsageRepository } from './ai.usage.js';
@@ -46,6 +47,7 @@ const MIGRATIONS = [
   '005_ai.sql',
   '008_ai_usage_daily.sql',
   '009_room_layout_revisions.sql',
+  '010_movie_submission_fields.sql',
 ];
 const migration = async (name: string) =>
   (await readFile(new URL(`../../../../db/migrations/${name}`, import.meta.url), 'utf8')).replace(
@@ -70,6 +72,12 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
   let server: Server;
   let baseUrl = '';
   let referenceSeed = '';
+
+  // The service reads this object on every request, so a test can switch the cooldown on.
+  const outputPolicy: AIOutputPolicy = { ...DEFAULT_AI_OUTPUT_POLICY, failureCooldownMs: 0 };
+  const setCooldown = (ms: number) => {
+    (outputPolicy as { failureCooldownMs: number }).failureCooldownMs = ms;
+  };
 
   // Provider double: by default it suggests the first three candidates it is offered.
   let providerCalls = 0;
@@ -133,7 +141,7 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
         provider,
         usagePolicy,
         coordinator: new GenerationCoordinator(pool, 10_000, 30),
-        outputPolicy: { ...DEFAULT_AI_OUTPUT_POLICY, failureCooldownMs: 0 },
+        outputPolicy,
       },
       logger: { warn: () => undefined, error: () => undefined },
     });
@@ -158,7 +166,14 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
   // ---- fixtures -----------------------------------------------------------------------------
   const ids: Record<string, string> = {};
 
+  afterEach(async () => {
+    // Whatever the outcome, no generation may stay RUNNING (a leaked lease blocks later requests).
+    const running = await pool.query("SELECT id FROM ai_generations WHERE state = 'RUNNING'");
+    assert.equal(running.rowCount, 0, 'a generation was left RUNNING');
+  });
+
   beforeEach(async () => {
+    setCooldown(0);
     providerCalls = 0;
     lastRequest = undefined;
     behavior = async (request) =>
@@ -480,6 +495,31 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
     assert.equal(await storedLists(), 0);
   });
 
+  test('fewer than 3 published movies: no AI call, no quota, no lease, a labelled general list', async () => {
+    await prefer(ALICE, ACTION);
+    await pool.query(`UPDATE movies SET status = 'DRAFT' WHERE id IN (3, 4, 5)`); // 1 and 2 remain
+    const res = await suggestions(await login(ALICE.email));
+    assert.equal(res.status, 200);
+    assert.equal(res.data.isFallback, true);
+    assert.equal(res.data.fallbackReason, 'INSUFFICIENT_CATALOGUE');
+    assert.notEqual(res.data.label, 'AI');
+    assert.deepEqual(
+      res.data.items.map((i) => i.movie.id),
+      ['1', '2'],
+    );
+    assert.equal(providerCalls, 0);
+    assert.equal(await usageOf(ALICE.id), 0);
+    assert.equal(await storedLists(), 0);
+    const generations = await one<{ n: string }>('SELECT count(*) AS n FROM ai_generations');
+    assert.equal(Number(generations.n), 0);
+
+    // One more published movie and the AI is used again.
+    await pool.query(`UPDATE movies SET status = 'APPROVED' WHERE id = 3`);
+    const again = await suggestions(await login(ALICE.email));
+    assert.equal(again.data.label, 'AI');
+    assert.equal(providerCalls, 1);
+  });
+
   // ---- general list -------------------------------------------------------------------------
   test('general list without sales: "Explore" in catalogue order, drafts excluded, no reasons', async () => {
     const res = await suggestions(await login(CARA.email));
@@ -536,6 +576,32 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
       failure_reason: 'PROVIDER_ERROR',
     });
     assert.equal(providerCalls, 1); // no automatic retry
+  });
+
+  test('A2: the cooldown stops the same failing input from being sent to the AI again', async () => {
+    await prefer(ALICE, ACTION);
+    setCooldown(180_000);
+    behavior = async () => {
+      throw new AIProviderError('AI_HTTP_ERROR', 'upstream 503', 503);
+    };
+    const cookie = await login(ALICE.email);
+    const first = await suggestions(cookie);
+    const second = await suggestions(cookie);
+    assert.equal(first.data.fallbackReason, 'AI_UNAVAILABLE');
+    assert.equal(second.data.fallbackReason, 'AI_UNAVAILABLE');
+    assert.equal(providerCalls, 1); // the second request never reached the AI
+    assert.equal(await usageOf(ALICE.id), 1); // and did not cost a quota unit
+    // Different inputs are not blocked by the cooldown.
+    await prefer(ALICE, DRAMA);
+    behavior = async (request) =>
+      JSON.stringify({
+        suggestions: candidateIds(request)
+          .slice(0, 3)
+          .map((id) => ({ movieId: id, reason: 'Hợp gu của bạn.' })),
+      });
+    const third = await suggestions(cookie);
+    assert.equal(third.data.label, 'AI');
+    assert.equal(providerCalls, 2);
   });
 
   test('A2: a timeout -> general list, recorded as TIMED_OUT', async () => {

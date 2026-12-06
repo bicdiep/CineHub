@@ -13,7 +13,8 @@ export const SUGGESTION_MAX_OUTPUT_TOKENS = 1500;
 
 export interface SuggestionHashInput {
   signals: UserSignals;
-  candidateIds: readonly string[];
+  /** Id and group: a movie that moves from Coming Soon to Now Showing refreshes the list. */
+  candidates: readonly Pick<CandidateMovie, 'id' | 'group'>[];
   minSuggestions: number;
   maxSuggestions: number;
   language?: string;
@@ -38,7 +39,7 @@ export function computeSuggestionInputHash(input: SuggestionHashInput): string {
     input.signals.historyGenres
       .map((g) => [g.id, g.bookingCount] as const)
       .sort((a, b) => byId(a[0], b[0])),
-    [...input.candidateIds].sort(byId),
+    input.candidates.map((m) => [m.id, m.group] as const).sort((a, b) => byId(a[0], b[0])),
   ]);
   return createHash('sha256').update(payload, 'utf8').digest('hex');
 }
