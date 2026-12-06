@@ -1,0 +1,19 @@
+{
+  "README.md": "06d71799c0cf9567f3d4464a6dac787a928fe9e6b29e07f1ef9435e8e3b72f0e",
+  "empty-fields-individual/console0.log.redacted.txt": "acb97c99bb3e919a6aab2dc5c7fc4e2a1792d79fdf9a39e1b876d67bad51d623",
+  "empty-fields-individual/execution0.log.redacted.txt": "f5853fb28a2729f7eacd5b76fd471842c2d4b03d24b60f7188ea715873877421",
+  "empty-fields-individual/TC-UC02-03-both-empty.png": "5bee76bd1fc85deeaac3831705b535bf0da0094efb1afa895bcaa24f9366a5b3",
+  "empty-fields-individual/TC-UC02-03-email-empty.png": "bad2827799c7c23c265616992d3090f251a9f867d53512f01e014f56fa9901cc",
+  "empty-fields-individual/TC-UC02-03-password-empty.png": "f930509dcb3a660e65e190c64714e253900e32993a3e85f5767d786a43979c01",
+  "UC02_Build1-suite/console0.log.redacted.txt": "76e23c664f84cb9947a9d7c5179e4baadc8464f33afb266021d6364b15e1686b",
+  "UC02_Build1-suite/execution0.log.redacted.txt": "fec46f70650870e30c4a582a65d9eb02ae39f979c784fe1ded80710be3fb3151",
+  "UC02_Build1-suite/JUnit_Report.xml.redacted.txt": "0bb080fe122d63fd35fb9c64d6ed63a0b5fa09979a9d8ba6c6d12911422ca871",
+  "UC02_Build1-suite/TC-UC02-01-ADMIN.png": "915cba7527ff2596faae7edd82bc854445df13c0a3ab44d30638a759fb280777",
+  "UC02_Build1-suite/TC-UC02-01-CUSTOMER.png": "01850db43c43d5af348aacf700862da77d057036981f1d255ce0f7cc0cdc6510",
+  "UC02_Build1-suite/TC-UC02-01-DISTRIBUTOR.png": "4e7768576144ebcf82c2b5a1ef9776cef341871cb6a0cf467f4e48b0878dbd27",
+  "UC02_Build1-suite/TC-UC02-02-unknown-email.png": "58e364089108c600f1dc6a3ace9cb08117a4a84749bf264433177c44b4c7f653",
+  "UC02_Build1-suite/TC-UC02-02-wrong-password.png": "ec4730f8c71ad2d6f6e0b849b45d646c59209a1642274887629348c2e517436c",
+  "UC02_Build1-suite/TC-UC02-03-both-empty.png": "fe45ebefb567abc0c708c9e30e126907b2d6703eb39c432a59fe7a10ee8791fa",
+  "UC02_Build1-suite/TC-UC02-03-email-empty.png": "bad2827799c7c23c265616992d3090f251a9f867d53512f01e014f56fa9901cc",
+  "UC02_Build1-suite/TC-UC02-03-password-empty.png": "f930509dcb3a660e65e190c64714e253900e32993a3e85f5767d786a43979c01"
+}

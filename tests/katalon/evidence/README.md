@@ -1,5 +1,9 @@
 # UC02 execution evidence
 
+Latest verification: [6 December evening rerun](2026-12-06-evening/README.md).
+The empty-fields case passed independently, followed by UC02_Build1 with
+3 Pass / 0 Fail / 0 Error. Earlier evidence below remains retained history.
+
 AUT: build-1 / c9af18f676216def880517230edc6ae239602d9f.
 Test source: ee30687c9c97bede8a577498bc6d1e1dfdc42d93.
 Executed through Katalon Studio 11.7.0 on Windows 11, Chrome 158.0.8127.108,

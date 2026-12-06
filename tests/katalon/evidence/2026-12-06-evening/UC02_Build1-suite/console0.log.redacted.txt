@@ -1,0 +1,148 @@
+[0.017s][warning][cds] Archived non-system classes are disabled because the java.system.class.loader property is specified (value = "groovy.lang.GroovyClassLoader"). To use archived non-system classes, this property must not be set
+2026-12-06 23:35:40.131 INFO  c.k.k.c.l.logback.LogbackConfigurator    - Logback default configuration initialized from: C:\Users\Admin\.katalon\packages\KS-11.7.0\configuration\org.eclipse.osgi\166\0\.cp\resources\logback\logback-execution.xml
+2026-12-06 23:35:40.133 INFO  c.k.k.c.l.logback.LogbackConfigurator    - Logback custom configuration initialized from: D:\CNPM_review\CineHub-CH106\tests\katalon\Include\config\log.properties
+2026-12-06 23:35:40.725 INFO  c.k.katalon.core.main.TestSuiteExecutor  - START Test Suites/UC02_Build1
+2026-12-06 23:35:40.815 INFO  c.k.katalon.core.main.TestSuiteExecutor  - userFullName = Đoàn Hàm Triêm
+2026-12-06 23:35:40.817 INFO  c.k.katalon.core.main.TestSuiteExecutor  - projectName = CineHub
+2026-12-06 23:35:40.818 INFO  c.k.katalon.core.main.TestSuiteExecutor  - hostName = Admin - DESKTOP-HVVS59B
+2026-12-06 23:35:40.819 INFO  c.k.katalon.core.main.TestSuiteExecutor  - os = Windows 11 64bit
+2026-12-06 23:35:40.819 INFO  c.k.katalon.core.main.TestSuiteExecutor  - hostAddress = 169.254.253.216
+2026-12-06 23:35:40.819 INFO  c.k.katalon.core.main.TestSuiteExecutor  - katalonVersion = 11.7.0
+2026-12-06 23:35:40.910 INFO  c.k.katalon.core.main.TestCaseExecutor   - --------------------
+2026-12-06 23:35:40.910 INFO  c.k.katalon.core.main.TestCaseExecutor   - START Test Cases/UC02/TC-UC02-01_ValidRoleRedirect
+2026-12-06 23:35:41.394 DEBUG testcase.TC-UC02-01_ValidRoleRedirect    - 1: LoginChecks.preflight()
+2026-12-06 23:35:41.986 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - AUT checkout: build-1 / c9af18f676216def880517230edc6ae239602d9f; URL: http://localhost:5173
+2026-12-06 23:35:41.996 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Tester: Đoàn Hàm Triêm; run time: 2026-12-06T23:35:41.994812900+07:00
+2026-12-06 23:35:41.999 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+2026-12-06 23:35:42.000 DEBUG testcase.TC-UC02-01_ValidRoleRedirect    - 2: roles = [["prefix":"customer", "role":"CUSTOMER", "path":"/"], ["prefix":"admin", "role":"ADMIN", "path":"/admin"], ["prefix":"distributor", "role":"DISTRIBUTOR", "path":"/distributor"]]
+2026-12-06 23:35:42.002 DEBUG testcase.TC-UC02-01_ValidRoleRedirect    - 3: roles.each({ java.lang.Object entry -> ... })
+2026-12-06 23:35:42.169 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:35:42.174 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:35:42.184 WARN  c.k.k.core.webui.driver.DriverFactory    - The "Wait for network requests to finish" option is deprecated and can slow down execution. Smart Wait already waits for the target element to be ready.
+2026-12-06 23:35:42.202 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:35:43.786 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:35:43.787 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:35:43.788 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:35:43.788 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:35:43.791 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:35:45.455 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:35:49.181 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:35:49.181 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:35:49.183 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:35:50.109 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:35:50.110 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:35:50.110 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:35:50.110 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:35:50.111 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:35:51.585 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:35:55.394 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:35:55.395 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:35:55.396 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:35:56.297 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:35:56.297 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:35:56.298 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:35:56.298 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:35:56.298 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:35:57.792 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:36:01.262 INFO  c.k.katalon.core.main.TestCaseExecutor   - END Test Cases/UC02/TC-UC02-01_ValidRoleRedirect
+2026-12-06 23:36:01.267 INFO  c.k.katalon.core.main.TestCaseExecutor   - --------------------
+2026-12-06 23:36:01.267 INFO  c.k.katalon.core.main.TestCaseExecutor   - START Test Cases/UC02/TC-UC02-02_GenericWrongPassword
+2026-12-06 23:36:01.356 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.preflight()
+2026-12-06 23:36:01.546 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - AUT checkout: build-1 / c9af18f676216def880517230edc6ae239602d9f; URL: http://localhost:5173
+2026-12-06 23:36:01.547 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Tester: Đoàn Hàm Triêm; run time: 2026-12-06T23:36:01.546633+07:00
+2026-12-06 23:36:01.547 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+2026-12-06 23:36:01.548 DEBUG t.TC-UC02-02_GenericWrongPassword        - 2: email = LoginChecks.required("customerEmail")
+2026-12-06 23:36:01.550 DEBUG t.TC-UC02-02_GenericWrongPassword        - 3: wrongPassword = LoginChecks.required("wrongPassword")
+2026-12-06 23:36:01.553 DEBUG t.TC-UC02-02_GenericWrongPassword        - 4: verifyNotEqual(wrongPassword, LoginChecks.required("customerPassword"))
+2026-12-06 23:36:01.562 DEBUG t.TC-UC02-02_GenericWrongPassword        - 5: try
+2026-12-06 23:36:01.563 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.openLogin()
+2026-12-06 23:36:01.564 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:36:01.564 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:36:01.566 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:36:02.540 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:36:02.541 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:36:02.542 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:36:02.542 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:36:02.543 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:36:04.124 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:36:04.125 DEBUG t.TC-UC02-02_GenericWrongPassword        - 2: LoginChecks.submit(email, LoginChecks.required("customerPassword"))
+2026-12-06 23:36:05.619 DEBUG t.TC-UC02-02_GenericWrongPassword        - 3: LoginChecks.waitPath("/")
+2026-12-06 23:36:06.137 DEBUG t.TC-UC02-02_GenericWrongPassword        - 4: LoginChecks.assertSession(200, "CUSTOMER")
+2026-12-06 23:36:06.183 DEBUG t.TC-UC02-02_GenericWrongPassword        - 5: click(findTestObject("UC02/button_logout"))
+2026-12-06 23:36:06.470 DEBUG t.TC-UC02-02_GenericWrongPassword        - 6: waitForElementVisible(findTestObject("UC02/link_login"), TIMEOUT)
+2026-12-06 23:36:07.146 DEBUG t.TC-UC02-02_GenericWrongPassword        - 7: LoginChecks.assertSession(401, null)
+2026-12-06 23:36:07.158 DEBUG t.TC-UC02-02_GenericWrongPassword        - 6: Finally
+2026-12-06 23:36:07.159 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.close()
+2026-12-06 23:36:07.365 DEBUG t.TC-UC02-02_GenericWrongPassword        - 7: firstMessage =
+2026-12-06 23:36:07.366 DEBUG t.TC-UC02-02_GenericWrongPassword        - 8: try
+2026-12-06 23:36:07.367 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.openLogin()
+2026-12-06 23:36:07.368 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:36:07.369 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:36:07.370 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:36:08.260 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:36:08.261 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:36:08.261 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:36:08.261 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:36:08.262 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:36:09.740 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:36:09.741 DEBUG t.TC-UC02-02_GenericWrongPassword        - 2: LoginChecks.submit(email, wrongPassword)
+2026-12-06 23:36:11.214 DEBUG t.TC-UC02-02_GenericWrongPassword        - 3: firstMessage = LoginChecks.genericError()
+2026-12-06 23:36:12.325 DEBUG t.TC-UC02-02_GenericWrongPassword        - 4: LoginChecks.evidence("TC-UC02-02-wrong-password")
+2026-12-06 23:36:12.596 DEBUG t.TC-UC02-02_GenericWrongPassword        - 9: Finally
+2026-12-06 23:36:12.597 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.close()
+2026-12-06 23:36:12.781 DEBUG t.TC-UC02-02_GenericWrongPassword        - 10: try
+2026-12-06 23:36:12.782 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.openLogin()
+2026-12-06 23:36:12.782 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:36:12.783 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:36:12.784 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:36:13.708 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:36:13.709 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:36:13.709 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:36:13.710 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:36:13.710 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:36:15.221 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:36:15.222 DEBUG t.TC-UC02-02_GenericWrongPassword        - 2: LoginChecks.submit("missing-" + UUID.randomUUID() + "@example.invalid", wrongPassword)
+2026-12-06 23:36:16.728 DEBUG t.TC-UC02-02_GenericWrongPassword        - 3: verifyEqual(LoginChecks.genericError(), firstMessage)
+2026-12-06 23:36:17.787 DEBUG t.TC-UC02-02_GenericWrongPassword        - 4: LoginChecks.evidence("TC-UC02-02-unknown-email")
+2026-12-06 23:36:18.064 DEBUG t.TC-UC02-02_GenericWrongPassword        - 11: Finally
+2026-12-06 23:36:18.065 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.close()
+2026-12-06 23:36:18.252 INFO  c.k.katalon.core.main.TestCaseExecutor   - END Test Cases/UC02/TC-UC02-02_GenericWrongPassword
+2026-12-06 23:36:18.255 INFO  c.k.katalon.core.main.TestCaseExecutor   - --------------------
+2026-12-06 23:36:18.255 INFO  c.k.katalon.core.main.TestCaseExecutor   - START Test Cases/UC02/TC-UC02-03_EmptyFields
+2026-12-06 23:36:18.304 DEBUG testcase.TC-UC02-03_EmptyFields          - 1: LoginChecks.preflight()
+2026-12-06 23:36:18.481 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - AUT checkout: build-1 / c9af18f676216def880517230edc6ae239602d9f; URL: http://localhost:5173
+2026-12-06 23:36:18.482 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Tester: Đoàn Hàm Triêm; run time: 2026-12-06T23:36:18.481575900+07:00
+2026-12-06 23:36:18.483 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+2026-12-06 23:36:18.484 DEBUG testcase.TC-UC02-03_EmptyFields          - 2: variants = [["name":"both-empty", "email":"", "password":"", "requiredFields":["email", "password"]], ["name":"email-empty", "email":"", "password":"NotARealSecret!42", "requiredFields":["email"]], ["name":"password-empty", "email":"validation-only@example.invalid", "password":"", "requiredFields":["password"]]]
+2026-12-06 23:36:18.485 DEBUG testcase.TC-UC02-03_EmptyFields          - 3: variants.each({ java.lang.Object variant -> ... })
+2026-12-06 23:36:18.488 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:36:18.489 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:36:18.495 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:36:19.343 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:36:19.344 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:36:19.344 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:36:19.344 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:36:19.345 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:36:20.826 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:36:24.788 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:36:24.789 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:36:24.789 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:36:25.669 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:36:25.670 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:36:25.670 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:36:25.670 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:36:25.671 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:36:27.184 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:36:30.461 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 23:36:30.462 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 23:36:30.463 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 23:36:31.310 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = [REDACTED_WEBDRIVER_SESSION]
+2026-12-06 23:36:31.310 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 23:36:31.310 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 23:36:31.310 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 23:36:31.311 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 23:36:32.791 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 23:36:36.125 INFO  c.k.katalon.core.main.TestCaseExecutor   - END Test Cases/UC02/TC-UC02-03_EmptyFields
+2026-12-06 23:36:36.162 INFO  c.k.katalon.core.main.TestSuiteExecutor  - --------------------
+2026-12-06 23:36:36.162 INFO  c.k.katalon.core.main.TestSuiteExecutor  - END Test Suites/UC02_Build1
+2026-12-06 23:36:36.162 INFO  c.k.katalon.core.main.TestSuiteExecutor  - ====================

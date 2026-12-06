@@ -1,0 +1,634 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="UC02_Build1" time="55.348" tests="3" passed="3" failures="0" errors="0" incompleted="0" skipped="0">
+   <testsuite name="UC02_Build1" tests="3" passed="3" failures="0" errors="0" incompleted="0" skipped="0" time="55.348" timestamp="2026-12-06T16:35:40.778Z" hostname="Admin - DESKTOP-HVVS59B" id="Test Suites/UC02_Build1" status="PASSED">
+      <properties>
+         <property name="deviceName" value=""/>
+         <property name="devicePlatform"/>
+         <property name="logFolder" value="D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536"/>
+         <property name="logFiles" value="D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\console0.log, D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\execution0.log"/>
+         <property name="attachments" value="D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-01-CUSTOMER.png, D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-01-ADMIN.png, D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-01-DISTRIBUTOR.png, D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-02-wrong-password.png, D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-02-unknown-email.png, D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-03-both-empty.png, D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-03-email-empty.png, D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-03-password-empty.png"/>
+         <property name="executionBindingVariables" value="[]"/>
+         <property name="hostName" value="Admin - DESKTOP-HVVS59B"/>
+         <property name="os" value="Windows 11 64bit"/>
+         <property name="katalonVersion" value="11.7.0"/>
+         <property name="browser" value="Chrome 158.0.8127.108"/>
+         <property name="userFullName" value="Đoàn Hàm Triêm"/>
+         <property name="hostAddress" value="169.254.253.216"/>
+         <property name="sessionId" value="b2efd7c59c819d83562c41e0dd7aa42c"/>
+         <property name="projectName" value="CineHub"/>
+         <property name="seleniumVersion" value="4.46.0"/>
+         <property name="proxyInformation" value="ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList=&quot;&quot;, isApplyToDesiredCapabilities=true }"/>
+         <property name="platform" value="Windows 11"/>
+      </properties>
+      <testcase name="Test Cases/UC02/TC-UC02-01_ValidRoleRedirect" time="20.352" classname="Test Cases/UC02/TC-UC02-01_ValidRoleRedirect" status="PASSED" tag="UC02,CH-106,SCRUM-124">
+         <system-out><![CDATA[06-12-2026T23:35:40 - [TEST_CASE][PASSED] - Test Cases/UC02/TC-UC02-01_ValidRoleRedirect: Test Cases/UC02/TC-UC02-01_ValidRoleRedirect
+
+06-12-2026T23:35:41 - [TEST_STEP][PASSED] - LoginChecks.preflight(): Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+
+06-12-2026T23:35:41 - [MESSAGE][PASSED] - Actual object 'c9af18f676216def880517230edc6ae239602d9f' and expected object 'c9af18f676216def880517230edc6ae239602d9f' are equal
+
+06-12-2026T23:35:41 - [MESSAGE][PASSED] - Actual object 'c9af18f676216def880517230edc6ae239602d9f' and expected object 'c9af18f676216def880517230edc6ae239602d9f' are equal
+
+06-12-2026T23:35:41 - [MESSAGE][PASSED] - Actual object '' and expected object '' are equal
+
+06-12-2026T23:35:41 - [MESSAGE][INFO] - AUT checkout: build-1 / c9af18f676216def880517230edc6ae239602d9f; URL: http://localhost:5173
+
+06-12-2026T23:35:41 - [MESSAGE][INFO] - Tester: Đoàn Hàm Triêm; run time: 2026-12-06T23:35:41.994812900+07:00
+
+06-12-2026T23:35:41 - [MESSAGE][INFO] - Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+
+06-12-2026T23:35:42 - [TEST_STEP][PASSED] - roles = [["prefix":"customer", "role":"CUSTOMER", "path":"/"], ["prefix":"admin", "role":"ADMIN", "path":"/admin"], ["prefix":"distributor", "role":"DISTRIBUTOR", "path":"/distributor"]]: null
+
+06-12-2026T23:35:42 - [TEST_STEP][PASSED] - roles.each({ java.lang.Object entry -> ... }): Browser is closed
+
+06-12-2026T23:35:42 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:35:42 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:35:42 - [MESSAGE][WARNING] - The "Wait for network requests to finish" option is deprecated and can slow down execution. Smart Wait already waits for the target element to be ready.
+
+06-12-2026T23:35:42 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:35:43 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:35:44 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:35:44 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:35:44 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:35:45 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:35:45 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:35:45 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:35:45 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:35:45 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:35:46 - [MESSAGE][PASSED] - Text 'customer-a@scrum84.example.test' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:35:46 - [MESSAGE][PASSED] - Text '*************' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:35:47 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:35:47 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/'
+
+06-12-2026T23:35:47 - [MESSAGE][PASSED] - Actual object '/' and expected object '/' are equal
+
+06-12-2026T23:35:47 - [MESSAGE][PASSED] - Actual object '200' and expected object '200' are equal
+
+06-12-2026T23:35:47 - [MESSAGE][PASSED] - Actual object 'CUSTOMER' and expected object 'CUSTOMER' are equal
+
+06-12-2026T23:35:48 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_logout' is visible
+
+06-12-2026T23:35:48 - [MESSAGE][PASSED] - Taking screenshot successfully
+[[ATTACHMENT|D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-01-CUSTOMER.png]]
+
+06-12-2026T23:35:48 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_logout' is clicked on
+
+06-12-2026T23:35:48 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/link_login' is visible
+
+06-12-2026T23:35:48 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:35:48 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:35:49 - [MESSAGE][PASSED] - Browser is closed
+
+06-12-2026T23:35:49 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:35:49 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:35:49 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:35:50 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:35:50 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:35:50 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:35:51 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:35:51 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:35:51 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:35:51 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:35:51 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:35:51 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:35:52 - [MESSAGE][PASSED] - Text 'admin@scrum84.example.test' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:35:52 - [MESSAGE][PASSED] - Text '*********' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:35:53 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:35:53 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/admin'
+
+06-12-2026T23:35:53 - [MESSAGE][PASSED] - Actual object '/admin' and expected object '/admin' are equal
+
+06-12-2026T23:35:53 - [MESSAGE][PASSED] - Actual object '200' and expected object '200' are equal
+
+06-12-2026T23:35:53 - [MESSAGE][PASSED] - Actual object 'ADMIN' and expected object 'ADMIN' are equal
+
+06-12-2026T23:35:53 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_logout' is visible
+
+06-12-2026T23:35:54 - [MESSAGE][PASSED] - Taking screenshot successfully
+[[ATTACHMENT|D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-01-ADMIN.png]]
+
+06-12-2026T23:35:54 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_logout' is clicked on
+
+06-12-2026T23:35:55 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/link_login' is visible
+
+06-12-2026T23:35:55 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:35:55 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:35:55 - [MESSAGE][PASSED] - Browser is closed
+
+06-12-2026T23:35:55 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:35:55 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:35:55 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:35:56 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:35:56 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:35:57 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:35:57 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:35:57 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:35:57 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:35:57 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:35:57 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:35:57 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:35:58 - [MESSAGE][PASSED] - Text 'distributor@scrum84.example.test' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:35:59 - [MESSAGE][PASSED] - Text '***************' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:35:59 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:35:59 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/distributor'
+
+06-12-2026T23:35:59 - [MESSAGE][PASSED] - Actual object '/distributor' and expected object '/distributor' are equal
+
+06-12-2026T23:35:59 - [MESSAGE][PASSED] - Actual object '200' and expected object '200' are equal
+
+06-12-2026T23:35:59 - [MESSAGE][PASSED] - Actual object 'DISTRIBUTOR' and expected object 'DISTRIBUTOR' are equal
+
+06-12-2026T23:35:59 - [MESSAGE][PASSED] - Actual object 'ACTIVE' and expected object 'ACTIVE' are equal
+
+06-12-2026T23:36:00 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_logout' is visible
+
+06-12-2026T23:36:00 - [MESSAGE][PASSED] - Taking screenshot successfully
+[[ATTACHMENT|D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-01-DISTRIBUTOR.png]]
+
+06-12-2026T23:36:00 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_logout' is clicked on
+
+06-12-2026T23:36:01 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/link_login' is visible
+
+06-12-2026T23:36:01 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:01 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:01 - [MESSAGE][PASSED] - Browser is closed]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/UC02/TC-UC02-02_GenericWrongPassword" time="16.984" classname="Test Cases/UC02/TC-UC02-02_GenericWrongPassword" status="PASSED" tag="UC02,CH-106,SCRUM-124">
+         <system-out><![CDATA[06-12-2026T23:36:01 - [TEST_CASE][PASSED] - Test Cases/UC02/TC-UC02-02_GenericWrongPassword: Test Cases/UC02/TC-UC02-02_GenericWrongPassword
+
+06-12-2026T23:36:01 - [TEST_STEP][PASSED] - LoginChecks.preflight(): Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+
+06-12-2026T23:36:01 - [MESSAGE][PASSED] - Actual object 'c9af18f676216def880517230edc6ae239602d9f' and expected object 'c9af18f676216def880517230edc6ae239602d9f' are equal
+
+06-12-2026T23:36:01 - [MESSAGE][PASSED] - Actual object 'c9af18f676216def880517230edc6ae239602d9f' and expected object 'c9af18f676216def880517230edc6ae239602d9f' are equal
+
+06-12-2026T23:36:01 - [MESSAGE][PASSED] - Actual object '' and expected object '' are equal
+
+06-12-2026T23:36:01 - [MESSAGE][INFO] - AUT checkout: build-1 / c9af18f676216def880517230edc6ae239602d9f; URL: http://localhost:5173
+
+06-12-2026T23:36:01 - [MESSAGE][INFO] - Tester: Đoàn Hàm Triêm; run time: 2026-12-06T23:36:01.546633+07:00
+
+06-12-2026T23:36:01 - [MESSAGE][INFO] - Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+
+06-12-2026T23:36:01 - [TEST_STEP][PASSED] - email = LoginChecks.required("customerEmail"): null
+
+06-12-2026T23:36:01 - [TEST_STEP][PASSED] - wrongPassword = LoginChecks.required("wrongPassword"): null
+
+06-12-2026T23:36:01 - [TEST_STEP][PASSED] - verifyNotEqual(wrongPassword, LoginChecks.required("customerPassword")): Actual object '[REDACTED_DEMO_PASSWORD]' and expected object '[REDACTED_DEMO_PASSWORD]' are not equal
+
+06-12-2026T23:36:01 - [MESSAGE][PASSED] - Actual object '[REDACTED_DEMO_PASSWORD]' and expected object '[REDACTED_DEMO_PASSWORD]' are not equal
+
+06-12-2026T23:36:01 - [TEST_STEP][PASSED] - try: Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:01 - [TEST_STEP][PASSED] - LoginChecks.openLogin(): Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:01 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:36:01 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:36:01 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:36:02 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:36:03 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:36:03 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:03 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:03 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:36:04 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:36:04 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:04 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:04 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:04 - [TEST_STEP][PASSED] - LoginChecks.submit(email, LoginChecks.required("customerPassword")): Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:04 - [MESSAGE][PASSED] - Text 'customer-a@scrum84.example.test' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:36:05 - [MESSAGE][PASSED] - Text '*************' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:36:05 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:05 - [TEST_STEP][PASSED] - LoginChecks.waitPath("/"): Actual object '/' and expected object '/' are equal
+
+06-12-2026T23:36:06 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/'
+
+06-12-2026T23:36:06 - [MESSAGE][PASSED] - Actual object '/' and expected object '/' are equal
+
+06-12-2026T23:36:06 - [TEST_STEP][PASSED] - LoginChecks.assertSession(200, "CUSTOMER"): Actual object 'CUSTOMER' and expected object 'CUSTOMER' are equal
+
+06-12-2026T23:36:06 - [MESSAGE][PASSED] - Actual object '200' and expected object '200' are equal
+
+06-12-2026T23:36:06 - [MESSAGE][PASSED] - Actual object 'CUSTOMER' and expected object 'CUSTOMER' are equal
+
+06-12-2026T23:36:06 - [TEST_STEP][PASSED] - click(findTestObject("UC02/button_logout")): Object: 'Object Repository/UC02/button_logout' is clicked on
+
+06-12-2026T23:36:06 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_logout' is clicked on
+
+06-12-2026T23:36:06 - [TEST_STEP][PASSED] - waitForElementVisible(findTestObject("UC02/link_login"), TIMEOUT): Object 'Object Repository/UC02/link_login' is visible
+
+06-12-2026T23:36:07 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/link_login' is visible
+
+06-12-2026T23:36:07 - [TEST_STEP][PASSED] - LoginChecks.assertSession(401, null): Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:07 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:07 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:07 - [TEST_STEP][PASSED] - Finally: Browser is closed
+
+06-12-2026T23:36:07 - [TEST_STEP][PASSED] - LoginChecks.close(): Browser is closed
+
+06-12-2026T23:36:07 - [MESSAGE][PASSED] - Browser is closed
+
+06-12-2026T23:36:07 - [TEST_STEP][PASSED] - firstMessage = : null
+
+06-12-2026T23:36:07 - [TEST_STEP][PASSED] - try: Taking screenshot successfully
+
+06-12-2026T23:36:07 - [TEST_STEP][PASSED] - LoginChecks.openLogin(): Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:07 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:36:07 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:36:07 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:36:08 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:36:08 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:36:09 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:09 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:09 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:36:09 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:36:09 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:09 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:09 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:09 - [TEST_STEP][PASSED] - LoginChecks.submit(email, wrongPassword): Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:10 - [MESSAGE][PASSED] - Text 'customer-a@scrum84.example.test' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:36:10 - [MESSAGE][PASSED] - Text '****************************' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:36:11 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:11 - [TEST_STEP][PASSED] - firstMessage = LoginChecks.genericError(): Web element with id: 'Object Repository/UC02/button_logout' located by 'By.xpath: //button[normalize-space()='Đăng xuất']' is not present after '1' second(s)
+
+06-12-2026T23:36:11 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/alert_credentials' is visible
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Text of object 'Object Repository/UC02/alert_credentials' is: '(!) Email hoặc mật khẩu không đúng.'
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Actual object 'Email hoặc mật khẩu không đúng.' and expected object 'Email hoặc mật khẩu không đúng.' are equal
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/login'
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Actual object '/login' and expected object '/login' are equal
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Web element with id: 'Object Repository/UC02/button_logout' located by 'By.xpath: //button[normalize-space()='Đăng xuất']' is not present after '1' second(s)
+
+06-12-2026T23:36:12 - [TEST_STEP][PASSED] - LoginChecks.evidence("TC-UC02-02-wrong-password"): Taking screenshot successfully
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Taking screenshot successfully
+[[ATTACHMENT|D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-02-wrong-password.png]]
+
+06-12-2026T23:36:12 - [TEST_STEP][PASSED] - Finally: Browser is closed
+
+06-12-2026T23:36:12 - [TEST_STEP][PASSED] - LoginChecks.close(): Browser is closed
+
+06-12-2026T23:36:12 - [MESSAGE][PASSED] - Browser is closed
+
+06-12-2026T23:36:12 - [TEST_STEP][PASSED] - try: Taking screenshot successfully
+
+06-12-2026T23:36:12 - [TEST_STEP][PASSED] - LoginChecks.openLogin(): Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:12 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:36:12 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:36:12 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:36:13 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:36:14 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:36:14 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:14 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:14 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:36:15 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:36:15 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:15 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:15 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:15 - [TEST_STEP][PASSED] - LoginChecks.submit("missing-" + UUID.randomUUID() + "@example.invalid", wrongPassword): Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:15 - [MESSAGE][PASSED] - Text 'missing-53389124-6116-416f-94ac-74eaf3d43f06@example.invalid' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:36:16 - [MESSAGE][PASSED] - Text '****************************' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:36:16 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:16 - [TEST_STEP][PASSED] - verifyEqual(LoginChecks.genericError(), firstMessage): Actual object 'Email hoặc mật khẩu không đúng.' and expected object 'Email hoặc mật khẩu không đúng.' are equal
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/alert_credentials' is visible
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Text of object 'Object Repository/UC02/alert_credentials' is: '(!) Email hoặc mật khẩu không đúng.'
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Actual object 'Email hoặc mật khẩu không đúng.' and expected object 'Email hoặc mật khẩu không đúng.' are equal
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/login'
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Actual object '/login' and expected object '/login' are equal
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Web element with id: 'Object Repository/UC02/button_logout' located by 'By.xpath: //button[normalize-space()='Đăng xuất']' is not present after '1' second(s)
+
+06-12-2026T23:36:17 - [MESSAGE][PASSED] - Actual object 'Email hoặc mật khẩu không đúng.' and expected object 'Email hoặc mật khẩu không đúng.' are equal
+
+06-12-2026T23:36:17 - [TEST_STEP][PASSED] - LoginChecks.evidence("TC-UC02-02-unknown-email"): Taking screenshot successfully
+
+06-12-2026T23:36:18 - [MESSAGE][PASSED] - Taking screenshot successfully
+[[ATTACHMENT|D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-02-unknown-email.png]]
+
+06-12-2026T23:36:18 - [TEST_STEP][PASSED] - Finally: Browser is closed
+
+06-12-2026T23:36:18 - [TEST_STEP][PASSED] - LoginChecks.close(): Browser is closed
+
+06-12-2026T23:36:18 - [MESSAGE][PASSED] - Browser is closed]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/UC02/TC-UC02-03_EmptyFields" time="17.871" classname="Test Cases/UC02/TC-UC02-03_EmptyFields" status="PASSED" tag="UC02,CH-106,SCRUM-124">
+         <system-out><![CDATA[06-12-2026T23:36:18 - [TEST_CASE][PASSED] - Test Cases/UC02/TC-UC02-03_EmptyFields: Test Cases/UC02/TC-UC02-03_EmptyFields
+
+06-12-2026T23:36:18 - [TEST_STEP][PASSED] - LoginChecks.preflight(): Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+
+06-12-2026T23:36:18 - [MESSAGE][PASSED] - Actual object 'c9af18f676216def880517230edc6ae239602d9f' and expected object 'c9af18f676216def880517230edc6ae239602d9f' are equal
+
+06-12-2026T23:36:18 - [MESSAGE][PASSED] - Actual object 'c9af18f676216def880517230edc6ae239602d9f' and expected object 'c9af18f676216def880517230edc6ae239602d9f' are equal
+
+06-12-2026T23:36:18 - [MESSAGE][PASSED] - Actual object '' and expected object '' are equal
+
+06-12-2026T23:36:18 - [MESSAGE][INFO] - AUT checkout: build-1 / c9af18f676216def880517230edc6ae239602d9f; URL: http://localhost:5173
+
+06-12-2026T23:36:18 - [MESSAGE][INFO] - Tester: Đoàn Hàm Triêm; run time: 2026-12-06T23:36:18.481575900+07:00
+
+06-12-2026T23:36:18 - [MESSAGE][INFO] - Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+
+06-12-2026T23:36:18 - [TEST_STEP][PASSED] - variants = [["name":"both-empty", "email":"", "password":"", "requiredFields":["email", "password"]], ["name":"email-empty", "email":"", "password":"NotARealSecret!42", "requiredFields":["email"]], ["name":"password-empty", "email":"validation-only@example.invalid", "password":"", "requiredFields":["password"]]]: null
+
+06-12-2026T23:36:18 - [TEST_STEP][PASSED] - variants.each({ java.lang.Object variant -> ... }): Browser is closed
+
+06-12-2026T23:36:18 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:36:18 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:36:18 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:36:19 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:36:19 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:36:20 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:20 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:20 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:36:20 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:36:20 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:20 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:20 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:21 - [MESSAGE][PASSED] - Text '' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:36:21 - [MESSAGE][PASSED] - Text '' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:36:22 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:22 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' has attribute 'aria-invalid' with value 'true'
+
+06-12-2026T23:36:22 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/error_email' is visible
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Text of object 'Object Repository/UC02/error_email' is: '(!) Vui lòng nhập thông tin bắt buộc.'
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Actual object 'Vui lòng nhập thông tin bắt buộc.' and expected object 'Vui lòng nhập thông tin bắt buộc.' are equal
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' has attribute 'aria-invalid' with value 'true'
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/error_password' is visible
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Text of object 'Object Repository/UC02/error_password' is: '(!) Vui lòng nhập thông tin bắt buộc.'
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Actual object 'Vui lòng nhập thông tin bắt buộc.' and expected object 'Vui lòng nhập thông tin bắt buộc.' are equal
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/login'
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Actual object '/login' and expected object '/login' are equal
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:23 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:24 - [MESSAGE][PASSED] - Web element with id: 'Object Repository/UC02/button_logout' located by 'By.xpath: //button[normalize-space()='Đăng xuất']' is not present after '1' second(s)
+
+06-12-2026T23:36:24 - [MESSAGE][PASSED] - Web element with id: 'Object Repository/UC02/alert_credentials' located by 'By.cssSelector: section.auth-card [role='alert']' is not present after '1' second(s)
+
+06-12-2026T23:36:24 - [MESSAGE][PASSED] - Taking screenshot successfully
+[[ATTACHMENT|D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-03-both-empty.png]]
+
+06-12-2026T23:36:24 - [MESSAGE][PASSED] - Browser is closed
+
+06-12-2026T23:36:24 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:36:24 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:36:24 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:36:25 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:36:26 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:36:26 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:26 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:26 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:36:27 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:36:27 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:27 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:27 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:27 - [MESSAGE][PASSED] - Text '' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:36:28 - [MESSAGE][PASSED] - Text '*****************' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:36:28 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' has attribute 'aria-invalid' with value 'true'
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/error_email' is visible
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Text of object 'Object Repository/UC02/error_email' is: '(!) Vui lòng nhập thông tin bắt buộc.'
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Actual object 'Vui lòng nhập thông tin bắt buộc.' and expected object 'Vui lòng nhập thông tin bắt buộc.' are equal
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/login'
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Actual object '/login' and expected object '/login' are equal
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:29 - [MESSAGE][PASSED] - Web element with id: 'Object Repository/UC02/button_logout' located by 'By.xpath: //button[normalize-space()='Đăng xuất']' is not present after '1' second(s)
+
+06-12-2026T23:36:30 - [MESSAGE][PASSED] - Web element with id: 'Object Repository/UC02/alert_credentials' located by 'By.cssSelector: section.auth-card [role='alert']' is not present after '1' second(s)
+
+06-12-2026T23:36:30 - [MESSAGE][PASSED] - Taking screenshot successfully
+[[ATTACHMENT|D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-03-email-empty.png]]
+
+06-12-2026T23:36:30 - [MESSAGE][PASSED] - Browser is closed
+
+06-12-2026T23:36:30 - [MESSAGE][INFO] - Starting 'Chrome' driver
+
+06-12-2026T23:36:30 - [MESSAGE][INFO] - User set preference: ['args', '[--incognito]']
+
+06-12-2026T23:36:30 - [MESSAGE][INFO] - Action delay is set to 0 milliseconds
+
+06-12-2026T23:36:31 - [MESSAGE][PASSED] - Browser is opened with url: ''
+
+06-12-2026T23:36:31 - [MESSAGE][PASSED] - Navigate to 'http://localhost:5173/login' successfully
+
+06-12-2026T23:36:32 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:32 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_email' is visible
+
+06-12-2026T23:36:32 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' is visible
+
+06-12-2026T23:36:32 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/button_submit' is visible
+
+06-12-2026T23:36:32 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:32 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:32 - [MESSAGE][INFO] - Browser: chrome 158.0.8127.108
+
+06-12-2026T23:36:33 - [MESSAGE][PASSED] - Text 'validation-only@example.invalid' is set on object 'Object Repository/UC02/input_email'
+
+06-12-2026T23:36:33 - [MESSAGE][PASSED] - Text '' is set on object 'Object Repository/UC02/input_password'
+
+06-12-2026T23:36:34 - [MESSAGE][PASSED] - Object: 'Object Repository/UC02/button_submit' is clicked on
+
+06-12-2026T23:36:34 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/input_password' has attribute 'aria-invalid' with value 'true'
+
+06-12-2026T23:36:34 - [MESSAGE][PASSED] - Object 'Object Repository/UC02/error_password' is visible
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Text of object 'Object Repository/UC02/error_password' is: '(!) Vui lòng nhập thông tin bắt buộc.'
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Actual object 'Vui lòng nhập thông tin bắt buộc.' and expected object 'Vui lòng nhập thông tin bắt buộc.' are equal
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Current window's url is: 'http://localhost:5173/login'
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Actual object '/login' and expected object '/login' are equal
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Actual object '401' and expected object '401' are equal
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Actual object 'SESSION_INVALID' and expected object 'SESSION_INVALID' are equal
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Web element with id: 'Object Repository/UC02/button_logout' located by 'By.xpath: //button[normalize-space()='Đăng xuất']' is not present after '1' second(s)
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Web element with id: 'Object Repository/UC02/alert_credentials' located by 'By.cssSelector: section.auth-card [role='alert']' is not present after '1' second(s)
+
+06-12-2026T23:36:35 - [MESSAGE][PASSED] - Taking screenshot successfully
+[[ATTACHMENT|D:\\CNPM_review\\CineHub-CH106\\tests\\katalon\\Reports\\20261206_233536\\UC02_Build1\\20261206_233536\\TC-UC02-03-password-empty.png]]
+
+06-12-2026T23:36:36 - [MESSAGE][PASSED] - Browser is closed]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <system-out><![CDATA[06-12-2026T23:35:40 - [TEST_SUITE][PASSED] - UC02_Build1: null]]></system-out>
+      <system-err><![CDATA[]]></system-err>
+   </testsuite>
+</testsuites>
