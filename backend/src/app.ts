@@ -40,6 +40,7 @@ export const accounts = createAccountsModule({
   allowedOrigins: env.ALLOWED_ORIGINS,
   secureCookies: env.NODE_ENV === 'production',
   revocation: seatHoldingService,
+  avatarDir: env.AVATAR_DIR,
 });
 
 // `simulate` (UC08 A1 demo hook) is honoured outside production only.
