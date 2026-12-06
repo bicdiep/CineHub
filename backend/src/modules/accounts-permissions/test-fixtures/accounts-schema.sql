@@ -1,7 +1,6 @@
--- Test fixture: copy of db/migrations/001_extensions_accounts.sql (users, distributor_profiles,
--- login_attempts, sessions), minus CREATE EXTENSION (needs superuser; only scheduling uses btree_gist),
--- plus the avatar columns of db/migrations/011_avatar_in_database.sql.
--- Keep in sync with the migrations; do not hand-edit columns here.
+-- Test fixture: verbatim copy of db/migrations/001_extensions_accounts.sql (users, distributor_profiles,
+-- login_attempts, sessions), minus CREATE EXTENSION (needs superuser; only scheduling uses btree_gist).
+-- Keep in sync with the migration; do not hand-edit columns here.
 CREATE TABLE users (
   id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   role           TEXT NOT NULL CHECK (role IN ('CUSTOMER','DISTRIBUTOR','ADMIN')),
@@ -13,14 +12,7 @@ CREATE TABLE users (
   status         TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','SUSPENDED','BANNED')),
   last_login_at  TIMESTAMPTZ,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-  avatar_data    BYTEA,
-  avatar_mime    TEXT CHECK (avatar_mime IN ('image/jpeg', 'image/png', 'image/webp')),
-  avatar_version TEXT,
-  CONSTRAINT ck_users_avatar_complete CHECK (
-    (avatar_data IS NULL AND avatar_mime IS NULL AND avatar_version IS NULL)
-    OR (avatar_data IS NOT NULL AND avatar_mime IS NOT NULL AND avatar_version IS NOT NULL)
-  )
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX ux_users_email ON users (lower(email));
 

@@ -57,9 +57,6 @@ export const removeAvatar = () => apiRequest<void>('/profile/avatar', { method: 
 export const changePassword = (form: PasswordForm) =>
   apiRequest<void>('/profile/password', { method: 'POST', body: form });
 
-/**
- * Public URL of any user's avatar, so other people can see it too (not only the owner).
- * `version` busts the browser cache: it changes whenever a new image is uploaded.
- */
-export const avatarSrc = (userId: string, version: string) =>
-  `${apiUrl(`/profile/avatar/${encodeURIComponent(userId)}`)}?v=${encodeURIComponent(version)}`;
+/** `version` busts the browser cache: it changes whenever a new image is uploaded. */
+export const avatarSrc = (version: string) =>
+  `${apiUrl('/profile/avatar')}?v=${encodeURIComponent(version)}`;

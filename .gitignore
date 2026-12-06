@@ -151,5 +151,5 @@ vite.config.ts.timestamp-*
 # Local design preview & mockups (internal reference only - not pushed to git)
 _design-preview/
 
-# User-uploaded files (UC11 movie posters)
+# User-uploaded files (UC03 avatars)
 uploads/

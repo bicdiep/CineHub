@@ -1,8 +1,8 @@
 import express, { Router } from 'express';
-import type { ErrorRequestHandler, Response, NextFunction } from 'express';
+import type { ErrorRequestHandler } from 'express';
 import type { createAccountsMiddleware } from './accounts.middleware.js';
 import { accountsErrorHandler } from './accounts.routes.js';
-import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES } from './avatar.image.js';
+import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES } from './avatar.storage.js';
 import type { ProfileService } from './profile.service.js';
 
 type Middleware = ReturnType<typeof createAccountsMiddleware>;
@@ -16,7 +16,6 @@ type Middleware = ReturnType<typeof createAccountsMiddleware>;
  *   PUT    /avatar    -> 200 { avatarVersion } (raw image/jpeg or image/png body, up to 5 MB)
  *   DELETE /avatar    -> 204
  *   GET    /avatar    -> the caller's own image, or 404 AVATAR_NOT_FOUND
- *   GET    /avatar/:userId -> the avatar of any user, PUBLIC (no session), or 404 AVATAR_NOT_FOUND
  *   POST   /password  -> 204                   ({ currentPassword, newPassword, confirmPassword })
  */
 export function createProfileRouter(service: ProfileService, mw: Middleware): Router {
@@ -45,33 +44,22 @@ export function createProfileRouter(service: ProfileService, mw: Middleware): Ro
     }
   });
 
-  /** Avatars are stored in the database; the URL carries `?v=<avatarVersion>`, which changes on upload. */
-  async function sendAvatar(userId: string, res: Response, next: NextFunction) {
+  router.get('/avatar', mw.authenticate, async (req, res, next) => {
     try {
-      const avatar = await service.readAvatar(userId);
+      const avatar = await service.readAvatar(req.auth!);
       if (!avatar) return void res.status(404).json({ error: { code: 'AVATAR_NOT_FOUND' } });
       res.set({
         'Content-Type': avatar.mimeType,
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; sandbox",
-        // Allowed to be shown on any page of the site and cached by shared caches as well.
-        'Cross-Origin-Resource-Policy': 'same-site',
-        'Cache-Control': 'public, max-age=3600',
+        // The client asks for ?v=<avatarVersion>, which changes with every upload.
+        'Cache-Control': 'private, max-age=3600',
       });
       res.send(avatar.data);
     } catch (error) {
       next(error);
     }
-  }
-
-  router.get('/avatar', mw.authenticate, (req, res, next) =>
-    sendAvatar(req.auth!.userId, res, next),
-  );
-
-  // Deliberately without `authenticate`: any visitor can see any user's profile picture.
-  router.get('/avatar/:userId', (req, res, next) =>
-    sendAvatar(String(req.params.userId), res, next),
-  );
+  });
 
   // Session and CSRF are checked before the body parser so an anonymous caller cannot make the
   // server buffer 5 MB.

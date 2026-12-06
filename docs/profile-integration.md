@@ -1,7 +1,7 @@
 # Manage Profile — CH-101 (UC03)
 
 Profile page and API for **Customer, Distributor and Administrator**, following UCS v1.2 section 2.3:
-view and edit the profile, avatar stored in the database and visible to everyone, preferred genres (Customer, input of UC23)
+view and edit the profile, avatar stored on the server, preferred genres (Customer, input of UC23)
 and change password. Depends on CH-53 / SCRUM-70 (accounts, sessions) and CH-65 / SCRUM-82 (design tokens,
 shared components).
 
@@ -16,13 +16,12 @@ add `fields` and never echo submitted values.
 - `PUT /avatar` (raw image body: jpeg, png or webp) → 200 `{ avatarVersion }` · 400 `INVALID_IMAGE` · 413 `PAYLOAD_TOO_LARGE` · 415 `UNSUPPORTED_MEDIA_TYPE`
 - `DELETE /avatar` → 204 (idempotent)
 - `GET /avatar` → the caller's own image, or 404 `AVATAR_NOT_FOUND`
-- `GET /avatar/:userId` → the avatar of **any** user. **Public: no session needed**, so other users and visitors can see it. 404 `AVATAR_NOT_FOUND` for an unknown or malformed id or a user without an avatar
 - `POST /password` → 204 · 400 `CURRENT_PASSWORD_INCORRECT` / `PASSWORD_UNCHANGED` / `VALIDATION_FAILED`
 
 `profile` = `{ id, role, email, fullName, phone, avatarVersion, createdAt, distributor, preferredGenreIds, genreOptions }`.
 `distributor` is `{ companyName, representativeName, taxCode, approvalStatus, rejectionReason }` for a
 Distributor and `null` otherwise. `preferredGenreIds` / `genreOptions` are empty for non-Customers.
-The password hash and the avatar's raw bytes are never part of the profile JSON.
+The password hash and the avatar's file path are never returned.
 
 ### Editable fields (`PATCH /`, all bodies `.strict()`): UC03 step 2
 
@@ -45,18 +44,11 @@ approval status only restricts the Distributor Portal (UC11-UC14).
 - On the page the avatar is chosen (preview) or removed and is **saved together with the other
   fields by "Lưu thay đổi"**: the text fields are sent first, then the avatar. If the avatar is
   rejected (UC03 A1) the previous avatar is kept and the message is shown.
-- Stored **in PostgreSQL**, in the user's own row (`users.avatar_data`, `avatar_mime`, `avatar_version`,
-  all set together by one `UPDATE`, enforced by `ck_users_avatar_complete`). No files, no directory and
-  no volume to configure, and the image is the same on every machine that uses the database.
-  Replacing or removing simply overwrites or clears those columns.
-- Served by `GET /avatar/:userId` **without authentication** (an avatar is a public profile picture)
-  with `nosniff`, a sandbox CSP and `Cache-Control: public`. The client builds the URL with
-  `avatarSrc(userId, avatarVersion)` = `/api/v1/profile/avatar/<userId>?v=<avatarVersion>`; the version
-  changes on every upload, so the browser cache never shows a stale image. To show another person's
-  avatar anywhere (comments, a user list...), return that user's `id` and `avatarVersion` from the API
-  and use `avatarSrc`. If avatars should be limited to logged-in users, add `mw.authenticate` to the
-  `/avatar/:userId` route in `profile.routes.ts`.
-- nginx allows 6 MB bodies on `/api/`.
+- Stored in `AVATAR_DIR` (default `<repo>/uploads/avatars`, git-ignored) as `<userId>-<uuid>.<ext>`;
+  only that file name is kept in `users.avatar_path`. Replacing or removing deletes the old file.
+- Served only to its owner through `GET /avatar` with `nosniff` and a sandbox CSP. The client adds
+  `?v=<avatarVersion>`, which changes on every upload, so the browser cache never shows a stale image.
+- Production: point `AVATAR_DIR` at a persistent volume. nginx allows 6 MB bodies on `/api/`.
 
 ### Change password
 
@@ -69,11 +61,8 @@ On the page this is the "Đổi mật khẩu" tab (UC03 A2); both tabs stay moun
 
 ## Database
 
-**Run `db/migrations/011_avatar_in_database.sql`** (already appended to `schema.sql`). It adds
-`users.avatar_data`, `avatar_mime` and `avatar_version`. Everything else is in `001` and `002`:
-`users.phone`, `users.full_name`, `distributor_profiles.*`, `user_genre_preferences`.
-`users.avatar_path` (old file name) is no longer used. Avatars uploaded before this change were files on
-the server's disk and are not copied: those users show their initials until they upload again.
+**No migration needed.** Already in `db/migrations/001` and `002`: `users.avatar_path`, `users.phone`,
+`users.full_name`, `distributor_profiles.*`, `user_genre_preferences`.
 
 ## Fixes made along the way (existing code)
 
@@ -109,5 +98,5 @@ npm ci && npm run lint && npm run format:check && npm run typecheck
 TEST_DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/cinehub_test npm test
 ```
 
-`avatar.image.test.ts` and `profile.types.test.ts` need no database. `profile.http.test.ts` builds
-a random schema (001 + 011 fixture plus the two genre tables).
+`avatar.storage.test.ts` and `profile.types.test.ts` need no database. `profile.http.test.ts` builds
+a random schema (001 fixture plus the two genre tables) and a temporary avatar directory.
