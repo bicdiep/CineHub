@@ -183,7 +183,7 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
           .map((id) => ({ movieId: id, reason: 'Phù hợp với sở thích của bạn.' })),
       });
     await pool.query(
-      `TRUNCATE ai_usage_daily, ai_generations, ai_suggestion_lists, users, rooms, seat_types, movies, genres, system_settings RESTART IDENTITY CASCADE`,
+      `TRUNCATE ai_usage_daily, ai_generations, ai_suggestions, ai_suggestion_items, users, rooms, seat_types, movies, genres, system_settings RESTART IDENTITY CASCADE`,
     );
     await pool.query(referenceSeed);
     const hash = await bcrypt.hash(PASSWORD, 4);
