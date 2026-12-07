@@ -7,6 +7,7 @@ import { createAccountsModule } from './modules/accounts-permissions/accounts.mo
 import { aiAssistant as aiAssistantCore } from './modules/ai-assistant/ai.instance.js';
 import type { AIAssistantModule } from './modules/ai-assistant/ai.module.js';
 import { aiErrorHandler, createAIRouter } from './modules/ai-assistant/ai.routes.js';
+import { createAISuggestionsModule } from './modules/ai-assistant/suggestion.module.js';
 import {
   createCheckoutRouter,
   checkoutErrorHandler,
@@ -50,6 +51,12 @@ export const aiAssistant: AIAssistantModule = {
   ...aiAssistantCore,
   router: createAIRouter(aiAssistantCore.summaryService, accounts),
 };
+// UC23 "Suggested for You" reuses the AI primitives of CH-100 (provider, quota, coordinator).
+const aiSuggestions = createAISuggestionsModule({
+  pool,
+  auth: accounts,
+  ai: aiAssistantCore,
+});
 const seatHoldController = new SeatHoldController(seatHoldingService);
 const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
 const distributorAdmin = createDistributorAdminModule({
@@ -71,6 +78,7 @@ app.use('/api/v1/profile', accounts.profileRouter);
 app.use('/api/v1', createCheckoutRouter(checkout, accounts));
 app.use('/api/v1', catalog.router);
 app.use('/api/v1', aiAssistant.router);
+app.use('/api/v1', aiSuggestions.router);
 app.use('/api/v1', roomAdmin.router);
 app.use('/api/v1', pricingAdmin.router);
 app.use('/api/v1', seatHoldRouter);

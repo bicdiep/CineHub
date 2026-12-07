@@ -23,7 +23,7 @@ const REFUSAL_PATTERNS: readonly RegExp[] = [
   /\bi am unable to\b/i,
 ];
 
-const SPOILER_PHRASES: readonly string[] = [
+export const SPOILER_PHRASES: readonly string[] = [
   'kết thúc phim',
   'cái kết',
   'ở cuối phim',
