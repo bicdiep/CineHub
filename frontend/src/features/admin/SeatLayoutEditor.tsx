@@ -518,8 +518,8 @@ export function SeatLayoutEditor({
           </h1>
           {mode === 'edit' && initialRoom && (
             <span className="room-version-pill">
-              Phiên bản <strong>v{initialRoom.layoutVersion}</strong> · Lưới {initialRoom.gridRows}×
-              {initialRoom.gridCols}
+              Phiên bản <strong>v{initialRoom.layoutVersion}</strong> ({initialRoom.gridRows}×
+              {initialRoom.gridCols})
             </span>
           )}
         </div>
@@ -536,8 +536,171 @@ export function SeatLayoutEditor({
         </div>
       )}
 
-      <form className="room-editor-layout" onSubmit={handleSubmit} noValidate>
-        <div className="room-editor-main">
+      <form className="room-editor-form" onSubmit={handleSubmit} noValidate>
+        {/* Top Horizontal Room Config & Grid Bar */}
+        <div className="room-card room-config-bar" aria-label="Cấu hình phòng chiếu">
+          <div className="room-config-fields">
+            <div className="field room-config-name">
+              <label htmlFor="room-name-input">Tên phòng chiếu</label>
+              <input
+                id="room-name-input"
+                type="text"
+                maxLength={MAX_ROOM_NAME_LEN}
+                placeholder="Ví dụ: Phòng Chiếu 01 - IMAX"
+                value={name}
+                aria-invalid={fieldErrors.name ? 'true' : undefined}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (fieldErrors.name) {
+                    setFieldErrors((prev) => {
+                      const copy = { ...prev };
+                      delete copy.name;
+                      return copy;
+                    });
+                  }
+                }}
+              />
+              {fieldErrors.name && (
+                <p className="field-error" role="alert">
+                  <span aria-hidden="true">(!) </span>
+                  {fieldErrors.name}
+                </p>
+              )}
+            </div>
+
+            <div className="field room-config-select">
+              <label htmlFor="room-screen-select">Loại màn hình</label>
+              <select
+                id="room-screen-select"
+                className="room-select"
+                value={screenType}
+                onChange={(e) => setScreenType(e.target.value as ScreenType)}
+              >
+                {SCREEN_TYPES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field room-config-select">
+              <label htmlFor="room-status-select">Trạng thái</label>
+              <select
+                id="room-status-select"
+                className="room-select"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as RoomStatus)}
+              >
+                {ROOM_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {st === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="room-config-grid-box">
+              <span className="room-config-grid-label">Kích thước lưới</span>
+              <div className="room-dimensions-inline">
+                <div className="field room-dim-compact">
+                  <input
+                    id="room-rows-input"
+                    type="number"
+                    min={1}
+                    max={MAX_GRID_ROWS}
+                    value={pendingRows}
+                    aria-label={`Số hàng (1 đến ${MAX_GRID_ROWS})`}
+                    aria-invalid={fieldErrors.gridRows ? 'true' : undefined}
+                    onChange={(e) => setPendingRows(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleApplyGridSize();
+                      }
+                    }}
+                  />
+                </div>
+
+                <span className="room-dim-times" aria-hidden="true">
+                  ×
+                </span>
+
+                <div className="field room-dim-compact">
+                  <input
+                    id="room-cols-input"
+                    type="number"
+                    min={1}
+                    max={MAX_GRID_COLS}
+                    value={pendingCols}
+                    aria-label={`Số cột (1 đến ${MAX_GRID_COLS})`}
+                    aria-invalid={fieldErrors.gridCols ? 'true' : undefined}
+                    onChange={(e) => setPendingCols(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleApplyGridSize();
+                      }
+                    }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-outline room-dim-apply"
+                  onClick={handleApplyGridSize}
+                >
+                  Áp dụng
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="room-config-footer">
+            <div className="room-templates-inline" aria-label="Mẫu sơ đồ nhanh">
+              <span className="room-templates-label">Mẫu nhanh:</span>
+              <button
+                type="button"
+                className="room-chip"
+                disabled={hasProtectedSeats}
+                onClick={() => handleApplyTemplate('SMALL_2D')}
+              >
+                2D (4×8)
+              </button>
+              <button
+                type="button"
+                className="room-chip"
+                disabled={hasProtectedSeats}
+                onClick={() => handleApplyTemplate('STANDARD_3D')}
+              >
+                3D (6×10)
+              </button>
+              <button
+                type="button"
+                className="room-chip"
+                disabled={hasProtectedSeats}
+                onClick={() => handleApplyTemplate('IMAX_LARGE')}
+              >
+                IMAX (8×14)
+              </button>
+            </div>
+
+            {(fieldErrors.gridRows || fieldErrors.gridCols) && (
+              <p className="field-error" role="alert">
+                {fieldErrors.gridRows ?? fieldErrors.gridCols}
+              </p>
+            )}
+
+            {hasPendingDimensions && (
+              <p className="notice notice-warning room-compact-notice" role="status">
+                <span aria-hidden="true">(!) </span>Nhấn «Áp dụng» để cập nhật lưới mới.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="room-editor-layout">
+          <div className="room-editor-main">
           <div className="room-card">
             <div className="room-matrix-header">
               <h2 className="room-section-title room-title-with-icon">
@@ -673,7 +836,7 @@ export function SeatLayoutEditor({
 
             <div className="seat-screen" aria-hidden="true">
               <div className="seat-screen-curve" />
-              <span>MÀN HÌNH · {screenType}</span>
+              <span>MÀN HÌNH {screenType}</span>
             </div>
 
             <div className="room-matrix-scroll" role="region" aria-label="Ma trận sơ đồ ghế">
@@ -797,227 +960,23 @@ export function SeatLayoutEditor({
               </div>
             </div>
 
-            <div className="seat-legend room-editor-legend" aria-label="Chú thích sơ đồ ghế">
-              <ul>
-                <li>
-                  <span className="legend-swatch seat-standard" aria-hidden="true">
-                    <SeatIcon name="seat" />
-                  </span>
-                  Ghế thường
-                </li>
-                <li>
-                  <span className="legend-swatch seat-vip" aria-hidden="true">
-                    <SeatIcon name="star" />
-                  </span>
-                  Ghế VIP
-                </li>
-                <li>
-                  <span className="legend-swatch seat-couple" aria-hidden="true">
-                    <SeatIcon name="heart" />
-                  </span>
-                  Ghế đôi (2 ô = 1 vé)
-                </li>
-                <li>
-                  <span className="legend-swatch is-blocked-swatch" aria-hidden="true">
-                    <SeatIcon name="ban" />
-                  </span>
-                  Khóa (không bán)
-                </li>
-                <li>
-                  <span className="legend-swatch is-aisle-swatch" aria-hidden="true">
-                    <SeatIcon name="aisle" />
-                  </span>
-                  Lối đi
-                </li>
-                {hasProtectedSeats && (
-                  <li>
-                    <span className="legend-swatch is-protected-swatch" aria-hidden="true">
-                      <SeatIcon name="lock" />
-                    </span>
-                    Có vé giữ/bán (bảo vệ)
-                  </li>
-                )}
-              </ul>
-            </div>
+            {hasProtectedSeats && (
+              <p className="notice notice-info room-compact-notice" role="status">
+                <SeatIcon name="lock" className="room-preserve-icon" />
+                <span>Các ghế có biểu tượng khóa đang có vé giữ/bán nên được bảo vệ.</span>
+              </p>
+            )}
           </div>
         </div>
 
-        <aside className="room-editor-sidebar" aria-label="Cấu hình phòng chiếu và lưu sơ đồ">
+        <aside className="room-editor-sidebar" aria-label="Sức chứa và lưu sơ đồ">
           <div className="room-card room-summary-sticky">
-            <div className="room-sidebar-section">
-              <h2 className="room-section-title room-title-with-icon">
-                <SeatIcon name="sliders" className="room-section-icon" />
-                <span>Cấu hình phòng</span>
-              </h2>
-              <div className="room-config-stack">
-                <div className="field">
-                  <label htmlFor="room-name-input">Tên phòng chiếu</label>
-                  <input
-                    id="room-name-input"
-                    type="text"
-                    maxLength={MAX_ROOM_NAME_LEN}
-                    placeholder="Ví dụ: Phòng Chiếu 01 - IMAX"
-                    value={name}
-                    aria-invalid={fieldErrors.name ? 'true' : undefined}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (fieldErrors.name) {
-                        setFieldErrors((prev) => {
-                          const copy = { ...prev };
-                          delete copy.name;
-                          return copy;
-                        });
-                      }
-                    }}
-                  />
-                  {fieldErrors.name && (
-                    <p className="field-error" role="alert">
-                      <span aria-hidden="true">(!) </span>
-                      {fieldErrors.name}
-                    </p>
-                  )}
-                </div>
-
-                <div className="room-config-pair">
-                  <div className="field">
-                    <label htmlFor="room-screen-select">Loại màn hình</label>
-                    <select
-                      id="room-screen-select"
-                      className="room-select"
-                      value={screenType}
-                      onChange={(e) => setScreenType(e.target.value as ScreenType)}
-                    >
-                      {SCREEN_TYPES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="room-status-select">Trạng thái</label>
-                    <select
-                      id="room-status-select"
-                      className="room-select"
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value as RoomStatus)}
-                    >
-                      {ROOM_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="room-sidebar-section">
-              <div className="room-sidebar-subhead">
-                <SeatIcon name="grid" className="room-section-icon" />
-                <span>Kích thước lưới &amp; mẫu nhanh</span>
-              </div>
-
-              <div className="room-dimensions-inline">
-                <div className="field room-dim-compact">
-                  <label htmlFor="room-rows-input">Hàng (1–{MAX_GRID_ROWS})</label>
-                  <input
-                    id="room-rows-input"
-                    type="number"
-                    min={1}
-                    max={MAX_GRID_ROWS}
-                    value={pendingRows}
-                    aria-invalid={fieldErrors.gridRows ? 'true' : undefined}
-                    onChange={(e) => setPendingRows(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleApplyGridSize();
-                      }
-                    }}
-                  />
-                </div>
-
-                <span className="room-dim-times" aria-hidden="true">
-                  ×
-                </span>
-
-                <div className="field room-dim-compact">
-                  <label htmlFor="room-cols-input">Cột (1–{MAX_GRID_COLS})</label>
-                  <input
-                    id="room-cols-input"
-                    type="number"
-                    min={1}
-                    max={MAX_GRID_COLS}
-                    value={pendingCols}
-                    aria-invalid={fieldErrors.gridCols ? 'true' : undefined}
-                    onChange={(e) => setPendingCols(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleApplyGridSize();
-                      }
-                    }}
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  className="btn btn-outline room-dim-apply"
-                  onClick={handleApplyGridSize}
-                >
-                  Áp dụng
-                </button>
-              </div>
-
-              {(fieldErrors.gridRows || fieldErrors.gridCols) && (
-                <p className="field-error" role="alert">
-                  {fieldErrors.gridRows ?? fieldErrors.gridCols}
-                </p>
-              )}
-
-              {hasPendingDimensions && (
-                <p className="notice notice-warning room-compact-notice" role="status">
-                  <span aria-hidden="true">(!) </span>Nhấn «Áp dụng» để cập nhật lưới mới.
-                </p>
-              )}
-
-              <div className="room-templates-compact" aria-label="Mẫu sơ đồ nhanh">
-                <button
-                  type="button"
-                  className="room-chip"
-                  disabled={hasProtectedSeats}
-                  onClick={() => handleApplyTemplate('SMALL_2D')}
-                >
-                  2D (4×8)
-                </button>
-                <button
-                  type="button"
-                  className="room-chip"
-                  disabled={hasProtectedSeats}
-                  onClick={() => handleApplyTemplate('STANDARD_3D')}
-                >
-                  3D (6×10)
-                </button>
-                <button
-                  type="button"
-                  className="room-chip"
-                  disabled={hasProtectedSeats}
-                  onClick={() => handleApplyTemplate('IMAX_LARGE')}
-                >
-                  IMAX (8×14)
-                </button>
-              </div>
-            </div>
-
             <div className="room-sidebar-section">
               <div className="room-capacity-highlight">
                 <div className="room-capacity-top">
                   <span>Sức chứa mở bán</span>
                   <small>
-                    {gridRows}×{gridCols} ({stats.totalCells} ô) · {screenType}
+                    {gridRows}×{gridCols} ({stats.totalCells} ô), {screenType}
                   </small>
                 </div>
                 <strong>{stats.bookable} ghế</strong>
@@ -1082,7 +1041,7 @@ export function SeatLayoutEditor({
                         {st.soldCount} vé đã bán
                         {st.heldCount > 0 ? `, ${st.heldCount} ghế đang giữ` : ''}
                         {st.protectedSeatLabels.length > 0
-                          ? ` · Ghế: ${st.protectedSeatLabels.join(', ')}`
+                          ? `, Ghế: ${st.protectedSeatLabels.join(', ')}`
                           : ''}
                         )
                       </li>
@@ -1094,14 +1053,15 @@ export function SeatLayoutEditor({
 
             <div className="room-summary-actions">
               <Button type="submit" loading={saving}>
-                {mode === 'create' ? 'Lưu phòng chiếu mới' : 'Lưu thay đổi phòng chiếu'}
+                {mode === 'create' ? 'Lưu phòng chiếu mới' : 'Lưu thay đổi'}
               </Button>
               <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
-                Hủy &amp; Quay lại
+                Hủy
               </Button>
             </div>
           </div>
         </aside>
+        </div>
       </form>
     </section>
   );

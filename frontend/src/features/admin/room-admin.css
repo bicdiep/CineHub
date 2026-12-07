@@ -672,8 +672,8 @@
 
 .room-mode-btn.is-selected {
   color: var(--color-text-inverse);
-  background: var(--color-primary-cobalt);
-  box-shadow: 0 2px 8px rgba(0, 39, 232, 0.24);
+  background: var(--color-primary-dark);
+  box-shadow: 0 2px 8px rgba(0, 119, 182, 0.24);
 }
 
 .room-mode-icon {
@@ -750,8 +750,8 @@
 
 .room-tool-btn.is-active {
   border-width: 2px;
-  border-color: var(--color-primary-cobalt);
-  box-shadow: 0 0 0 3px var(--color-cobalt-soft);
+  border-color: var(--color-primary-dark);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .room-tool-svg {
@@ -1089,11 +1089,374 @@
   opacity: 0.85;
 }
 
-.room-summary-actions {
+/* Compact Sticky Sidebar Tuning */
+.room-summary-sticky {
   display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.room-sidebar-section {
+  gap: var(--space-2);
+}
+.room-config-stack {
+  gap: var(--space-2);
+}
+.room-config-stack .field {
+  margin-bottom: 0;
+}
+.room-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.room-summary-actions .btn {
+  flex: 1 1 140px;
+}
+
+/* Compact Command Bar & Icon-Driven Room Console */
+.room-command-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.room-command-title {
+  min-width: 0;
+}
+
+.room-header-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.room-summary-actions .btn {
+.room-btn-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.room-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-deep);
+  background: var(--color-bg-surface);
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base);
+}
+
+.room-icon-btn.is-square {
+  width: var(--touch-target-min);
+  padding: 0;
+}
+
+.room-icon-btn:hover:not(:disabled) {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+}
+
+.room-icon-btn.is-active {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
+.room-icon-btn.is-primary {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  color: var(--color-text-inverse);
+}
+
+.room-icon-btn.is-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.room-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Segmented Status Tabs */
+.room-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.room-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.room-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-input);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-base), color var(--transition-base);
+}
+
+.room-tab-btn:hover {
+  color: var(--color-text-deep);
+  background: var(--color-bg-subtle);
+}
+
+.room-tab-btn.is-active {
+  color: var(--color-text-inverse);
+  background: var(--color-primary-dark);
+}
+
+.room-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.22);
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-black);
+  font-variant-numeric: tabular-nums;
+}
+
+.room-tab-btn:not(.is-active) .room-tab-badge {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
+/* Compact Room Card Summary & Icon Actions */
+.room-compact-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.room-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-deep);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base);
+}
+
+.room-action-icon.is-square {
+  flex: 0 0 var(--touch-target-min);
+  width: var(--touch-target-min);
+  padding: 0;
+}
+
+.room-action-icon:hover:not(:disabled) {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
+.room-action-icon.is-primary {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  color: var(--color-text-inverse);
+}
+
+.room-action-icon.is-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  color: var(--color-text-inverse);
+}
+
+.room-action-icon:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Quick Inspect Modal */
+.room-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(2, 11, 56, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overscroll-behavior: contain;
+}
+
+.room-modal-card {
   width: 100%;
+  max-width: 520px;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-modal);
+  box-shadow: var(--shadow-modal);
+}
+
+.room-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.room-modal-head .room-section-title {
+  margin-bottom: var(--space-1);
+}
+
+.room-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-deep);
+  font-size: 1rem;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.room-modal-close:hover {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-dark);
+}
+
+.room-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Balanced Horizontal Config Bar for SeatLayoutEditor */
+.room-editor-form {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.room-config-bar {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.room-config-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: end;
+}
+
+@media (min-width: 900px) {
+  .room-config-fields {
+    grid-template-columns: minmax(180px, 1.4fr) minmax(110px, 0.7fr) minmax(140px, 0.9fr) auto;
+    gap: var(--space-3);
+  }
+}
+
+.room-config-fields .field {
+  margin-bottom: 0;
+}
+
+.room-config-grid-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.room-config-grid-label {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-deep);
+}
+
+.room-config-grid-box .room-dim-compact {
+  width: 68px;
+}
+
+.room-config-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.room-templates-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.room-templates-label {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
 }

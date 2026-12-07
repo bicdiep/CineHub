@@ -211,7 +211,7 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
     setEditorState(null);
     if (mode === 'create') {
       showToast(
-        `Đã tạo ${roomLabel(saved.name)} (${saved.totalSeats} ghế mở bán · Sơ đồ v${saved.layoutVersion}).`,
+        `Đã tạo ${roomLabel(saved.name)} (${saved.totalSeats} ghế mở bán, Sơ đồ v${saved.layoutVersion}).`,
         'success',
       );
     } else if (saved.layoutRevisionCreated && (saved.preservedShowtimeCount ?? 0) > 0) {
@@ -253,29 +253,58 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
 
   return (
     <section className="room-list-panel" aria-labelledby="rooms-mgmt-heading">
-      <div className="room-panel-header">
-        <div>
+      {/* Compact Header with Focused Actions */}
+      <header className="room-command-bar">
+        <div className="room-command-title">
           <h1 id="rooms-mgmt-heading" className="room-page-title">
-            Quản lý Phòng chiếu & Sơ đồ ghế
+            Quản lý Phòng chiếu
           </h1>
           <p className="room-page-subtitle">
-            Thiết lập phòng chiếu 2D / 3D / IMAX, bố trí ghế thường, VIP, ghế đôi và bảo toàn sơ đồ
-            cho các suất chiếu đang mở bán.
+            Thiết lập phòng 2D, 3D, IMAX và bố trí sơ đồ ghế ngồi.
           </p>
         </div>
-        <Button
-          type="button"
-          onClick={() => {
-            editRequestIdRef.current += 1;
-            setActionBusyId(null);
-            setConflictBanner(null);
-            setEditorState({ mode: 'create' });
-          }}
-        >
-          + Thêm phòng chiếu
-        </Button>
-      </div>
 
+        <div className="room-header-toolbar" role="toolbar" aria-label="Thao tác phòng chiếu">
+          <button
+            type="button"
+            className="room-icon-btn is-primary"
+            onClick={() => {
+              editRequestIdRef.current += 1;
+              setActionBusyId(null);
+              setConflictBanner(null);
+              setEditorState({ mode: 'create' });
+            }}
+          >
+            <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+            <span>Thêm phòng</span>
+          </button>
+
+          <button
+            type="button"
+            className="room-icon-btn is-square"
+            disabled={loading}
+            onClick={() => void refreshRooms()}
+            aria-label="Làm mới danh sách phòng"
+            title="Làm mới"
+          >
+            <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      {/* Compact Overview Strip */}
       <div className="room-kpi-grid" aria-label="Chỉ số tổng quan phòng chiếu">
         <div className="room-kpi-card">
           <span>Tổng số phòng</span>
@@ -290,52 +319,52 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
           <strong>{counts.inactive}</strong>
         </div>
         <div className="room-kpi-card">
-          <span>Ghế mở bán (phòng hoạt động)</span>
+          <span>Ghế mở bán</span>
           <strong>{totalVisibleBookableSeats}</strong>
         </div>
       </div>
 
+      {/* Unified Status Tabs + Screen Filter + Search */}
       <div className="room-card room-filters-card">
-        <div
-          className="tabs room-status-tabs"
-          role="tablist"
-          aria-label="Lọc theo trạng thái phòng"
-        >
+        <div className="room-tabs" role="tablist" aria-label="Lọc theo trạng thái phòng">
           <button
             type="button"
             role="tab"
             aria-selected={statusFilter === 'ALL'}
-            className={`tab ${statusFilter === 'ALL' ? 'is-active' : ''}`}
+            className={`room-tab-btn ${statusFilter === 'ALL' ? 'is-active' : ''}`}
             onClick={() => {
               if (statusFilter !== 'ALL') setLoading(true);
               setStatusFilter('ALL');
             }}
           >
-            Tất cả ({counts.all})
+            <span>Tất cả</span>
+            <span className="room-tab-badge">{counts.all}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={statusFilter === 'ACTIVE'}
-            className={`tab ${statusFilter === 'ACTIVE' ? 'is-active' : ''}`}
+            className={`room-tab-btn ${statusFilter === 'ACTIVE' ? 'is-active' : ''}`}
             onClick={() => {
               if (statusFilter !== 'ACTIVE') setLoading(true);
               setStatusFilter('ACTIVE');
             }}
           >
-            ✓ Đang hoạt động ({counts.active})
+            <span>Đang hoạt động</span>
+            <span className="room-tab-badge">{counts.active}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={statusFilter === 'INACTIVE'}
-            className={`tab ${statusFilter === 'INACTIVE' ? 'is-active' : ''}`}
+            className={`room-tab-btn ${statusFilter === 'INACTIVE' ? 'is-active' : ''}`}
             onClick={() => {
               if (statusFilter !== 'INACTIVE') setLoading(true);
               setStatusFilter('INACTIVE');
             }}
           >
-            ⊘ Ngừng hoạt động ({counts.inactive})
+            <span>Ngừng hoạt động</span>
+            <span className="room-tab-badge">{counts.inactive}</span>
           </button>
         </div>
 
@@ -390,8 +419,12 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                 }
               }}
             />
-            <button type="submit" className="btn btn-outline room-search-btn">
-              Tìm
+            <button type="submit" className="room-icon-btn">
+              <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+                <line x1="20" y1="20" x2="16.2" y2="16.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              <span>Tìm</span>
             </button>
           </form>
         </div>
@@ -445,8 +478,8 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
         <div className="room-card room-empty-state" role="status">
           <h2>Chưa có phòng chiếu phù hợp bộ lọc</h2>
           <p>
-            Hãy xóa bộ lọc tìm kiếm hoặc nhấn «+ Thêm phòng chiếu» để thiết lập phòng chiếu mới cùng
-            sơ đồ ghế.
+            Hãy xóa bộ lọc tìm kiếm hoặc nhấn «Thêm phòng» để thiết lập phòng chiếu mới cùng sơ đồ
+            ghế.
           </p>
         </div>
       ) : (
@@ -462,21 +495,20 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                     <div className="room-badges-row">
                       <span className="room-badge is-screen">{room.screenType}</span>
                       <span className="room-badge is-version">
-                        Sơ đồ v{room.layoutVersion} · {room.gridRows}×{room.gridCols}
+                        Sơ đồ v{room.layoutVersion} ({room.gridRows}×{room.gridCols})
                       </span>
                       <span
                         className={`room-badge ${
                           room.status === 'ACTIVE' ? 'is-status-active' : 'is-status-inactive'
                         }`}
                       >
-                        <span aria-hidden="true">{room.status === 'ACTIVE' ? '✓ ' : '⊘ '}</span>
                         {room.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
                       </span>
                     </div>
                   </div>
                   <div className="room-capacity-pill">
                     <strong>{room.totalSeats}</strong>
-                    <span>ghế mở bán</span>
+                    <span>ghế</span>
                   </div>
                 </div>
 
@@ -485,16 +517,14 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                     Thường: <strong>{room.seatTypeCounts.STANDARD}</strong>
                   </span>
                   <span className="room-seat-pill is-vip">
-                    <span aria-hidden="true">★ </span>VIP:{' '}
-                    <strong>{room.seatTypeCounts.VIP}</strong>
+                    VIP: <strong>{room.seatTypeCounts.VIP}</strong>
                   </span>
                   <span className="room-seat-pill is-couple">
-                    <span aria-hidden="true">♥ </span>Ghế đôi:{' '}
-                    <strong>{room.seatTypeCounts.COUPLE}</strong>
+                    Ghế đôi: <strong>{room.seatTypeCounts.COUPLE}</strong>
                   </span>
                   {room.blockedSeats > 0 && (
                     <span className="room-seat-pill is-blocked">
-                      <span aria-hidden="true">⊘ </span>Khóa: <strong>{room.blockedSeats}</strong>
+                      Khóa: <strong>{room.blockedSeats}</strong>
                     </span>
                   )}
                 </div>
@@ -505,7 +535,7 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                       <strong>{room.upcomingShowtimeCount} suất chiếu sắp tới</strong> (
                       {room.upcomingSoldSeatCount} vé đã bán
                       {room.upcomingHeldSeatCount > 0
-                        ? ` · ${room.upcomingHeldSeatCount} ghế đang giữ`
+                        ? `, ${room.upcomingHeldSeatCount} ghế đang giữ`
                         : ''}
                       )
                     </>
@@ -515,14 +545,20 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                 </p>
 
                 <div className="room-item-actions">
-                  <Button
+                  <button
                     type="button"
-                    variant="primary"
-                    loading={isBusy && !isConfirming}
+                    className="room-action-icon is-primary"
+                    disabled={isBusy && !isConfirming}
                     onClick={() => void handleOpenEdit(room.id)}
                   >
-                    Chỉnh sửa & Sơ đồ ghế
-                  </Button>
+                    <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <rect x="14" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
+                    </svg>
+                    <span>{isBusy && !isConfirming ? 'Đang mở…' : 'Sửa sơ đồ'}</span>
+                  </button>
 
                   {room.status === 'ACTIVE' ? (
                     isConfirming ? (
@@ -537,7 +573,7 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                           disabled={isBusy}
                           onClick={() => void handleDeactivate(room)}
                         >
-                          {isBusy ? 'Đang xử lý…' : 'Xác nhận vô hiệu hóa'}
+                          {isBusy ? 'Đang xử lý…' : 'Xác nhận'}
                         </button>
                         <button
                           type="button"
@@ -549,24 +585,44 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                         </button>
                       </div>
                     ) : (
-                      <Button
+                      <button
                         type="button"
-                        variant="outline"
+                        className="room-action-icon"
                         disabled={isBusy}
                         onClick={() => setConfirmDeactivateId(room.id)}
                       >
-                        Vô hiệu hóa
-                      </Button>
+                        <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            d="M18.36 6.64a9 9 0 1 1-12.73 0"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                          <line x1="12" y1="2" x2="12" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                        <span>Vô hiệu hóa</span>
+                      </button>
                     )
                   ) : (
-                    <Button
+                    <button
                       type="button"
-                      variant="outline"
+                      className="room-action-icon"
                       disabled={isBusy}
                       onClick={() => void handleActivate(room)}
                     >
-                      Kích hoạt lại
-                    </Button>
+                      <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <polyline
+                          points="20 6 9 17 4 12"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <span>Kích hoạt lại</span>
+                    </button>
                   )}
                 </div>
               </li>
