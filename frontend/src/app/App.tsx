@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AdminPortalPage } from '../features/admin/AdminPortalPage.js';
+import { AdminPricingPage } from '../features/admin/AdminPricingPage.js';
 import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
@@ -38,6 +39,7 @@ function Header() {
               <>
                 <Link to="/admin">Quản trị duyệt</Link>
                 <Link to="/admin/rooms">Quản lý phòng chiếu</Link>
+                <Link to="/admin/pricing">Quản lý giá vé</Link>
               </>
             )}
             <button
@@ -70,7 +72,9 @@ function Routes() {
   const history = path === '/history' || path === '/history/';
   const historyDetail = /^\/history\/(\d+)$/.exec(path);
   const adminRooms = path === '/admin/rooms' || path === '/admin/rooms/';
-  const adminApprovals = !adminRooms && (path === '/admin' || path.startsWith('/admin/'));
+  const adminPricing = path === '/admin/pricing' || path === '/admin/pricing/';
+  const adminApprovals =
+    !adminRooms && !adminPricing && (path === '/admin' || path.startsWith('/admin/'));
   const distributorNewMovie =
     path === '/distributor/movies/new' || path === '/distributor/movies/new/';
   const distributorEditMovie = matchPath('/distributor/movies/:id/edit', path);
@@ -82,7 +86,7 @@ function Routes() {
   // UC03: every signed-in role has a profile, so this page needs a session but no particular role.
   const profile = path === '/profile' || path === '/profile/';
   const requiredRole =
-    adminRooms || adminApprovals
+    adminRooms || adminPricing || adminApprovals
       ? 'ADMIN'
       : distributorRoute
         ? 'DISTRIBUTOR'
@@ -111,6 +115,9 @@ function Routes() {
   if (path === '/search' || path === '/search/') return <SearchPage />;
   if (adminRooms) {
     return guarded ? null : <AdminRoomsPage />;
+  }
+  if (adminPricing) {
+    return guarded ? null : <AdminPricingPage />;
   }
   if (adminApprovals) {
     return guarded ? null : <AdminPortalPage />;

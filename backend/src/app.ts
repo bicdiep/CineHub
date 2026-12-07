@@ -13,6 +13,7 @@ import {
 } from './modules/booking-ticketing/checkout.routes.js';
 import { CheckoutService } from './modules/booking-ticketing/checkout.service.js';
 import { createDistributorAdminModule } from './modules/distributor-admin/distributor-admin.module.js';
+import { createPricingModule } from './modules/distributor-admin/pricing.module.js';
 import { createRoomAdminModule } from './modules/distributor-admin/room-admin.module.js';
 import { createCatalogModule } from './modules/movie-catalog/catalog.module.js';
 import {
@@ -57,6 +58,7 @@ const distributorAdmin = createDistributorAdminModule({
   posterDir: env.POSTER_DIR,
 });
 export const roomAdmin = createRoomAdminModule({ pool, accounts });
+export const pricingAdmin = createPricingModule({ pool, accounts });
 
 export const app = express();
 
@@ -70,6 +72,7 @@ app.use('/api/v1', createCheckoutRouter(checkout, accounts));
 app.use('/api/v1', catalog.router);
 app.use('/api/v1', aiAssistant.router);
 app.use('/api/v1', roomAdmin.router);
+app.use('/api/v1', pricingAdmin.router);
 app.use('/api/v1', seatHoldRouter);
 app.use('/api', seatHoldRouter);
 app.use('/api/v1', distributorAdmin.router);
@@ -80,6 +83,7 @@ app.use((_request, response) => {
 
 app.use(accounts.errorHandler);
 app.use(roomAdmin.errorHandler);
+app.use(pricingAdmin.errorHandler);
 app.use(checkoutErrorHandler);
 app.use(aiErrorHandler);
 app.use(distributorAdmin.errorHandler);
