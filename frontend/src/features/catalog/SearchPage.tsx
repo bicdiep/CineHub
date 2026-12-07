@@ -33,7 +33,12 @@ function readCriteria(search: string): SearchCriteria {
   return {
     q: p.get('q') ?? '',
     genre: /^[1-9]\d*$/.test(p.get('genre') ?? '') ? p.get('genre')! : '',
-    status: status === 'NOW_SHOWING' || status === 'COMING_SOON' ? status : '',
+    status:
+      status === 'ALL'
+        ? ''
+        : status === 'COMING_SOON'
+          ? 'COMING_SOON'
+          : 'NOW_SHOWING',
     date: /^\d{4}-\d{2}-\d{2}$/.test(p.get('date') ?? '') ? p.get('date')! : '',
   };
 }
@@ -42,7 +47,8 @@ function toSearchString(c: SearchCriteria): string {
   const p = new URLSearchParams();
   if (c.q.trim()) p.set('q', c.q);
   if (c.genre) p.set('genre', c.genre);
-  if (c.status) p.set('status', c.status);
+  if (c.status === '') p.set('status', 'ALL');
+  else if (c.status === 'COMING_SOON') p.set('status', 'COMING_SOON');
   if (c.date) p.set('date', c.date);
   const s = p.toString();
   return s ? `?${s}` : '';
@@ -159,7 +165,7 @@ export function SearchPage() {
   }
 
   const hasCriteria = Boolean(
-    criteria.q.trim() || criteria.genre || criteria.status || criteria.date,
+    criteria.q.trim() || criteria.genre || criteria.status !== 'NOW_SHOWING' || criteria.date,
   );
 
   const activeFilterCount = (criteria.genre ? 1 : 0) + (criteria.date ? 1 : 0);

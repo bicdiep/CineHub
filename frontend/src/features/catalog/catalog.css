@@ -96,25 +96,71 @@
 }
 @media (max-width: 899px) {
   .hero-brand-panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
   }
-  .hero-brand-panel .hero-headline {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
-  }
-  .hero-brand-panel .featured-actions {
-    grid-column: 2;
-    grid-row: 1;
-    margin-top: 0;
-    justify-self: end;
-  }
-  .hero-brand-panel .featured-pitch {
-    grid-column: 1 / -1;
-    grid-row: 2;
+}
+
+.hero-feature-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hero-feature-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 5px var(--space-3);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0, 169, 255, 0.28);
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+}
+.hero-feature-pill svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Decorative Curved TV Bezel Icons */
+.hero-tv-bezel {
+  position: absolute;
+  right: var(--space-8);
+  bottom: var(--space-4);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(137, 207, 243, 0.55);
+  color: var(--color-primary-dark);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.hero-tv-led {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  box-shadow: 0 0 8px rgba(0, 169, 255, 0.75);
+}
+.hero-tv-icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+@media (max-width: 899px) {
+  .hero-tv-bezel {
+    display: none;
   }
 }
 .hero-headline {
@@ -1308,6 +1354,11 @@
 .search-input.has-icon {
   padding-left: calc(var(--space-3) + 26px);
   padding-right: calc(var(--touch-target-min) + var(--space-1));
+}
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
 }
 .search-input:focus-visible {
   border-color: var(--color-primary-cobalt);

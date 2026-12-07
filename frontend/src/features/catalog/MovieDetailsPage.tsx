@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { formatDate, formatDuration, formatPrice } from '../../shared/utils/format.js';
@@ -7,22 +7,6 @@ import type { MovieDetails, Showtime } from './catalogApi.js';
 import { LoadError } from './LoadError.js';
 import { MovieUnavailable } from './MovieUnavailable.js';
 import { useMovieWithShowtimes } from './useMovieWithShowtimes.js';
-
-interface GalleryFrame {
-  id: string;
-  label: string;
-  objectPosition: string;
-  toneClass: string;
-}
-
-const GALLERY_FRAMES: GalleryFrame[] = [
-  { id: 'frame-1', label: 'Toàn cảnh nhân vật', objectPosition: '50% 20%', toneClass: 'tone-daylight' },
-  { id: 'frame-2', label: 'Cận cảnh biểu cảm', objectPosition: '50% 42%', toneClass: 'tone-warm' },
-  { id: 'frame-3', label: 'Ánh sáng hoàng hôn', objectPosition: '25% 65%', toneClass: 'tone-sunset' },
-  { id: 'frame-4', label: 'Khung hình ban đêm', objectPosition: '75% 30%', toneClass: 'tone-cobalt' },
-  { id: 'frame-5', label: 'Khoảnh khắc đối thoại', objectPosition: '35% 50%', toneClass: 'tone-neutral' },
-  { id: 'frame-6', label: 'Bối cảnh thành phố', objectPosition: '65% 75%', toneClass: 'tone-crisp' },
-];
 
 /** Screen 04 - Movie Details, step 1/5 (UC06 steps 1-3, A1-A3). */
 export function MovieDetailsPage({ movieId }: { movieId: string }) {
@@ -67,21 +51,11 @@ export function BackLink({ to, label }: { to: string; label: string }) {
 
 function MovieDetailsView({ movie, showtimes }: { movie: MovieDetails; showtimes: Showtime[] }) {
   const [trailerMessage, setTrailerMessage] = useState(false);
-  const [activeFrame, setActiveFrame] = useState<GalleryFrame | null>(null);
   const formats = formatsOf(showtimes);
   const fromPrice = lowestPrice(showtimes);
   const hasShowtimes = showtimes.length > 0;
   const releaseYear = movie.releaseDate?.slice(0, 4) || '2025';
   const groupLabel = movie.group === 'COMING_SOON' ? 'Sắp chiếu' : 'Đang chiếu';
-
-  useEffect(() => {
-    if (!activeFrame) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveFrame(null);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [activeFrame]);
 
   return (
     <>
@@ -205,63 +179,6 @@ function MovieDetailsView({ movie, showtimes }: { movie: MovieDetails; showtimes
               </div>
             </div>
           </div>
-
-          <a href="#gallery-title" className="details-scroll-cue">
-            <span>Khoảnh khắc phim</span>
-            <svg
-              className="details-gallery-chevron"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </a>
-        </div>
-
-        {/* Gentle CineHub Airy Canvas for Gallery */}
-        <div className="details-cobalt-canvas">
-          {/* Editorial Gallery Grid */}
-          <section className="details-gallery-section" aria-labelledby="gallery-title">
-            <h2 id="gallery-title" className="details-gallery-title-sr">
-              Khoảnh khắc phim
-            </h2>
-
-            <div className="details-gallery-grid">
-              {GALLERY_FRAMES.map((frame) => (
-                <button
-                  key={frame.id}
-                  type="button"
-                  className={`details-gallery-item ${frame.toneClass}`}
-                  onClick={() => setActiveFrame(frame)}
-                  aria-label={`Xem khung hình: ${frame.label}`}
-                >
-                  {movie.posterUrl ? (
-                    <img
-                      src={movie.posterUrl}
-                      alt={`${movie.title} - ${frame.label}`}
-                      className="details-gallery-img"
-                      style={{ objectPosition: frame.objectPosition }}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="details-gallery-placeholder" aria-hidden="true">
-                      {frame.label}
-                    </span>
-                  )}
-                  <span className="details-gallery-caption">{frame.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <blockquote className="details-quote">
-              “{movie.synopsis.split(/[.!?]/)[0] || movie.title}.”
-            </blockquote>
-          </section>
         </div>
 
         {/* White Editorial Footer Strip + Showtime Preview Strip */}
@@ -301,43 +218,6 @@ function MovieDetailsView({ movie, showtimes }: { movie: MovieDetails; showtimes
           )}
         </footer>
       </article>
-
-      {activeFrame && (
-        <div
-          className="details-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="lightbox-title"
-          onClick={() => setActiveFrame(null)}
-        >
-          <div className="details-lightbox-card" onClick={(e) => e.stopPropagation()}>
-            <div className="details-lightbox-head">
-              <h3 id="lightbox-title" className="details-lightbox-title">
-                {movie.title} — {activeFrame.label}
-              </h3>
-              <button
-                type="button"
-                className="details-lightbox-close"
-                onClick={() => setActiveFrame(null)}
-                aria-label="Đóng khung hình"
-              >
-                ✕
-              </button>
-            </div>
-            <div className={`details-lightbox-media ${activeFrame.toneClass}`}>
-              {movie.posterUrl ? (
-                <img
-                  src={movie.posterUrl}
-                  alt={`${movie.title} - ${activeFrame.label}`}
-                  style={{ objectPosition: activeFrame.objectPosition }}
-                />
-              ) : (
-                <span className="details-gallery-placeholder">{activeFrame.label}</span>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="sticky-bar">
         <div className="sticky-bar-inner">
