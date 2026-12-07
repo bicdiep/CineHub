@@ -6,6 +6,9 @@ import { useAuth } from '../auth/AuthContext.js';
 import { DistributorStatusNotice } from '../auth/StatusNotice.js';
 import { extractDistributorErrorMessage, isSessionExpiredError } from './distributorApi.js';
 import { RevenueBreakdown } from './RevenueBreakdown.js';
+import { ShareChart, TrendChart } from './RevenueCharts.js';
+import type { ShareKind, TrendKind } from './RevenueCharts.js';
+import { movieSlices, ticketTypeSlices, trendPoints } from './revenueSlices.js';
 import { fetchRevenue } from './revenueApi.js';
 import type { RevenueReport } from './revenueApi.js';
 
@@ -49,6 +52,10 @@ export function RevenuePage() {
   const [customTo, setCustomTo] = useState(today);
   const [movieId, setMovieId] = useState('');
   const [showtimeId, setShowtimeId] = useState('');
+  // Held here so the chosen chart types survive a change of filters.
+  const [trendKind, setTrendKind] = useState<TrendKind>('column');
+  const [movieKind, setMovieKind] = useState<ShareKind>('pie');
+  const [typeKind, setTypeKind] = useState<ShareKind>('pie');
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
 
@@ -294,6 +301,34 @@ export function RevenuePage() {
                 <p className="distributor-note" role="status">
                   Không có doanh số trong kỳ này.
                 </p>
+              )}
+
+              {report.totals.tickets > 0 && (
+                <>
+                  <TrendChart
+                    title="Diễn biến doanh thu"
+                    points={trendPoints(report, today)}
+                    kind={trendKind}
+                    onKind={setTrendKind}
+                  />
+                  <div className="revenue-shares">
+                    {/* A split by film says nothing when only one film is in the figures. */}
+                    {report.byMovie.length > 1 && (
+                      <ShareChart
+                        title="Tỷ trọng theo phim"
+                        slices={movieSlices(report)}
+                        kind={movieKind}
+                        onKind={setMovieKind}
+                      />
+                    )}
+                    <ShareChart
+                      title="Tỷ trọng theo loại vé"
+                      slices={ticketTypeSlices(report)}
+                      kind={typeKind}
+                      onKind={setTypeKind}
+                    />
+                  </div>
+                </>
               )}
 
               {report.totals.tickets > 0 && (
