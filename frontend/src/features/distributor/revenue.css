@@ -1,0 +1,136 @@
+/* UC14 View Film Revenue (design_rules.md tokens only) */
+
+.revenue-panel {
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.revenue-panel h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-title-section);
+  color: var(--color-text-deep);
+}
+
+.revenue-filters {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.revenue-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.revenue-fields label {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-muted);
+}
+
+.revenue-fields input,
+.revenue-fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-body);
+  color: var(--color-text-deep);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+.revenue-fields input[aria-invalid='true'] {
+  border-color: var(--color-error-border);
+}
+
+.revenue-period {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+}
+
+.revenue-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.revenue-totals dt {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-muted);
+}
+
+.revenue-totals dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-title-page);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-deep);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.revenue-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.revenue-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-body);
+}
+
+.revenue-table th,
+.revenue-table td {
+  padding: var(--space-2);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.revenue-table thead th {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  background: var(--color-bg-subtle);
+}
+
+.revenue-table tbody th {
+  width: 100%;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-deep);
+}
+
+.revenue-table .is-number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.revenue-bar {
+  display: block;
+  height: var(--space-2);
+  margin-top: var(--space-1);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-full);
+}
+
+.revenue-bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary-dark);
+  border-radius: var(--radius-full);
+}
