@@ -13,7 +13,7 @@ import {
 } from './distributorApi.js';
 import type { DistributorMovie } from './distributorApi.js';
 
-const PRESET_TIMES = ['09:30', '12:00', '14:30', '17:00', '19:30', '21:30'];
+const DEFAULT_TIME_SLOTS = ['09:30', '12:00', '14:30', '17:00', '18:00', '19:30', '20:30', '21:30'];
 
 function todayIsoDate(): string {
   const now = new Date();
@@ -36,6 +36,7 @@ export function ShowtimeRequestPage() {
   const [movieId, setMovieId] = useState('');
   const [startDate, setStartDate] = useState(defaultDate);
   const [endDate, setEndDate] = useState(defaultDate);
+  const [availableTimes, setAvailableTimes] = useState<string[]>(DEFAULT_TIME_SLOTS);
   const [preferredTimes, setPreferredTimes] = useState<string[]>(['18:00', '20:30']);
   const [customTime, setCustomTime] = useState('');
   const [screeningsPerDay, setScreeningsPerDay] = useState('4');
@@ -128,10 +129,12 @@ export function ShowtimeRequestPage() {
       setError('Vui lòng nhập khung giờ hợp lệ theo định dạng HH:mm (ví dụ 18:30).');
       return;
     }
+    setAvailableTimes((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed].sort()));
     if (!preferredTimes.includes(trimmed) && preferredTimes.length >= maxSlots) {
       setError(
-        `Số suất mỗi ngày là ${maxSlots}, bạn chỉ có thể chọn tối đa ${maxSlots} khung giờ.`,
+        `Đã thêm khung giờ ${trimmed} vào danh sách. Số suất mỗi ngày là ${maxSlots}, hãy bỏ chọn 1 khung giờ khác nếu muốn chọn ${trimmed}.`,
       );
+      setCustomTime('');
       return;
     }
     setError('');
@@ -341,27 +344,25 @@ export function ShowtimeRequestPage() {
                   </span>
                 </span>
                 <div className="sr-time-grid" role="group" aria-label="Chọn nhanh khung giờ">
-                  {Array.from(new Set([...PRESET_TIMES, ...preferredTimes]))
-                    .sort()
-                    .map((slot) => {
-                      const selected = preferredTimes.includes(slot);
-                      const disabledSlot = submitting || (!selected && reachedMaxSlots);
-                      return (
-                        <button
-                          key={slot}
-                          type="button"
-                          className={`sr-time-tile ${selected ? 'is-selected' : ''}`}
-                          aria-pressed={selected}
-                          onClick={() => togglePresetTime(slot)}
-                          disabled={disabledSlot}
-                        >
-                          <span className="sr-time-check" aria-hidden="true">
-                            {selected ? '✓' : ''}
-                          </span>
-                          <span>{slot}</span>
-                        </button>
-                      );
-                    })}
+                  {availableTimes.map((slot) => {
+                    const selected = preferredTimes.includes(slot);
+                    const disabledSlot = submitting || (!selected && reachedMaxSlots);
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        className={`sr-time-tile ${selected ? 'is-selected' : ''}`}
+                        aria-pressed={selected}
+                        onClick={() => togglePresetTime(slot)}
+                        disabled={disabledSlot}
+                      >
+                        <span className="sr-time-check" aria-hidden="true">
+                          {selected ? '✓' : ''}
+                        </span>
+                        <span>{slot}</span>
+                      </button>
+                    );
+                  })}
                 </div>
                 <div className="sr-custom-time-row">
                   <label htmlFor={customTimeId} className="sr-only">
@@ -373,13 +374,19 @@ export function ShowtimeRequestPage() {
                     type="time"
                     value={customTime}
                     onChange={(e) => setCustomTime(e.target.value)}
-                    disabled={submitting || reachedMaxSlots}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addCustomTime();
+                      }
+                    }}
+                    disabled={submitting}
                   />
                   <button
                     type="button"
                     className="sr-add-time-btn"
                     onClick={addCustomTime}
-                    disabled={submitting || !customTime || reachedMaxSlots}
+                    disabled={submitting || !customTime}
                   >
                     + Thêm giờ
                   </button>

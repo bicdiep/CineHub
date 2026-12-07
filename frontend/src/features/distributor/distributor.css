@@ -687,7 +687,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: var(--space-4);
 }
 
@@ -964,4 +964,24 @@
 
 .sr-custom-time-input {
   max-width: 150px;
+}
+
+@media (hover: hover) {
+  .sr-time-tile:not(:disabled):not(.is-selected):hover,
+  .sr-add-time-btn:not(:disabled):hover {
+    border-color: var(--color-primary-dark);
+    background: var(--color-primary-soft);
+  }
+  .portal-view-btn:not(.is-active):hover {
+    color: var(--color-primary-dark);
+    background: var(--color-primary-soft);
+  }
+}
+
+.portal-view-btn:focus-visible,
+.portal-submit-btn:focus-visible,
+.sr-time-tile:focus-visible,
+.sr-add-time-btn:focus-visible {
+  outline: 2.5px solid var(--color-primary-cobalt);
+  outline-offset: 2px;
 }
