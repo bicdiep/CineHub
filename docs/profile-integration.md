@@ -38,9 +38,12 @@ approval status only restricts the Distributor Portal (UC11-UC14).
 
 ### Avatar
 
-- Body is the raw file (`Content-Type: image/jpeg`, `image/png` or `image/webp`), up to 5 MB (UC03
-  step 4). The type is decided from the first bytes (magic numbers), not from the header or the
+- Body is the raw file (`Content-Type: image/jpeg`, `image/png` or `image/webp`), under 5 MB (UC03
+  step 4; exactly 5 MB is refused). The type is decided from the first bytes (magic numbers), not from the header or the
   file name.
+- The header shows the avatar (or the initial) and the name, and links to the profile. If the file
+  is missing on this server (a shared database, files kept per machine), the initial is shown.
+- A change of the avatar alone does not send or validate the text fields.
 - On the page the avatar is chosen (preview) or removed and is **saved together with the other
   fields by "Lưu thay đổi"**: the text fields are sent first, then the avatar. If the avatar is
   rejected (UC03 A1) the previous avatar is kept and the message is shown.
@@ -84,8 +87,8 @@ On the page this is the "Đổi mật khẩu" tab (UC03 A2); both tabs stay moun
    only checks 8+ characters. Change Password enforces the full rule; aligning UC01 is a separate fix.
 4. UC24 A3 ("You have unsaved changes. Log out anyway?") is not done: it belongs to Log Out and needs
    a shared dirty-form flag. The Profile form already knows when it is dirty.
-5. Step 1 says the user opens the profile from the avatar/name in the header; the header currently
-   has a "Hồ sơ" link because the session does not carry the name or avatar yet.
+5. Step 1 (open the profile from the avatar/name in the header) is done since SCRUM-185; the
+   "Hồ sơ" link stays as well.
 6. The `genres` table has no reference seed (only `database/seeds/demo.sql` fills it), so on a clean
    database the Customer sees "Hiện chưa có thể loại nào để chọn". Genre seeding belongs to the catalogue.
 7. Not done: rate limiting of the current-password check (`login_attempts`, open item 1 of
