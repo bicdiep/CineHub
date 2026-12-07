@@ -163,7 +163,7 @@ export function ShowtimeRequestPage() {
   }
 
   return (
-    <div className="distributor-portal">
+    <div className="distributor-portal sr-page-shell">
       <div className="distributor-back-row">
         <Link to="/distributor" className="distributor-back-link">
           ← Quay lại Cổng Nhà phân phối
@@ -192,7 +192,7 @@ export function ShowtimeRequestPage() {
       )}
 
       {!loading && !loadError && approvedMovies.length === 0 && (
-        <section className="distributor-form-card">
+        <section className="sr-form-card">
           <p className="distributor-note">
             Bạn chưa có phim nào ở trạng thái Đã duyệt (Approved) để xin suất chiếu. Hãy gửi hồ sơ
             phim và chờ Quản trị viên phê duyệt trước.
@@ -206,7 +206,7 @@ export function ShowtimeRequestPage() {
       )}
 
       {!loading && !loadError && approvedMovies.length > 0 && (
-        <section className="distributor-form-card" aria-label="Biểu mẫu xin suất chiếu">
+        <section className="sr-form-card" aria-label="Biểu mẫu xin suất chiếu">
           <form className="sr-page-form" onSubmit={handleSubmit} noValidate>
             {error && (
               <div className="distributor-error-box" role="alert">
@@ -232,7 +232,7 @@ export function ShowtimeRequestPage() {
               </select>
             </div>
 
-            <div className="distributor-field-row">
+            <div className="sr-schedule-row">
               <div className="distributor-field">
                 <label htmlFor="sr-start-date">Từ ngày</label>
                 <input
@@ -256,26 +256,25 @@ export function ShowtimeRequestPage() {
                   required
                 />
               </div>
-            </div>
-
-            <div className="distributor-field">
-              <label htmlFor="sr-per-day">Số suất chiếu mỗi ngày</label>
-              <input
-                id="sr-per-day"
-                type="number"
-                min={1}
-                max={20}
-                step={1}
-                value={screeningsPerDay}
-                onChange={(e) => setScreeningsPerDay(e.target.value)}
-                disabled={submitting}
-                required
-              />
+              <div className="distributor-field">
+                <label htmlFor="sr-per-day">Số suất / ngày</label>
+                <input
+                  id="sr-per-day"
+                  type="number"
+                  min={1}
+                  max={20}
+                  step={1}
+                  value={screeningsPerDay}
+                  onChange={(e) => setScreeningsPerDay(e.target.value)}
+                  disabled={submitting}
+                  required
+                />
+              </div>
             </div>
 
             <div className="distributor-field">
               <span className="distributor-field-label">Khung giờ mong muốn</span>
-              <div className="sr-time-chips" role="group" aria-label="Chọn nhanh khung giờ">
+              <div className="sr-time-grid" role="group" aria-label="Chọn nhanh khung giờ">
                 {Array.from(new Set([...PRESET_TIMES, ...preferredTimes]))
                   .sort()
                   .map((slot) => {
@@ -284,12 +283,15 @@ export function ShowtimeRequestPage() {
                       <button
                         key={slot}
                         type="button"
-                        className={`sr-time-chip ${selected ? 'is-selected' : ''}`}
+                        className={`sr-time-tile ${selected ? 'is-selected' : ''}`}
                         aria-pressed={selected}
                         onClick={() => togglePresetTime(slot)}
                         disabled={submitting}
                       >
-                        {slot}
+                        <span className="sr-time-check" aria-hidden="true">
+                          {selected ? '✓' : ''}
+                        </span>
+                        <span>{slot}</span>
                       </button>
                     );
                   })}
@@ -305,14 +307,14 @@ export function ShowtimeRequestPage() {
                   onChange={(e) => setCustomTime(e.target.value)}
                   disabled={submitting}
                 />
-                <Button
+                <button
                   type="button"
-                  variant="outline"
+                  className="sr-add-time-btn"
                   onClick={addCustomTime}
                   disabled={submitting || !customTime}
                 >
-                  Thêm giờ
-                </Button>
+                  + Thêm giờ
+                </button>
               </div>
             </div>
 
@@ -338,9 +340,9 @@ export function ShowtimeRequestPage() {
               >
                 Hủy
               </Button>
-              <button type="submit" className="portal-submit-btn" disabled={submitting}>
+              <Button type="submit" variant="primary" disabled={submitting}>
                 {submitting ? 'Đang gửi…' : 'Gửi yêu cầu suất chiếu'}
-              </button>
+              </Button>
             </div>
           </form>
         </section>
