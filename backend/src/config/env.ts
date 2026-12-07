@@ -29,6 +29,17 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default(fileURLToPath(new URL('../../../uploads/posters', import.meta.url))),
+  // Supabase Storage for avatars and posters. Both values set: files go to the buckets below;
+  // either one empty: the local folders above. The service_role key stays on the server.
+  SUPABASE_URL: z
+    .string()
+    .trim()
+    .url()
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().trim().optional().default(''),
+  SUPABASE_AVATAR_BUCKET: z.string().trim().min(1).default('avatars'),
+  SUPABASE_POSTER_BUCKET: z.string().trim().min(1).default('posters'),
   ALLOWED_ORIGINS: z
     .string()
     .default('http://localhost:5173,http://localhost:8080')

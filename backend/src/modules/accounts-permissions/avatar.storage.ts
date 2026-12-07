@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { LocalFileStore } from '../../storage/file-store.js';
+import type { FileStore } from '../../storage/file-store.js';
 
 /** UC03 step 4: JPG/JPEG, PNG or WEBP, under 5 MB (a file of exactly 5 MB is refused). */
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
@@ -43,43 +43,34 @@ export function avatarVersion(storedName: string | null): string | null {
   return storedName.slice(storedName.indexOf('-') + 1, storedName.lastIndexOf('.'));
 }
 
-/** Avatars live in one directory on the CineHub server; the database keeps only the file name. */
+/**
+ * Avatars live in one file store (a local folder, or a Supabase Storage bucket); the database keeps
+ * only the file name.
+ */
 export class AvatarStorage {
-  private readonly dir: string;
+  private readonly store: FileStore;
 
-  constructor(dir: string) {
-    this.dir = path.resolve(dir);
+  /** A string is a local folder. */
+  constructor(store: FileStore | string) {
+    this.store = typeof store === 'string' ? new LocalFileStore(store) : store;
   }
 
-  /** Writes to a temporary name and renames, so a reader never sees a half-written file. */
   async save(userId: string, buffer: Buffer, kind: AvatarKind): Promise<string> {
     const name = `${userId}-${randomUUID()}.${kind}`;
-    await mkdir(this.dir, { recursive: true });
-    const temporary = path.join(this.dir, `.${name}.tmp`);
-    try {
-      await writeFile(temporary, buffer, { flag: 'wx' });
-      await rename(temporary, path.join(this.dir, name));
-    } catch (error) {
-      await unlink(temporary).catch(() => undefined);
-      throw error;
-    }
+    await this.store.put(name, buffer, MIME_BY_KIND[kind]);
     return name;
   }
 
   /** Best effort: a leftover file is harmless, a failed profile request because of it is not. */
   async remove(storedName: string | null): Promise<void> {
     if (!storedName || !STORED_NAME.test(storedName)) return;
-    await unlink(path.join(this.dir, storedName)).catch(() => undefined);
+    await this.store.remove(storedName).catch(() => undefined);
   }
 
   async read(storedName: string): Promise<{ data: Buffer; mimeType: string } | null> {
     const match = STORED_NAME.exec(storedName);
     if (!match) return null;
-    try {
-      const data = await readFile(path.join(this.dir, storedName));
-      return { data, mimeType: MIME_BY_KIND[match[1] as AvatarKind] };
-    } catch {
-      return null;
-    }
+    const data = await this.store.get(storedName).catch(() => null);
+    return data ? { data, mimeType: MIME_BY_KIND[match[1] as AvatarKind] } : null;
   }
 }

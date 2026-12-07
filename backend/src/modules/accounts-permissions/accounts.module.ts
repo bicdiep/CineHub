@@ -6,6 +6,7 @@ import { PgAccountsRepository } from './accounts.repository.js';
 import { accountsErrorHandler, createAccountsRouter } from './accounts.routes.js';
 import { AccountsService } from './accounts.service.js';
 import type { AccountsConfig, SessionRevocationHook } from './accounts.types.js';
+import type { FileStore } from '../../storage/file-store.js';
 import { AvatarStorage } from './avatar.storage.js';
 import { DistributorStatusService } from './distributor-status.service.js';
 import { createProfileRouter } from './profile.routes.js';
@@ -18,8 +19,9 @@ export interface AccountsModuleDeps {
   secureCookies: boolean;
   /** Required, not optional: without it, logout would leave seats held. */
   revocation: SessionRevocationHook;
-  /** Where UC03 avatars are stored on the server. Defaults to ./uploads/avatars. */
+  /** Where UC03 avatars are stored: a file store, or a local folder (default ./uploads/avatars). */
   avatarDir?: string;
+  avatarStore?: FileStore;
 }
 
 export interface AccountsModule {
@@ -48,7 +50,7 @@ export function createAccountsModule(deps: AccountsModuleDeps): AccountsModule {
   });
   const profileService = new ProfileService(
     deps.pool,
-    new AvatarStorage(deps.avatarDir ?? path.resolve('uploads', 'avatars')),
+    new AvatarStorage(deps.avatarStore ?? deps.avatarDir ?? path.resolve('uploads', 'avatars')),
     deps.revocation,
     deps.config.bcryptCost,
   );
