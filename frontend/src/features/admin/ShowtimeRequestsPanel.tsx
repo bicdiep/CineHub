@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { navigate, useLocation } from '../../app/router.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { FilterChip } from '../../shared/components/Chip/FilterChip.js';
-import { formatDuration, formatShowtime, roomLabel } from '../../shared/utils/format.js';
+import { formatDuration, roomLabel } from '../../shared/utils/format.js';
 import {
   ADMIN_PAGE_SIZE,
   SHOWTIME_REQUEST_ALREADY_REVIEWED_MESSAGE,
@@ -13,6 +13,7 @@ import {
   extractShowtimeRequestErrorMessage,
   fetchAdminShowtimeRequestDetail,
   fetchAdminShowtimeRequests,
+  formatAdminDateTimeVi,
   formatDateRangeVi,
   formatOccupiedSlotInterval,
   getShowtimeRequestBlockReason,
@@ -163,7 +164,7 @@ export function RoomAvailabilityList({
                   >
                     {room.slots.map((slot) => (
                       <li key={slot.showtimeId} className="admin-slot-item">
-                        {formatOccupiedSlotInterval(slot)} · {slot.movieTitle}
+                        {formatOccupiedSlotInterval(slot)} — {slot.movieTitle}
                       </li>
                     ))}
                   </ul>
@@ -186,7 +187,7 @@ export function LinkedShowtimesList({ showtimes }: { showtimes: LinkedShowtimeIt
         {showtimes.map((st) => (
           <li key={st.id} className="admin-slot-item admin-linked-showtime-item">
             <span>
-              {roomLabel(st.roomName)} ({st.screenType}) ·{' '}
+              {roomLabel(st.roomName)} ({st.screenType}) —{' '}
               {formatOccupiedSlotInterval({
                 startTime: st.startTime,
                 occupiedUntil: st.endTime,
@@ -238,6 +239,7 @@ export function ShowtimeRequestsPanel({ onToast }: Props) {
     null,
   );
   const [acceptedBanner, setAcceptedBanner] = useState<AdminShowtimeRequestItem | null>(null);
+  const detailCardRef = useRef<HTMLElement | null>(null);
 
   const nextLoginPath = `${path}${search}`;
 
@@ -358,6 +360,11 @@ export function ShowtimeRequestsPanel({ onToast }: Props) {
   function handleSelectItem(requestId: string) {
     setSelectedId(requestId);
     resetRejectForm();
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      requestAnimationFrame(() => {
+        detailCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   }
 
   async function submitDecision(action: ShowtimeRequestReviewAction) {
@@ -584,7 +591,7 @@ export function ShowtimeRequestsPanel({ onToast }: Props) {
                           <p className="admin-item-title">{item.movieTitle}</p>
                           <p className="admin-item-meta">NPH: {item.distributorName}</p>
                           <p className="admin-item-meta">
-                            {item.screeningsPerDay} suất/ngày ·{' '}
+                            {item.screeningsPerDay} suất/ngày,{' '}
                             {formatDateRangeVi(item.dateFrom, item.dateTo)}
                           </p>
                           <p className="admin-item-meta">Khung giờ: {timesPreview}</p>
@@ -640,7 +647,11 @@ export function ShowtimeRequestsPanel({ onToast }: Props) {
           </div>
 
           {view && (
-            <section className="admin-detail-card" aria-label="Chi tiết yêu cầu suất chiếu">
+            <section
+              ref={detailCardRef}
+              className="admin-detail-card"
+              aria-label="Chi tiết yêu cầu suất chiếu"
+            >
               <div className="admin-detail-head">
                 <h3 className="admin-detail-title">{view.movieTitle}</h3>
                 <span className={BADGE_CONFIG[view.status].className}>
@@ -677,7 +688,9 @@ export function ShowtimeRequestsPanel({ onToast }: Props) {
                   <p className="admin-item-meta">
                     Trạng thái NPH: {view.distributorActive ? 'Đang hoạt động' : 'Không hoạt động'}
                   </p>
-                  <p className="admin-item-meta">Gửi lúc: {formatShowtime(view.createdAt)}</p>
+                  <p className="admin-item-meta">
+                    Gửi lúc: {formatAdminDateTimeVi(view.createdAt)}
+                  </p>
                 </div>
               </div>
 
@@ -724,7 +737,7 @@ export function ShowtimeRequestsPanel({ onToast }: Props) {
                     </div>
                     <div className="admin-meta-row">
                       <dt>Thời gian xử lý</dt>
-                      <dd>{view.reviewedAt ? formatShowtime(view.reviewedAt) : '—'}</dd>
+                      <dd>{view.reviewedAt ? formatAdminDateTimeVi(view.reviewedAt) : '—'}</dd>
                     </div>
                   </>
                 )}
@@ -790,7 +803,7 @@ export function ShowtimeRequestsPanel({ onToast }: Props) {
                   reasonError={reasonError}
                   approveLabel="Chấp nhận"
                   approveDisabled={blockReason !== null}
-                  rejectPlaceholder="Nhập lý do từ chối yêu cầu suất chiếu để gửi thông báo..."
+                  rejectPlaceholder="Nhập lý do từ chối yêu cầu suất chiếu để gửi thông báo…"
                   onOpenReject={() => {
                     setRejectMode(true);
                     setReasonError('');

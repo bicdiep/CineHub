@@ -371,6 +371,13 @@ function getVietnamDateTimeParts(iso: string): VietnamDateTimeParts | null {
   };
 }
 
+/** Formats an ISO timestamp in Asia/Ho_Chi_Minh as `HH:mm, DD/MM/YYYY` (no middle dot). */
+export function formatAdminDateTimeVi(iso: string): string {
+  const parts = getVietnamDateTimeParts(iso);
+  if (!parts) return '—';
+  return `${parts.time}, ${parts.date}`;
+}
+
 /**
  * Formats an occupied room interval in Asia/Ho_Chi_Minh (+07:00).
  * Overnight slots crossing midnight display both start and end dates.
@@ -385,7 +392,7 @@ export function formatOccupiedSlotInterval(slot: {
   if (!start || !end) return '—';
   const cleaningLabel = `(gồm ${slot.cleaningMinutes}p dọn)`;
   if (start.date === end.date) {
-    return `${start.time} – ${end.time} ${cleaningLabel} · ${start.date}`;
+    return `${start.time} – ${end.time} ${cleaningLabel}, ${start.date}`;
   }
   return `${start.time} (${start.date}) – ${end.time} (${end.date}) ${cleaningLabel}`;
 }

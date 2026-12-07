@@ -159,6 +159,7 @@
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
@@ -318,6 +319,7 @@
   margin: 0;
   color: var(--color-text-deep);
   font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
@@ -409,6 +411,7 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 
 .admin-detail-card .notice,
@@ -432,10 +435,12 @@
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-5);
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border);
+  background: var(--color-glass-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-card);
 }
 
 .admin-tag-list-inline {
@@ -525,6 +530,7 @@
   color: var(--color-text-deep);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 

@@ -4,10 +4,11 @@ import { useAuth } from '../auth/AuthContext.js';
 import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
-import { formatDuration, formatShowtime } from '../../shared/utils/format.js';
+import { formatDuration } from '../../shared/utils/format.js';
 import {
   extractShowtimeRequestErrorMessage,
   fetchShowtimeRequestHandoff,
+  formatAdminDateTimeVi,
   formatDateRangeVi,
   isSafePosterUrl,
   isSessionExpiredError,
@@ -204,7 +205,8 @@ export function ShowtimeScheduleHandoffPanel() {
                     (draft.reviewedBy ? `Quản trị #${draft.reviewedBy}` : '—')}
                 </p>
                 <p className="admin-item-meta">
-                  Thời gian chấp nhận: {draft.reviewedAt ? formatShowtime(draft.reviewedAt) : '—'}
+                  Thời gian chấp nhận:{' '}
+                  {draft.reviewedAt ? formatAdminDateTimeVi(draft.reviewedAt) : '—'}
                 </p>
               </div>
             </div>
