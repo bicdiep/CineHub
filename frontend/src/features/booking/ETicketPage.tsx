@@ -72,7 +72,9 @@ export function ETicketPage({ bookingId }: { bookingId: string }) {
             <strong>
               <span aria-hidden="true">(✕) </span>Đơn vé đã hủy
             </strong>
-            <p>Mã đặt vé {booking.bookingCode} không còn hiệu lực. Mã QR bên dưới không dùng được.</p>
+            <p>
+              Mã đặt vé {booking.bookingCode} không còn hiệu lực. Mã QR bên dưới không dùng được.
+            </p>
           </div>
         ) : (
           <div className="notice notice-success" role="status">

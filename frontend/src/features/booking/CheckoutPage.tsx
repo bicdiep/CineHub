@@ -208,96 +208,96 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
       <BackLink to={seatsWithHold} label="Chọn ghế" />
       <StepIndicator current={4} />
       <section className="auth-card wide checkout" aria-labelledby="checkout-title">
-      <h1 id="checkout-title">Thanh toán</h1>
+        <h1 id="checkout-title">Thanh toán</h1>
 
-      <p className="checkout-movie">{summary.movieTitle}</p>
-      <p className="checkout-meta">
-        {formatShowtime(summary.startTime)} · {roomLabel(summary.roomName)} ({summary.screenType})
-      </p>
+        <p className="checkout-movie">{summary.movieTitle}</p>
+        <p className="checkout-meta">
+          {formatShowtime(summary.startTime)} · {roomLabel(summary.roomName)} ({summary.screenType})
+        </p>
 
-      <p
-        className={`hold-timer${remaining !== null && remaining < 60_000 ? ' is-urgent' : ''}`}
-        role="timer"
-      >
-        Thời gian giữ ghế còn lại{' '}
-        <strong>{remaining === null ? '--:--' : formatCountdown(remaining)}</strong>
-      </p>
-
-      <ul className="seat-lines">
-        {summary.items.map((item) => (
-          <li key={item.seatId}>
-            <span>
-              Ghế {item.seatLabel} · {seatTypeLabel(item.seatType)}
-            </span>
-            <span>{formatVnd(item.unitPrice)}</span>
-          </li>
-        ))}
-        <li className="seat-lines-total">
-          <span>Tổng cộng</span>
-          <span>{formatVnd(summary.totalAmount)}</span>
-        </li>
-      </ul>
-
-      <fieldset className="pay-methods" disabled={submitting || expired}>
-        <legend>Phương thức thanh toán</legend>
-        {METHODS.map((m) => (
-          <label key={m.value} className="pay-method">
-            <input
-              type="radio"
-              name="payment-method"
-              value={m.value}
-              checked={method === m.value}
-              onChange={() => setMethod(m.value)}
-            />
-            <span>{m.label}</span>
-          </label>
-        ))}
-        <p className="pay-note">Thanh toán mô phỏng: không cần nhập thông tin thẻ.</p>
-        {SHOW_SIMULATION && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={simulateFailure}
-              onChange={(e) => setSimulateFailure(e.target.checked)}
-            />
-            Mô phỏng giao dịch thất bại (chỉ dùng khi demo/kiểm thử)
-          </label>
-        )}
-      </fieldset>
-
-      {expired && (
-        <Toast
-          variant="warning"
-          message="Đã hết thời gian giữ ghế. Ghế sẽ được nhả, vui lòng chọn lại ghế."
-        />
-      )}
-      {toast && <Toast variant="error" message={toast} onDismiss={() => setToast(null)} />}
-
-      <div className="checkout-actions">
-        <Button
-          type="button"
-          onClick={() => void submit()}
-          loading={submitting}
-          disabled={expired || remaining === null}
+        <p
+          className={`hold-timer${remaining !== null && remaining < 60_000 ? ' is-urgent' : ''}`}
+          role="timer"
         >
-          Xác nhận thanh toán
-        </Button>
-        {expired ? (
-          <Link to={backToSeats} className="btn btn-outline">
-            Chọn lại ghế
-          </Link>
-        ) : (
+          Thời gian giữ ghế còn lại{' '}
+          <strong>{remaining === null ? '--:--' : formatCountdown(remaining)}</strong>
+        </p>
+
+        <ul className="seat-lines">
+          {summary.items.map((item) => (
+            <li key={item.seatId}>
+              <span>
+                Ghế {item.seatLabel} · {seatTypeLabel(item.seatType)}
+              </span>
+              <span>{formatVnd(item.unitPrice)}</span>
+            </li>
+          ))}
+          <li className="seat-lines-total">
+            <span>Tổng cộng</span>
+            <span>{formatVnd(summary.totalAmount)}</span>
+          </li>
+        </ul>
+
+        <fieldset className="pay-methods" disabled={submitting || expired}>
+          <legend>Phương thức thanh toán</legend>
+          {METHODS.map((m) => (
+            <label key={m.value} className="pay-method">
+              <input
+                type="radio"
+                name="payment-method"
+                value={m.value}
+                checked={method === m.value}
+                onChange={() => setMethod(m.value)}
+              />
+              <span>{m.label}</span>
+            </label>
+          ))}
+          <p className="pay-note">Thanh toán mô phỏng: không cần nhập thông tin thẻ.</p>
+          {SHOW_SIMULATION && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={simulateFailure}
+                onChange={(e) => setSimulateFailure(e.target.checked)}
+              />
+              Mô phỏng giao dịch thất bại (chỉ dùng khi demo/kiểm thử)
+            </label>
+          )}
+        </fieldset>
+
+        {expired && (
+          <Toast
+            variant="warning"
+            message="Đã hết thời gian giữ ghế. Ghế sẽ được nhả, vui lòng chọn lại ghế."
+          />
+        )}
+        {toast && <Toast variant="error" message={toast} onDismiss={() => setToast(null)} />}
+
+        <div className="checkout-actions">
           <Button
             type="button"
-            variant="outline"
-            onClick={() => void cancel()}
-            disabled={submitting}
+            onClick={() => void submit()}
+            loading={submitting}
+            disabled={expired || remaining === null}
           >
-            Hủy
+            Xác nhận thanh toán
           </Button>
-        )}
-      </div>
-    </section>
+          {expired ? (
+            <Link to={backToSeats} className="btn btn-outline">
+              Chọn lại ghế
+            </Link>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void cancel()}
+              disabled={submitting}
+            >
+              Hủy
+            </Button>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

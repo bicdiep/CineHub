@@ -146,8 +146,12 @@ body {
   -webkit-backdrop-filter: blur(28px) saturate(180%);
   border: 1.5px solid rgba(255, 255, 255, 0.78);
   border-radius: var(--radius-full);
-  box-shadow: 0 8px 32px rgba(0, 169, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  transition: background var(--transition-base), box-shadow var(--transition-base);
+  box-shadow:
+    0 8px 32px rgba(0, 169, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    background var(--transition-base),
+    box-shadow var(--transition-base);
 }
 .app-header nav {
   display: flex;
@@ -291,7 +295,9 @@ body {
   border: 0;
   border-radius: var(--radius-input);
   cursor: pointer;
-  transition: background var(--transition-base), color var(--transition-base);
+  transition:
+    background var(--transition-base),
+    color var(--transition-base);
 }
 @media (hover: hover) {
   .user-menu-item:hover {
@@ -353,7 +359,9 @@ body {
   line-height: 1;
   color: var(--color-primary-dark);
   flex-shrink: 0;
-  transition: color var(--transition-base), opacity var(--transition-base);
+  transition:
+    color var(--transition-base),
+    opacity var(--transition-base);
 }
 @media (hover: hover) {
   .app-header .brand:hover {
@@ -720,14 +728,22 @@ body {
   -webkit-mask-image:
     radial-gradient(circle 5px at 0 8px, transparent 4.5px, #000 5px),
     radial-gradient(circle 5px at 100% 8px, transparent 4.5px, #000 5px);
-  -webkit-mask-size: 50% 16px, 50% 16px;
-  -webkit-mask-position: left top, right top;
+  -webkit-mask-size:
+    50% 16px,
+    50% 16px;
+  -webkit-mask-position:
+    left top,
+    right top;
   -webkit-mask-repeat: repeat-y, repeat-y;
   mask-image:
     radial-gradient(circle 5px at 0 8px, transparent 4.5px, #000 5px),
     radial-gradient(circle 5px at 100% 8px, transparent 4.5px, #000 5px);
-  mask-size: 50% 16px, 50% 16px;
-  mask-position: left top, right top;
+  mask-size:
+    50% 16px,
+    50% 16px;
+  mask-position:
+    left top,
+    right top;
   mask-repeat: repeat-y, repeat-y;
 }
 .ticket-stub-info {
@@ -821,14 +837,22 @@ body {
   -webkit-mask-image:
     radial-gradient(circle 5px at 0 8px, transparent 4.5px, #000 5px),
     radial-gradient(circle 5px at 100% 8px, transparent 4.5px, #000 5px);
-  -webkit-mask-size: 50% 16px, 50% 16px;
-  -webkit-mask-position: left top, right top;
+  -webkit-mask-size:
+    50% 16px,
+    50% 16px;
+  -webkit-mask-position:
+    left top,
+    right top;
   -webkit-mask-repeat: repeat-y, repeat-y;
   mask-image:
     radial-gradient(circle 5px at 0 8px, transparent 4.5px, #000 5px),
     radial-gradient(circle 5px at 100% 8px, transparent 4.5px, #000 5px);
-  mask-size: 50% 16px, 50% 16px;
-  mask-position: left top, right top;
+  mask-size:
+    50% 16px,
+    50% 16px;
+  mask-position:
+    left top,
+    right top;
   mask-repeat: repeat-y, repeat-y;
 }
 

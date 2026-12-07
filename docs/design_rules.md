@@ -55,35 +55,35 @@ The canonical token system is declared at:
 > [!NOTE]
 > **CH-130 Unified System ("Electric Cobalt × Airy Glass"):** Combines CineHub's high-contrast Electric Cobalt (`#0027E8`) & Sky Blue (`#079BEA`) palette with TopGo-inspired airy glassmorphism (`backdrop-filter: blur(...)`, soft sky gradients, and `cubic-bezier(0.4, 0, 0.2, 1)` micro-interactions) while strictly preserving WCAG 2.1 AA contrast ($\ge 4.5:1$).
 
-| Token Group           | CSS Variable Name           | Base Value                                                          | Context & Usage Description                                            |
-| :-------------------- | :-------------------------- | :------------------------------------------------------------------ | :--------------------------------------------------------------------- |
-| **Primary Color**     | `--color-primary`           | `#00A9FF`                                                           | Bright sky blue accent (active indicators, focus glow, highlights)     |
-| **Cobalt Accent**     | `--color-primary-cobalt`    | `#0027E8`                                                           | High-contrast Electric Cobalt (7.5:1 on white, active nav, primary CTA) |
-| **Primary Button**    | `--color-primary-dark`      | `#0077B6`                                                           | Primary sky button background (4.87:1 with white text, WCAG AA)        |
-| **Cobalt Hover**      | `--color-cobalt-dark`       | `#001DB5`                                                           | Hover / active state for cobalt buttons (8.5:1 with white text)        |
-| **Hover Button**      | `--color-primary-hover`     | `#005F92`                                                           | Hover / active state for sky buttons (6.5:1 with white text)           |
-| **Soft Tint**         | `--color-primary-soft`      | `rgba(0, 169, 255, 0.10)`                                           | Subtle background for genre chips, active nav pills, and format tags   |
-| **Card Border**       | `--color-border`            | `#54BDF4`                                                           | Characteristic cyan border for featured cards & active inputs          |
-| **Subtle Border**     | `--color-border-subtle`     | `#DDE4F0`                                                           | Admin/Distributor table dividers, glass card borders, and tab lines    |
-| **Canvas Background** | `--color-bg-canvas`         | `#DDF6FF`                                                           | Soft pastel blue background from customer wireframes                   |
-| **Neutral Canvas**    | `--color-bg-canvas-neutral` | `linear-gradient(135deg, #FAFCFF 0%, #E5F3FA 100%)`                 | Airy sky-tinted gradient canvas for Admin & Distributor portals        |
-| **Surface Card**      | `--color-bg-surface`        | `#FFFFFF`                                                           | Solid surface for modals, sheets, and high-density tables              |
-| **Glass Surface**     | `--color-glass-surface`     | `rgba(255, 255, 255, 0.78)`                                         | Frosted glass surface for sticky header, KPI cards, and sidebars       |
-| **Glass Border**      | `--color-glass-border`      | `rgba(255, 255, 255, 0.65)`                                         | Crisp translucent border for glassmorphic surfaces                     |
-| **Body Text**         | `--color-text-main`         | `#0A5A8C`                                                           | Primary content text (7.36:1 contrast on `#FFFFFF`, WCAG AA)           |
-| **Heading Text**      | `--color-text-deep`         | `#020B38`                                                           | Deep navy heading text (18.96:1 contrast on `#FFFFFF`)                 |
-| **Secondary Text**    | `--color-text-secondary`    | `#2F6F96`                                                           | Subtitles and metadata (5.48:1 contrast on `#FFFFFF`)                  |
-| **Muted Text**        | `--color-text-muted`        | `#475569`                                                           | Running time, cinema address, table metadata (7.58:1 on `#FFFFFF`)     |
-| **Card Radius**       | `--radius-card`             | `16px`                                                              | Standard border radius for cards and portal panels                     |
-| **Button Radius**     | `--radius-button`           | `9999px`                                                            | Pill-shaped rounded buttons                                            |
-| **Input Radius**      | `--radius-input`            | `10px`                                                              | Rounded corners for text fields, selects, and inputs                   |
-| **Chip Radius**       | `--radius-chip`             | `9999px`                                                            | Fully rounded genre, status, and showtime filter tags                  |
-| **Poster Radius**     | `--radius-poster`           | `8px`                                                               | Rounded corners for movie poster thumbnails                            |
-| **Seat Radius**       | `--radius-seat`             | `6px`                                                               | Rounded corners for auditorium seat cells                              |
-| **Hard Shadow**       | `--shadow-hard`             | `3px 3px 0px rgba(10, 90, 140, 0.22)`                               | Signature retro hard drop shadow from customer wireframes              |
-| **Glass Shadow**      | `--shadow-card`             | `0 4px 24px rgba(0, 169, 255, 0.08), inset 0 1px 0 rgba(255,255,255,0.6)` | TopGo-inspired airy glass shadow for header and portal cards     |
-| **Hover Shadow**      | `--shadow-card-hover`       | `0 10px 28px rgba(0, 39, 232, 0.14)`                                | Elevated cobalt-tinted shadow on interactive hover                     |
-| **Base Transition**   | `--transition-base`         | `0.2s cubic-bezier(0.4, 0, 0.2, 1)`                                 | Smooth micro-interaction timing for buttons, chips, and cards          |
+| Token Group           | CSS Variable Name           | Base Value                                                                | Context & Usage Description                                             |
+| :-------------------- | :-------------------------- | :------------------------------------------------------------------------ | :---------------------------------------------------------------------- |
+| **Primary Color**     | `--color-primary`           | `#00A9FF`                                                                 | Bright sky blue accent (active indicators, focus glow, highlights)      |
+| **Cobalt Accent**     | `--color-primary-cobalt`    | `#0027E8`                                                                 | High-contrast Electric Cobalt (7.5:1 on white, active nav, primary CTA) |
+| **Primary Button**    | `--color-primary-dark`      | `#0077B6`                                                                 | Primary sky button background (4.87:1 with white text, WCAG AA)         |
+| **Cobalt Hover**      | `--color-cobalt-dark`       | `#001DB5`                                                                 | Hover / active state for cobalt buttons (8.5:1 with white text)         |
+| **Hover Button**      | `--color-primary-hover`     | `#005F92`                                                                 | Hover / active state for sky buttons (6.5:1 with white text)            |
+| **Soft Tint**         | `--color-primary-soft`      | `rgba(0, 169, 255, 0.10)`                                                 | Subtle background for genre chips, active nav pills, and format tags    |
+| **Card Border**       | `--color-border`            | `#54BDF4`                                                                 | Characteristic cyan border for featured cards & active inputs           |
+| **Subtle Border**     | `--color-border-subtle`     | `#DDE4F0`                                                                 | Admin/Distributor table dividers, glass card borders, and tab lines     |
+| **Canvas Background** | `--color-bg-canvas`         | `#DDF6FF`                                                                 | Soft pastel blue background from customer wireframes                    |
+| **Neutral Canvas**    | `--color-bg-canvas-neutral` | `linear-gradient(135deg, #FAFCFF 0%, #E5F3FA 100%)`                       | Airy sky-tinted gradient canvas for Admin & Distributor portals         |
+| **Surface Card**      | `--color-bg-surface`        | `#FFFFFF`                                                                 | Solid surface for modals, sheets, and high-density tables               |
+| **Glass Surface**     | `--color-glass-surface`     | `rgba(255, 255, 255, 0.78)`                                               | Frosted glass surface for sticky header, KPI cards, and sidebars        |
+| **Glass Border**      | `--color-glass-border`      | `rgba(255, 255, 255, 0.65)`                                               | Crisp translucent border for glassmorphic surfaces                      |
+| **Body Text**         | `--color-text-main`         | `#0A5A8C`                                                                 | Primary content text (7.36:1 contrast on `#FFFFFF`, WCAG AA)            |
+| **Heading Text**      | `--color-text-deep`         | `#020B38`                                                                 | Deep navy heading text (18.96:1 contrast on `#FFFFFF`)                  |
+| **Secondary Text**    | `--color-text-secondary`    | `#2F6F96`                                                                 | Subtitles and metadata (5.48:1 contrast on `#FFFFFF`)                   |
+| **Muted Text**        | `--color-text-muted`        | `#475569`                                                                 | Running time, cinema address, table metadata (7.58:1 on `#FFFFFF`)      |
+| **Card Radius**       | `--radius-card`             | `16px`                                                                    | Standard border radius for cards and portal panels                      |
+| **Button Radius**     | `--radius-button`           | `9999px`                                                                  | Pill-shaped rounded buttons                                             |
+| **Input Radius**      | `--radius-input`            | `10px`                                                                    | Rounded corners for text fields, selects, and inputs                    |
+| **Chip Radius**       | `--radius-chip`             | `9999px`                                                                  | Fully rounded genre, status, and showtime filter tags                   |
+| **Poster Radius**     | `--radius-poster`           | `8px`                                                                     | Rounded corners for movie poster thumbnails                             |
+| **Seat Radius**       | `--radius-seat`             | `6px`                                                                     | Rounded corners for auditorium seat cells                               |
+| **Hard Shadow**       | `--shadow-hard`             | `3px 3px 0px rgba(10, 90, 140, 0.22)`                                     | Signature retro hard drop shadow from customer wireframes               |
+| **Glass Shadow**      | `--shadow-card`             | `0 4px 24px rgba(0, 169, 255, 0.08), inset 0 1px 0 rgba(255,255,255,0.6)` | TopGo-inspired airy glass shadow for header and portal cards            |
+| **Hover Shadow**      | `--shadow-card-hover`       | `0 10px 28px rgba(0, 39, 232, 0.14)`                                      | Elevated cobalt-tinted shadow on interactive hover                      |
+| **Base Transition**   | `--transition-base`         | `0.2s cubic-bezier(0.4, 0, 0.2, 1)`                                       | Smooth micro-interaction timing for buttons, chips, and cards           |
 
 ---
 

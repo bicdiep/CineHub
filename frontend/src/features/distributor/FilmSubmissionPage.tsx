@@ -152,8 +152,8 @@ export function FilmSubmissionPage({ movieId }: Props) {
           </header>
           {status && <DistributorStatusNotice status={status} />}
           <p className="distributor-note">
-            Chỉ tài khoản Nhà phân phối đã được quản trị viên phê duyệt mới có thể lưu nháp hoặc
-            gửi hồ sơ phim.
+            Chỉ tài khoản Nhà phân phối đã được quản trị viên phê duyệt mới có thể lưu nháp hoặc gửi
+            hồ sơ phim.
           </p>
         </div>
       </section>
@@ -359,120 +359,120 @@ export function FilmSubmissionPage({ movieId }: Props) {
                     }}
                   />
 
-              <div className="distributor-form-row">
-                <TextField
-                  label="Thời lượng (phút)"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={600}
-                  step={1}
-                  placeholder="Ví dụ: 112"
-                  value={form.durationMin}
-                  required
-                  disabled={isLockedMovie || submittingMode !== null}
-                  error={errors.durationMin}
-                  onChange={(value) => {
-                    setForm((prev) => ({ ...prev, durationMin: value }));
-                    setErrors((prev) => ({ ...prev, durationMin: undefined }));
-                  }}
-                />
+                  <div className="distributor-form-row">
+                    <TextField
+                      label="Thời lượng (phút)"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={600}
+                      step={1}
+                      placeholder="Ví dụ: 112"
+                      value={form.durationMin}
+                      required
+                      disabled={isLockedMovie || submittingMode !== null}
+                      error={errors.durationMin}
+                      onChange={(value) => {
+                        setForm((prev) => ({ ...prev, durationMin: value }));
+                        setErrors((prev) => ({ ...prev, durationMin: undefined }));
+                      }}
+                    />
 
-                <div className="field">
-                  <label htmlFor={ageRatingId}>Phân loại độ tuổi</label>
-                  <select
-                    id={ageRatingId}
-                    className="distributor-select"
-                    value={form.ageRating}
-                    disabled={isLockedMovie || submittingMode !== null}
-                    onChange={(event) => {
-                      setForm((prev) => ({
-                        ...prev,
-                        ageRating: event.target.value as AgeRating,
-                      }));
-                    }}
-                  >
-                    {AGE_RATING_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="field">
-                <span className="field-label">Thể loại</span>
-                {genres.length > 0 ? (
-                  <div
-                    className="distributor-genre-list"
-                    role="group"
-                    aria-label="Chọn thể loại phim"
-                    aria-describedby={errors.genreIds ? genresErrId : undefined}
-                  >
-                    {genres.map((genre) => (
-                      <FilterChip
-                        key={genre.id}
-                        active={form.genreIds.includes(genre.id)}
+                    <div className="field">
+                      <label htmlFor={ageRatingId}>Phân loại độ tuổi</label>
+                      <select
+                        id={ageRatingId}
+                        className="distributor-select"
+                        value={form.ageRating}
                         disabled={isLockedMovie || submittingMode !== null}
-                        onClick={() => toggleGenre(genre.id)}
+                        onChange={(event) => {
+                          setForm((prev) => ({
+                            ...prev,
+                            ageRating: event.target.value as AgeRating,
+                          }));
+                        }}
                       >
-                        {genre.name}
-                      </FilterChip>
-                    ))}
+                        {AGE_RATING_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                ) : (
-                  <p className="distributor-note">
-                    Chưa có danh mục thể loại trong cơ sở dữ liệu. Vui lòng chạy seed hoặc liên hệ
-                    Quản trị viên.
-                  </p>
-                )}
-                {errors.genreIds && (
-                  <p id={genresErrId} className="field-error" role="alert">
-                    <span aria-hidden="true">(!) </span>
-                    {errors.genreIds}
-                  </p>
-                )}
-              </div>
 
-              <div className="field">
-                <label htmlFor={synopsisId}>Tóm tắt nội dung</label>
-                <textarea
-                  id={synopsisId}
-                  className="distributor-textarea"
-                  rows={5}
-                  maxLength={5000}
-                  placeholder="Nhập mô tả tóm tắt nội dung phim (không tiết lộ kết thúc)…"
-                  value={form.synopsis}
-                  disabled={isLockedMovie || submittingMode !== null}
-                  aria-invalid={errors.synopsis ? true : undefined}
-                  aria-describedby={errors.synopsis ? synopsisErrId : undefined}
-                  onChange={(event) => {
-                    setForm((prev) => ({ ...prev, synopsis: event.target.value }));
-                    setErrors((prev) => ({ ...prev, synopsis: undefined }));
-                  }}
-                />
-                {errors.synopsis && (
-                  <p id={synopsisErrId} className="field-error" role="alert">
-                    <span aria-hidden="true">(!) </span>
-                    {errors.synopsis}
-                  </p>
-                )}
-              </div>
+                  <div className="field">
+                    <span className="field-label">Thể loại</span>
+                    {genres.length > 0 ? (
+                      <div
+                        className="distributor-genre-list"
+                        role="group"
+                        aria-label="Chọn thể loại phim"
+                        aria-describedby={errors.genreIds ? genresErrId : undefined}
+                      >
+                        {genres.map((genre) => (
+                          <FilterChip
+                            key={genre.id}
+                            active={form.genreIds.includes(genre.id)}
+                            disabled={isLockedMovie || submittingMode !== null}
+                            onClick={() => toggleGenre(genre.id)}
+                          >
+                            {genre.name}
+                          </FilterChip>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="distributor-note">
+                        Chưa có danh mục thể loại trong cơ sở dữ liệu. Vui lòng chạy seed hoặc liên
+                        hệ Quản trị viên.
+                      </p>
+                    )}
+                    {errors.genreIds && (
+                      <p id={genresErrId} className="field-error" role="alert">
+                        <span aria-hidden="true">(!) </span>
+                        {errors.genreIds}
+                      </p>
+                    )}
+                  </div>
 
-              <TextField
-                label="Liên kết trailer (YouTube / URL)"
-                type="url"
-                placeholder="https://www.youtube.com/watch?v=…"
-                value={form.trailerUrl}
-                maxLength={1000}
-                disabled={isLockedMovie || submittingMode !== null}
-                error={errors.trailerUrl}
-                onChange={(value) => {
-                  setForm((prev) => ({ ...prev, trailerUrl: value }));
-                  setErrors((prev) => ({ ...prev, trailerUrl: undefined }));
-                }}
-              />
+                  <div className="field">
+                    <label htmlFor={synopsisId}>Tóm tắt nội dung</label>
+                    <textarea
+                      id={synopsisId}
+                      className="distributor-textarea"
+                      rows={5}
+                      maxLength={5000}
+                      placeholder="Nhập mô tả tóm tắt nội dung phim (không tiết lộ kết thúc)…"
+                      value={form.synopsis}
+                      disabled={isLockedMovie || submittingMode !== null}
+                      aria-invalid={errors.synopsis ? true : undefined}
+                      aria-describedby={errors.synopsis ? synopsisErrId : undefined}
+                      onChange={(event) => {
+                        setForm((prev) => ({ ...prev, synopsis: event.target.value }));
+                        setErrors((prev) => ({ ...prev, synopsis: undefined }));
+                      }}
+                    />
+                    {errors.synopsis && (
+                      <p id={synopsisErrId} className="field-error" role="alert">
+                        <span aria-hidden="true">(!) </span>
+                        {errors.synopsis}
+                      </p>
+                    )}
+                  </div>
+
+                  <TextField
+                    label="Liên kết trailer (YouTube / URL)"
+                    type="url"
+                    placeholder="https://www.youtube.com/watch?v=…"
+                    value={form.trailerUrl}
+                    maxLength={1000}
+                    disabled={isLockedMovie || submittingMode !== null}
+                    error={errors.trailerUrl}
+                    onChange={(value) => {
+                      setForm((prev) => ({ ...prev, trailerUrl: value }));
+                      setErrors((prev) => ({ ...prev, trailerUrl: undefined }));
+                    }}
+                  />
                 </div>
               </div>
 
