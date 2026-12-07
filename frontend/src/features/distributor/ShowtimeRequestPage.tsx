@@ -37,7 +37,7 @@ export function ShowtimeRequestPage() {
   const [startDate, setStartDate] = useState(defaultDate);
   const [endDate, setEndDate] = useState(defaultDate);
   const [availableTimes, setAvailableTimes] = useState<string[]>(DEFAULT_TIME_SLOTS);
-  const [preferredTimes, setPreferredTimes] = useState<string[]>(['18:00', '20:30']);
+  const [preferredTimes, setPreferredTimes] = useState<string[]>([]);
   const [customTime, setCustomTime] = useState('');
   const [screeningsPerDay, setScreeningsPerDay] = useState('4');
   const [notes, setNotes] = useState('');
