@@ -597,14 +597,23 @@ describe(
         assert.deepEqual(await avatarFiles(), []);
       });
 
-      test('rejects a file over 5 MB with 413 and stores nothing', async () => {
+      test('rejects a file of 5 MB or more with 413 and stores nothing', async () => {
         await addUser('CUSTOMER', 'cus@example.com');
         const { cookie, csrf } = await login('cus@example.com');
-        const tooBig = Buffer.concat([PNG_BYTES, Buffer.alloc(AVATAR_MAX_BYTES)]);
-        const res = await call('PUT', '/api/v1/profile/avatar', { cookie, csrf, raw: tooBig });
-        assert.equal(res.status, 413);
-        assert.equal(res.body.error.code, 'PAYLOAD_TOO_LARGE');
+        const sized = (bytes: number) =>
+          Buffer.concat([PNG_BYTES, Buffer.alloc(bytes - PNG_BYTES.length)]);
+        for (const bytes of [AVATAR_MAX_BYTES, AVATAR_MAX_BYTES + 1]) {
+          const raw = sized(bytes);
+          const res = await call('PUT', '/api/v1/profile/avatar', { cookie, csrf, raw });
+          assert.equal(res.status, 413, String(bytes));
+          assert.equal(res.body.error.code, 'PAYLOAD_TOO_LARGE');
+        }
         assert.deepEqual(await avatarFiles(), []);
+        const raw = sized(AVATAR_MAX_BYTES - 1);
+        assert.equal(
+          (await call('PUT', '/api/v1/profile/avatar', { cookie, csrf, raw })).status,
+          200,
+        );
       });
 
       test('removing the avatar deletes the file; GET then answers 404', async () => {

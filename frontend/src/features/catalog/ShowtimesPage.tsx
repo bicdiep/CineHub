@@ -87,7 +87,7 @@ function ShowtimePicker({ movie, showtimes }: { movie: MovieDetails; showtimes: 
           <p>Chưa có suất chiếu cho phim này.</p>
         </div>
       ) : (
-        <>
+        <div className="showtimes-panel">
           <h2 className="section-title" id="date-title">
             {date ? `Ngày ${formatDate(date)}` : 'Chọn ngày'}
           </h2>
@@ -152,7 +152,7 @@ function ShowtimePicker({ movie, showtimes }: { movie: MovieDetails; showtimes: 
               </ul>
             </section>
           ))}
-        </>
+        </div>
       )}
 
       {showtimes.length > 0 && (

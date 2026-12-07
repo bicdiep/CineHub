@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
-import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { formatDate, formatDuration, formatPrice } from '../../shared/utils/format.js';
 import { formatsOf, lowestPrice } from './catalogApi.js';
 import type { MovieDetails, Showtime } from './catalogApi.js';
@@ -14,9 +13,8 @@ export function MovieDetailsPage({ movieId }: { movieId: string }) {
   const { state, retry } = useMovieWithShowtimes(movieId);
 
   return (
-    <div className="booking-page">
-      <BackLink to="/" label="Danh sách phim" />
-      <StepIndicator current={1} />
+    <div className="booking-page details-editorial-page">
+      {state.status !== 'ready' && <BackLink to="/" label="Danh sách phim" />}
       {state.status === 'loading' && (
         <p className="center-note" role="status">
           Đang tải thông tin phim…
@@ -35,8 +33,18 @@ export function MovieDetailsPage({ movieId }: { movieId: string }) {
 
 export function BackLink({ to, label }: { to: string; label: string }) {
   return (
-    <Link to={to} className="back-link" ariaLabel={`Quay lại: ${label}`}>
-      <span aria-hidden="true">←</span> {label}
+    <Link to={to} className="back-link" ariaLabel={`Quay lại ${label}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="back-link-icon">
+        <path
+          d="M15 5l-7 7 7 7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span>Quay lại {label}</span>
     </Link>
   );
 }
@@ -46,64 +54,169 @@ function MovieDetailsView({ movie, showtimes }: { movie: MovieDetails; showtimes
   const formats = formatsOf(showtimes);
   const fromPrice = lowestPrice(showtimes);
   const hasShowtimes = showtimes.length > 0;
+  const releaseYear = movie.releaseDate?.slice(0, 4) || '2025';
+  const groupLabel = movie.group === 'COMING_SOON' ? 'Sắp chiếu' : 'Đang chiếu';
 
   return (
     <>
-      <article className="details">
-        <div className="details-media">
-          <MoviePoster src={movie.posterUrl} title={movie.title} className="details-poster" />
-          {movie.trailerUrl ? (
-            <a
-              className="btn btn-primary trailer-btn"
-              href={movie.trailerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span aria-hidden="true">▶</span> Xem trailer
-            </a>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-outline trailer-btn"
-              onClick={() => setTrailerMessage(true)}
-            >
-              <span aria-hidden="true">▶</span> Xem trailer
-            </button>
-          )}
-          {trailerMessage && (
-            // UC06 A3: the poster stays and a short message is shown.
-            <p className="trailer-note" role="status">
-              (!) Trailer hiện chưa thể phát. Các thông tin khác của phim vẫn hiển thị đầy đủ.
-            </p>
-          )}
+      <article className="details-editorial">
+        {/* Full-bleed Backdrop extending behind BackLink + Bottom Blur + Airy CineHub Sky Gradient */}
+        <div className="details-backdrop-band">
+          <div className="details-backdrop-media" aria-hidden="true">
+            {movie.posterUrl ? (
+              <>
+                <img src={movie.posterUrl} alt="" className="details-hero-backdrop" />
+                <img src={movie.posterUrl} alt="" className="details-hero-backdrop-blur" />
+              </>
+            ) : (
+              <div className="details-hero-backdrop details-hero-fallback">
+                <div className="details-backdrop-placeholder">
+                  <svg
+                    className="details-backdrop-placeholder-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <circle cx="8.5" cy="9.5" r="1.5" />
+                    <path d="M21 16l-5-5-6 6-2.5-2.5L3 19" />
+                  </svg>
+                  <span>Ảnh bìa phim</span>
+                </div>
+              </div>
+            )}
+            <div className="details-hero-scrim" />
+          </div>
+          <div className="details-backdrop-feather" aria-hidden="true" />
+
+          <div className="details-backdrop-topbar">
+            <BackLink to="/" label="Danh sách phim" />
+          </div>
         </div>
 
-        <div className="details-info">
-          <h1 className="details-title">{movie.title}</h1>
-          <p className="details-meta">
-            {formatDuration(movie.durationMin)}
-            {formats.length > 0 && ` · ${formats.join(' · ')}`}
-          </p>
-          <p className="details-meta">
-            {movie.group === 'COMING_SOON' ? 'Khởi chiếu' : 'Ngày phát hành'}:{' '}
-            {formatDate(movie.releaseDate)}
-          </p>
-          {movie.genres.length > 0 && (
-            <ul className="tag-list" aria-label="Thể loại">
-              {movie.genres.map((genre) => (
-                <li key={genre} className="tag">
-                  {genre}
-                </li>
-              ))}
-            </ul>
-          )}
-          <section className="synopsis" aria-labelledby="synopsis-title">
-            <h2 id="synopsis-title" className="section-title">
-              Nội dung
-            </h2>
-            <p>{movie.synopsis}</p>
-          </section>
+        {/* Main Above-the-Fold Content on Airy CineHub Gradient */}
+        <div className="details-stage-inner">
+          <div className="details-info-grid">
+            <div className="details-poster-col">
+              <div className="details-poster-frame">
+                <MoviePoster
+                  src={movie.posterUrl}
+                  title={movie.title}
+                  className="details-editorial-poster"
+                  eager
+                />
+              </div>
+              {movie.trailerUrl ? (
+                <a
+                  className="btn btn-primary details-trailer-btn"
+                  href={movie.trailerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span aria-hidden="true">▶</span> Xem trailer
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary details-trailer-btn"
+                  onClick={() => setTrailerMessage(true)}
+                >
+                  <span aria-hidden="true">▶</span> Xem trailer
+                </button>
+              )}
+              {trailerMessage && (
+                // UC06 A3: the poster stays and a short message is shown.
+                <p className="details-trailer-note" role="status">
+                  (!) Trailer hiện chưa thể phát. Các thông tin khác của phim vẫn hiển thị đầy đủ.
+                </p>
+              )}
+            </div>
+
+            <div className="details-copy-col">
+              <header className="details-hero-header">
+                <h1 className="details-editorial-title">{movie.title}</h1>
+                <p className="details-editorial-meta">
+                  <span className="details-meta-badge">{groupLabel}</span>
+                  <span>{releaseYear}</span>
+                  <span>{formatDuration(movie.durationMin)}</span>
+                  {formats.length > 0 && <span>{formats.join(', ')}</span>}
+                </p>
+              </header>
+
+              <div className="details-info-glass">
+                <dl className="details-credits">
+                  <div className="details-credit-row">
+                    <dt>Khởi chiếu</dt>
+                    <dd>{formatDate(movie.releaseDate)}</dd>
+                  </div>
+                  {formats.length > 0 && (
+                    <div className="details-credit-row">
+                      <dt>Định dạng</dt>
+                      <dd>{formats.join(' / ')}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                <section className="details-synopsis" aria-labelledby="synopsis-title">
+                  <h2 id="synopsis-title" className="details-section-heading">
+                    Nội dung phim
+                  </h2>
+                  <p>{movie.synopsis}</p>
+                </section>
+
+                {movie.genres.length > 0 && (
+                  <ul className="details-genre-pills" aria-label="Thể loại">
+                    {movie.genres.map((genre) => (
+                      <li key={genre} className="details-genre-pill">
+                        {genre}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
+
+        {/* White Editorial Footer Strip + Showtime Preview Strip */}
+        <footer className="details-editorial-footer">
+          <div className="details-footer-bar">
+            <div className="details-footer-title">
+              <strong>{movie.title}</strong>
+              <span aria-hidden="true">|</span>
+              <span>{formatDuration(movie.durationMin)}</span>
+            </div>
+            <div className="details-footer-actions">
+              {hasShowtimes ? (
+                <Link to={`/movies/${movie.id}/showtimes`} className="btn btn-primary">
+                  Chọn suất chiếu
+                </Link>
+              ) : (
+                <span className="details-footer-status">Sắp có suất chiếu</span>
+              )}
+            </div>
+          </div>
+
+          {hasShowtimes && (
+            <div className="details-showtime-strip" aria-label="Suất chiếu sắp tới">
+              {showtimes.slice(0, 4).map((st) => (
+                <Link
+                  key={st.id}
+                  to={`/movies/${movie.id}/showtimes`}
+                  className="details-showtime-tile"
+                >
+                  <span className="details-showtime-time">{st.time}</span>
+                  <span className="details-showtime-meta">
+                    {formatDate(st.date)} / {st.room.screenType}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </footer>
       </article>
 
       <div className="sticky-bar">

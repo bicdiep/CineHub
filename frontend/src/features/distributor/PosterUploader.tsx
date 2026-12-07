@@ -66,7 +66,13 @@ export function PosterUploader({
 
         {previewSrc ? (
           <div className="poster-preview-wrap">
-            <img src={previewSrc} alt="Xem trước poster phim" className="poster-preview-img" />
+            <img
+              src={previewSrc}
+              alt="Xem trước poster phim"
+              className="poster-preview-img"
+              width={240}
+              height={360}
+            />
             <div className="poster-preview-actions">
               <Button
                 type="button"
@@ -89,10 +95,23 @@ export function PosterUploader({
             onClick={() => inputRef.current?.click()}
           >
             <span className="poster-upload-icon" aria-hidden="true">
-              ↑
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 16V4" />
+                <path d="m7 9 5-5 5 5" />
+                <path d="M4 20h16" />
+              </svg>
             </span>
             <span className="poster-upload-title">Tải poster lên</span>
-            <span className="poster-upload-hint">JPG hoặc PNG · tối đa 5 MB</span>
+            <span className="poster-upload-hint">Hỗ trợ JPG hoặc PNG, tối đa 5 MB</span>
           </button>
         )}
       </div>

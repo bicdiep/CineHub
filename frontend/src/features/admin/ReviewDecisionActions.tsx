@@ -25,7 +25,7 @@ export function ReviewDecisionActions({
   reasonError,
   approveLabel = 'Phê duyệt',
   approveDisabled = false,
-  rejectPlaceholder = 'Nhập lý do từ chối hồ sơ để gửi thông báo...',
+  rejectPlaceholder = 'Nhập lý do từ chối hồ sơ để gửi thông báo…',
   onOpenReject,
   onCancelReject,
   onReasonChange,

@@ -33,7 +33,7 @@ function readCriteria(search: string): SearchCriteria {
   return {
     q: p.get('q') ?? '',
     genre: /^[1-9]\d*$/.test(p.get('genre') ?? '') ? p.get('genre')! : '',
-    status: status === 'NOW_SHOWING' || status === 'COMING_SOON' ? status : '',
+    status: status === 'ALL' ? '' : status === 'COMING_SOON' ? 'COMING_SOON' : 'NOW_SHOWING',
     date: /^\d{4}-\d{2}-\d{2}$/.test(p.get('date') ?? '') ? p.get('date')! : '',
   };
 }
@@ -42,7 +42,8 @@ function toSearchString(c: SearchCriteria): string {
   const p = new URLSearchParams();
   if (c.q.trim()) p.set('q', c.q);
   if (c.genre) p.set('genre', c.genre);
-  if (c.status) p.set('status', c.status);
+  if (c.status === '') p.set('status', 'ALL');
+  else if (c.status === 'COMING_SOON') p.set('status', 'COMING_SOON');
   if (c.date) p.set('date', c.date);
   const s = p.toString();
   return s ? `?${s}` : '';
@@ -159,8 +160,12 @@ export function SearchPage() {
   }
 
   const hasCriteria = Boolean(
-    criteria.q.trim() || criteria.genre || criteria.status || criteria.date,
+    criteria.q.trim() || criteria.genre || criteria.status !== 'NOW_SHOWING' || criteria.date,
   );
+
+  const activeFilterCount = (criteria.genre ? 1 : 0) + (criteria.date ? 1 : 0);
+  const [filtersOpen, setFiltersOpen] = useState(() => activeFilterCount > 0);
+  const selectedGenreName = genres.find((g) => g.id === criteria.genre)?.name;
 
   // UC05 A1: tell the person there is nothing to show (once per search, until dismissed).
   const showEmptyToast =
@@ -178,91 +183,196 @@ export function SearchPage() {
           onDismiss={dismissToast}
         />
       )}
-      <h1 className="page-title">Tìm phim</h1>
-
-      <div className="search-box">
-        <input
-          type="search"
-          aria-label="Tìm theo tên phim"
-          className="search-input"
-          placeholder="Tìm theo tên phim…"
-          value={text}
-          maxLength={100}
-          autoComplete="off"
-          onChange={(e) => setText(e.target.value)}
-        />
-      </div>
-
-      <div className="filter-group">
-        <p className="filter-label" id="filter-status">
-          Trạng thái
+      <header className="search-header">
+        <h1 className="page-title">Tìm phim</h1>
+        <p className="page-tagline">
+          Tìm nhanh theo tên phim, trạng thái, thể loại hoặc ngày chiếu
         </p>
-        <div className="chip-row" role="group" aria-labelledby="filter-status">
-          {STATUS_OPTIONS.map((o) => (
-            <FilterChip
-              key={o.value}
-              active={criteria.status === o.value}
-              onClick={() => update({ status: criteria.status === o.value ? '' : o.value })}
-            >
-              {o.label}
-            </FilterChip>
-          ))}
-        </div>
-      </div>
+      </header>
 
-      {genres.length > 0 && (
-        <div className="filter-group">
-          <p className="filter-label" id="filter-genre">
-            Thể loại
-          </p>
-          <div className="chip-row" role="group" aria-labelledby="filter-genre">
-            {genres.map((g) => (
-              <FilterChip
-                key={g.id}
-                active={criteria.genre === g.id}
-                onClick={() => update({ genre: criteria.genre === g.id ? '' : g.id })}
+      <section className="search-toolbar-card" aria-label="Thanh tìm kiếm và bộ lọc phim">
+        <div className="search-toolbar-row">
+          <div className="search-input-wrap">
+            <svg
+              className="search-input-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="search"
+              aria-label="Tìm theo tên phim"
+              className="search-input has-icon"
+              placeholder="Tìm theo tên phim…"
+              value={text}
+              maxLength={100}
+              autoComplete="off"
+              onChange={(e) => setText(e.target.value)}
+            />
+            {text && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                aria-label="Xóa từ khóa tìm kiếm"
+                onClick={() => {
+                  setText('');
+                  update({ q: '' });
+                }}
               >
-                {g.name}
+                ✕
+              </button>
+            )}
+          </div>
+
+          <div className="search-status-pills" role="group" aria-label="Trạng thái chiếu">
+            {STATUS_OPTIONS.map((o) => (
+              <FilterChip
+                key={o.value}
+                active={criteria.status === o.value}
+                onClick={() => update({ status: criteria.status === o.value ? '' : o.value })}
+              >
+                {o.label}
               </FilterChip>
             ))}
           </div>
+
+          <button
+            type="button"
+            className={`filter-toggle-btn${filtersOpen || activeFilterCount > 0 ? ' is-active' : ''}`}
+            aria-expanded={filtersOpen}
+            aria-controls="search-filter-panel"
+            onClick={() => setFiltersOpen((o) => !o)}
+          >
+            <svg
+              className="filter-toggle-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+            </svg>
+            <span>Bộ lọc</span>
+            {activeFilterCount > 0 && (
+              <span
+                className="filter-count-badge"
+                aria-label={`${activeFilterCount} bộ lọc đang bật`}
+              >
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
         </div>
-      )}
 
-      <div className="filter-group filter-date">
-        <label className="filter-label" htmlFor="filter-date-input">
-          Ngày chiếu
-        </label>
-        <input
-          id="filter-date-input"
-          type="date"
-          className="search-input"
-          min={today}
-          value={criteria.date}
-          aria-invalid={dateInvalid || undefined}
-          aria-describedby={dateInvalid ? 'filter-date-error' : undefined}
-          onChange={(e) => update({ date: e.target.value })}
-        />
-        {dateInvalid && (
-          <p id="filter-date-error" className="field-error" role="alert">
-            (!) Ngày chiếu không được ở trong quá khứ.
-          </p>
+        {(selectedGenreName || criteria.date) && (
+          <div className="active-filters-strip" aria-label="Bộ lọc đang áp dụng">
+            {selectedGenreName && (
+              <button
+                type="button"
+                className="active-filter-tag"
+                onClick={() => update({ genre: '' })}
+                aria-label={`Bỏ lọc thể loại ${selectedGenreName}`}
+              >
+                <span>Thể loại: {selectedGenreName}</span>
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+            {criteria.date && (
+              <button
+                type="button"
+                className="active-filter-tag"
+                onClick={() => update({ date: '' })}
+                aria-label={`Bỏ lọc ngày ${criteria.date}`}
+              >
+                <span>Ngày: {criteria.date.split('-').reverse().join('/')}</span>
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+            {hasCriteria && (
+              <button
+                type="button"
+                className="active-filter-clear"
+                onClick={() => {
+                  setText('');
+                  navigate('/search', true);
+                }}
+              >
+                Xóa tất cả
+              </button>
+            )}
+          </div>
         )}
-      </div>
 
-      {hasCriteria && (
-        // UC05 A3 - Clear filters.
-        <button
-          type="button"
-          className="btn btn-outline btn-compact"
-          onClick={() => {
-            setText('');
-            navigate('/search', true);
-          }}
-        >
-          Xóa bộ lọc
-        </button>
-      )}
+        {filtersOpen && (
+          <div id="search-filter-panel" className="search-filter-panel">
+            {genres.length > 0 && (
+              <div className="filter-group">
+                <p className="filter-label" id="filter-genre">
+                  Thể loại
+                </p>
+                <div className="chip-row" role="group" aria-labelledby="filter-genre">
+                  {genres.map((g) => (
+                    <FilterChip
+                      key={g.id}
+                      active={criteria.genre === g.id}
+                      onClick={() => update({ genre: criteria.genre === g.id ? '' : g.id })}
+                    >
+                      {g.name}
+                    </FilterChip>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="filter-bottom-row">
+              <div className="filter-group filter-date">
+                <label className="filter-label" htmlFor="filter-date-input">
+                  Ngày chiếu
+                </label>
+                <input
+                  id="filter-date-input"
+                  type="date"
+                  className="search-input"
+                  min={today}
+                  value={criteria.date}
+                  aria-invalid={dateInvalid || undefined}
+                  aria-describedby={dateInvalid ? 'filter-date-error' : undefined}
+                  onChange={(e) => update({ date: e.target.value })}
+                />
+                {dateInvalid && (
+                  <p id="filter-date-error" className="field-error" role="alert">
+                    (!) Ngày chiếu không được ở trong quá khứ.
+                  </p>
+                )}
+              </div>
+
+              {hasCriteria && (
+                // UC05 A3 - Clear filters.
+                <button
+                  type="button"
+                  className="btn btn-outline btn-compact"
+                  onClick={() => {
+                    setText('');
+                    navigate('/search', true);
+                  }}
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       <section aria-labelledby="search-result-title" className="search-results">
         <h2 id="search-result-title" className="section-title">

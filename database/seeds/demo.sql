@@ -3,6 +3,10 @@ DO $seed$
 DECLARE
   local_day date := (transaction_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;
   passwords jsonb := current_setting('cinehub_demo.passwords')::jsonb;
+  -- Public Supabase Storage bucket that holds the posters of the demo films. It is outside the
+  -- database, so it survives a reset; demo.mjs can point somewhere else.
+  poster_base text := COALESCE(NULLIF(current_setting('cinehub_demo.poster_base', true), ''),
+    'https://yahjzlyqchwrqmbpljvk.supabase.co/storage/v1/object/public/posters/');
   account record;
   room record;
   movie record;
@@ -74,13 +78,13 @@ BEGIN
 
   -- Film metadata from the public catalogue. Dune uses the Vietnam re-release date.
   FOR movie IN SELECT * FROM (VALUES
-    (1, 'Ebenezer Phép Màu Đêm Giáng Sinh', ARRAY['Thần Thoại'], 116, DATE '2026-11-13'),
-    (2, 'Thám Tử Siêu Mông: Ngôi Sao Và Mặt Trăng', ARRAY['Hoạt hình'], 77, DATE '2026-11-13'),
-    (3, 'Dune: Hành Tinh Cát – Phần Một', ARRAY['Hành Động', 'Khoa Học Viễn Tưởng'], 165, DATE '2026-11-13'),
-    (4, 'Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân', ARRAY['Hành Động', 'Giả Tưởng'], 158, DATE '2026-11-20'),
-    (5, 'Amrum', ARRAY['Tâm Lý', 'Lịch Sử'], 93, DATE '2026-11-24'),
-    (6, 'Mẹ Mìn: Giao Kèo Với Quỷ', ARRAY['Tâm Lý', 'Hồi Hộp', 'Bí Ẩn'], 112, DATE '2026-11-27')
-  ) AS m(position, title, genres, minutes, source_release_date) ORDER BY position
+    (1, 'Ebenezer Phép Màu Đêm Giáng Sinh', ARRAY['Thần Thoại'], 116, DATE '2026-11-13', 'ebenezer.jpg'),
+    (2, 'Thám Tử Siêu Mông: Ngôi Sao Và Mặt Trăng', ARRAY['Hoạt hình'], 77, DATE '2026-11-13', 'tham-tu-sieu-mong.jpg'),
+    (3, 'Dune: Hành Tinh Cát – Phần Một', ARRAY['Hành Động', 'Khoa Học Viễn Tưởng'], 165, DATE '2026-11-13', 'dune-phan-mot.jpg'),
+    (4, 'Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân', ARRAY['Hành Động', 'Giả Tưởng'], 158, DATE '2026-11-20', 'dau-truong-sinh-tu.jpg'),
+    (5, 'Amrum', ARRAY['Tâm Lý', 'Lịch Sử'], 93, DATE '2026-11-24', 'amrum.jpg'),
+    (6, 'Mẹ Mìn: Giao Kèo Với Quỷ', ARRAY['Tâm Lý', 'Hồi Hộp', 'Bí Ẩn'], 112, DATE '2026-11-27', 'me-min.jpg')
+  ) AS m(position, title, genres, minutes, source_release_date, poster_file) ORDER BY position
   LOOP
     movie_key := NULL;
     SELECT id INTO movie_key FROM movies
@@ -104,6 +108,15 @@ BEGIN
       WHERE id = movie_key AND release_date <= local_day
         AND NOT EXISTS (SELECT 1 FROM showtimes WHERE movie_id = movie_key);
     END IF;
+
+    -- Films are matched by title, never by id, so a reset database gets the same posters. Only an
+    -- empty poster or the same file in another bucket is written: an uploaded poster is kept.
+    UPDATE movies SET poster_path = poster_base || movie.poster_file,
+        updated_at = transaction_timestamp()
+    WHERE id = movie_key
+      AND poster_path IS DISTINCT FROM poster_base || movie.poster_file
+      AND (poster_path IS NULL
+           OR poster_path LIKE '%/storage/v1/object/public/posters/' || movie.poster_file);
 
     INSERT INTO genres (name) SELECT unnest(movie.genres) ON CONFLICT (name) DO NOTHING;
     INSERT INTO movie_genres (movie_id, genre_id)

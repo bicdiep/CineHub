@@ -6,6 +6,9 @@ export type DistributorStatus = 'PENDING_APPROVAL' | 'ACTIVE' | 'REJECTED';
 export interface Session {
   userId: string;
   email: string | null; // /auth/me does not return the e-mail
+  /** Shown in the header; null when the profile could not be read. */
+  displayName: string | null;
+  avatarVersion: string | null;
   role: Role;
   distributorStatus: DistributorStatus | null;
 }
@@ -29,6 +32,28 @@ export const registerCustomer = (form: CustomerForm) =>
 export const registerDistributor = (form: DistributorForm) =>
   apiRequest('/auth/register/distributor', { method: 'POST', body: form });
 
+export type HeaderProfile = Pick<Session, 'displayName' | 'avatarVersion'>;
+
+interface ProfileSummary {
+  email: string;
+  fullName: string;
+  avatarVersion: string | null;
+  distributor: { representativeName: string } | null;
+}
+
+/** What the header shows of a profile. A Distributor is known by the representative's name. */
+export const headerProfile = (p: Omit<ProfileSummary, 'email'>): HeaderProfile => ({
+  displayName: p.distributor?.representativeName || p.fullName,
+  avatarVersion: p.avatarVersion,
+});
+
+/** Best effort: the header falls back to the e-mail or a generic label if this fails. */
+const readOwnProfile = () =>
+  apiRequest<{ profile: ProfileSummary }>('/profile').then(
+    (r) => ({ email: r.profile.email, ...headerProfile(r.profile) }),
+    () => null,
+  );
+
 export async function login(
   email: string,
   password: string,
@@ -40,9 +65,12 @@ export async function login(
     distributorStatus: DistributorStatus | null;
   }>('/auth/login', { method: 'POST', body: { email, password, rememberMe } });
   setCsrfToken(r.csrfToken);
+  const own = await readOwnProfile();
   return {
     userId: r.user.id,
     email: r.user.email,
+    displayName: own?.displayName ?? null,
+    avatarVersion: own?.avatarVersion ?? null,
     role: r.user.role,
     distributorStatus: r.distributorStatus,
   };
@@ -58,13 +86,16 @@ export async function fetchSession(): Promise<Session | null> {
       csrfToken: string;
     }>('/auth/me');
     setCsrfToken(r.csrfToken);
-    // /auth/me does not return the e-mail, so read it from the profile (best effort: the header
-    // falls back to a generic label if this fails).
-    const email = await apiRequest<{ profile: { email: string } }>('/profile').then(
-      (p) => p.profile.email,
-      () => null,
-    );
-    return { userId: r.userId, email, role: r.role, distributorStatus: r.distributorStatus };
+    // /auth/me returns neither the e-mail nor the avatar, so read them from the profile.
+    const own = await readOwnProfile();
+    return {
+      userId: r.userId,
+      email: own?.email ?? null,
+      displayName: own?.displayName ?? null,
+      avatarVersion: own?.avatarVersion ?? null,
+      role: r.role,
+      distributorStatus: r.distributorStatus,
+    };
   } catch {
     return null;
   }

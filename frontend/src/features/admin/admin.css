@@ -7,6 +7,13 @@
 
 .admin-header {
   margin-bottom: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-glass-surface);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-glass);
 }
 
 .admin-tabs {
@@ -45,16 +52,21 @@
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .admin-split {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: var(--space-6);
+    gap: var(--space-5);
     align-items: start;
   }
 
   .admin-detail-card {
     position: sticky;
     top: calc(var(--topbar-height) + var(--space-4));
+  }
+}
+@media (min-width: 1024px) {
+  .admin-split {
+    gap: var(--space-6);
   }
 }
 
@@ -85,17 +97,32 @@
   font: inherit;
   text-align: left;
   color: var(--color-text-main);
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border);
+  background: var(--color-glass-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   cursor: pointer;
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base),
+    border-color var(--transition-base),
+    background var(--transition-base);
+}
+
+@media (hover: hover) {
+  .admin-list-item:hover {
+    transform: translateY(-1px);
+    border-color: var(--color-border);
+    box-shadow: var(--shadow-card-hover);
+  }
 }
 
 .admin-list-item.is-selected {
-  background: var(--color-bg-active);
-  border-color: var(--color-primary-dark);
-  box-shadow: var(--shadow-hard);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
 }
 
 @media (hover: hover) {

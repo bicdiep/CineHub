@@ -1,19 +1,20 @@
 /**
  * CineHub Design Tokens & CSS Variables
- * Task: CH-65 | Design System Source of Truth for Customer, Distributor, and Admin
- * Reference: Sprint 3 Customer Wireframes (CH-40), Admin/Distributor (CH-46)
+ * Task: CH-65 / CH-130 | Unified "TopGo Airy Glass" Design System
  * Strict W3C WCAG 2.1 AA Compliance (Contrast >= 4.5:1, Touch Footprint >= 44px)
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,600;0,6..12,700;0,6..12,800;0,6..12,900;1,6..12,400;1,6..12,700;1,6..12,800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,600;0,6..12,700;0,6..12,800;0,6..12,900;1,6..12,400;1,6..12,700;1,6..12,800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 :root {
   /* ========================================================================
-     1. TYPOGRAPHY (Nunito Sans + Fallback System)
+     1. TYPOGRAPHY (Plus Jakarta Sans + Nunito Sans — TopGo Standard)
      ======================================================================== */
   --font-family-base:
     'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
     Arial, sans-serif;
+  --font-family-heading:
+    'Plus Jakarta Sans', 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-family-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
@@ -44,22 +45,28 @@
   /* ========================================================================
      2. COLOR PALETTE (Customer Wireframe Foundation + Distributor/Admin)
      ======================================================================== */
-  /* Brand Core (Customer Wireframe foundation: #079BEA / Cobalt Pop #0027E8) */
-  --color-primary: #079bea; /* Primary Sky Blue (active indicators, accents) */
-  --color-primary-cobalt: #0027e8; /* Vivid Electric Cobalt accent */
-  --color-primary-dark: #0077b6; /* Primary button background (WCAG AA 4.87:1 with white text) */
-  --color-primary-hover: #005f92; /* Hover / Active state for primary buttons (WCAG AA 6.5:1 with white text) */
-  --color-primary-soft: rgba(7, 155, 234, 0.1); /* Subtle background for chips / pills */
+  /* Brand Core (Electric Cobalt × TopGo Sky Blue) */
+  --color-primary: #00a9ff; /* Bright Sky Blue accent (TopGo-inspired) */
+  --color-primary-light: #89cff3; /* Soft Sky Blue highlight */
+  --color-primary-cobalt: #0027e8; /* Electric Cobalt (WCAG AAA 7.5:1 on white) */
+  --color-cobalt-dark: #001db5; /* Deep Cobalt hover/active (WCAG AAA 8.5:1 on white) */
+  --color-primary-dark: #0077b6; /* Sky primary button (WCAG AA 4.87:1 with white text) */
+  --color-primary-hover: #005f92; /* Hover / Active state for sky buttons (6.5:1) */
+  --color-primary-soft: rgba(0, 169, 255, 0.1); /* Subtle background for chips / pills */
+  --color-cobalt-soft: rgba(0, 39, 232, 0.08); /* Subtle cobalt tint for active nav */
 
   /* Borders & Dividers */
   --color-border: #54bdf4; /* Wireframe card & input border */
   --color-border-subtle: #dde4f0; /* Subtle divider for admin tables & tabs */
-  --color-border-dashed: rgba(7, 155, 234, 0.25);
+  --color-border-dashed: rgba(0, 169, 255, 0.28);
 
   /* Canvas & Surface Backgrounds */
-  --color-bg-canvas: #ddf6ff; /* Soft sky blue canvas from customer wireframes */
-  --color-bg-canvas-neutral: #f4f6fd; /* Neutral canvas for Admin & Distributor */
+  --color-bg-canvas: #ddf6ff; /* Soft sky blue canvas */
+  --color-bg-canvas-neutral: #f0f7ff; /* Airy sky-tinted canvas for Admin & Distributor */
+  --color-bg-canvas-gradient: linear-gradient(135deg, #fafcff 0%, #e5f3fa 100%);
   --color-bg-surface: #ffffff; /* Card surface, modal, bottom sheet */
+  --color-glass-surface: rgba(255, 255, 255, 0.78); /* Frosted glass surface */
+  --color-glass-border: rgba(255, 255, 255, 0.65); /* Frosted glass border */
   --color-bg-subtle: #f8fafc; /* Input background, table header */
   --color-bg-active: #e0f2fe; /* Selected row highlight */
 
@@ -96,30 +103,30 @@
   --color-info-border: #38bdf8;
   --color-info-text: #0c4a6e; /* 8.87:1 contrast against #F0F9FF */
 
-  /* Seat States (UC07) */
-  --seat-standard-bg: #f1f5f9;
-  --seat-standard-border: #94a3b8;
-  --seat-standard-text: #1e293b;
+  /* Seat States (UC07 & UC17 — Modern Cinema Palette) */
+  --seat-standard-bg: #ffffff;
+  --seat-standard-border: #60a5fa;
+  --seat-standard-text: #020b38;
 
-  --seat-vip-bg: #fef3c7;
+  --seat-vip-bg: #fffbeb;
   --seat-vip-border: #f59e0b;
   --seat-vip-text: #92400e;
 
-  --seat-couple-bg: #fce7f3;
+  --seat-couple-bg: #fdf2f8;
   --seat-couple-border: #ec4899;
   --seat-couple-text: #9d174d;
 
-  --seat-selected-bg: #079bea;
-  --seat-selected-border: #0077b6;
+  --seat-selected-bg: #0027e8;
+  --seat-selected-border: #001db5;
   --seat-selected-text: #ffffff;
 
   --seat-sold-bg: #e2e8f0;
   --seat-sold-border: #cbd5e1;
-  --seat-sold-text: #94a3b8;
+  --seat-sold-text: #64748b;
 
   --seat-disabled-bg: #f8fafc;
   --seat-disabled-border: #e2e8f0;
-  --seat-disabled-text: #cbd5e1;
+  --seat-disabled-text: #94a3b8;
 
   /* Held by another customer (UC07 step 2, wireframe 06): clock icon, differs from sold */
   --seat-held-bg: var(--color-bg-surface);
@@ -142,16 +149,23 @@
   --radius-poster: 8px; /* Movie poster thumbnail border radius */
   --radius-seat: 6px; /* Auditorium matrix seat cell border radius */
   --radius-modal: 16px; /* Dialog and bottom sheet border radius */
+  --radius-full: 9999px; /* Pill / full-rounded border radius */
 
   /* ========================================================================
-     4. SHADOW (Hard & Soft Shadows from Prototypes)
+     4. SHADOW & MOTION (Airy Glass + Electric Cobalt + Hard Retro)
      ======================================================================== */
   /* Hard Drop Shadow from Customer Wireframes */
   --shadow-hard: 3px 3px 0px rgba(10, 90, 140, 0.22);
-  --shadow-card: 0 4px 16px rgba(2, 11, 56, 0.06);
-  --shadow-card-hover: 0 8px 24px rgba(7, 155, 234, 0.2);
-  --shadow-button: 0 4px 12px rgba(7, 155, 234, 0.32);
-  --shadow-modal: 0 20px 48px rgba(2, 11, 56, 0.28);
+  --shadow-card: 0 4px 24px rgba(0, 169, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --shadow-card-hover: 0 10px 28px rgba(0, 119, 182, 0.16);
+  --shadow-glass: 0 8px 32px rgba(0, 169, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --shadow-button: 0 4px 14px rgba(0, 119, 182, 0.24);
+  --shadow-glow: 0 0 16px rgba(0, 169, 255, 0.28);
+  --shadow-modal: 0 20px 48px rgba(2, 11, 56, 0.24);
+
+  /* Motion & Transitions (TopGo-inspired smooth cubic-bezier) */
+  --transition-base: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 
   /* ========================================================================
      5. SPACING (8pt Grid)
