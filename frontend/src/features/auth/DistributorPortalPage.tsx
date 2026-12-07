@@ -14,7 +14,6 @@ import type {
   ShowtimeRequestItem,
   ShowtimeRequestStatus,
 } from '../distributor/distributorApi.js';
-import { ShowtimeRequestModal } from '../distributor/ShowtimeRequestModal.js';
 import { DistributorStatusNotice } from './StatusNotice.js';
 import { useAuth } from './AuthContext.js';
 
@@ -133,7 +132,6 @@ export function DistributorPortalPage() {
   const [showtimeLoadError, setShowtimeLoadError] = useState('');
   const [activeTab, setActiveTab] = useState<StatusTab>('ALL');
   const [activeShowtimeTab, setActiveShowtimeTab] = useState<ShowtimeTab>('ALL');
-  const [requestModalMovieId, setRequestModalMovieId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('submitted') === '1') {
@@ -142,6 +140,12 @@ export function DistributorPortalPage() {
         ? `Đã gửi hồ sơ phim "${title}" cho Quản trị viên phê duyệt.`
         : 'Đã gửi hồ sơ phim cho Quản trị viên phê duyệt.';
     }
+    if (params.get('requested') === '1') {
+      const title = params.get('title')?.trim();
+      return title
+        ? `Đã gửi yêu cầu suất chiếu cho phim "${title}".`
+        : 'Đã gửi yêu cầu suất chiếu cho Quản trị viên.';
+    }
     return null;
   });
   const loadingMovies = !locked && movies === null && !loadError;
@@ -149,7 +153,7 @@ export function DistributorPortalPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.has('submitted') || params.has('title')) {
+    if (params.has('submitted') || params.has('requested') || params.has('title')) {
       window.history.replaceState(null, '', window.location.pathname);
     }
   }, []);
@@ -260,7 +264,7 @@ export function DistributorPortalPage() {
             aria-disabled={locked || approvedMovies.length === 0}
             onClick={() => {
               if (!locked && approvedMovies.length > 0) {
-                setRequestModalMovieId(approvedMovies[0]!.id);
+                navigate('/distributor/showtime-requests/new');
               }
             }}
           >
@@ -411,7 +415,11 @@ export function DistributorPortalPage() {
                             <button
                               type="button"
                               className="btn btn-outline distributor-edit-btn"
-                              onClick={() => setRequestModalMovieId(movie.id)}
+                              onClick={() =>
+                                navigate(
+                                  `/distributor/showtime-requests/new?movieId=${encodeURIComponent(movie.id)}`,
+                                )
+                              }
                             >
                               Xin suất chiếu
                             </button>
@@ -528,23 +536,6 @@ export function DistributorPortalPage() {
             </ul>
           )}
         </section>
-      )}
-      {requestModalMovieId !== null && approvedMovies.length > 0 && (
-        <ShowtimeRequestModal
-          approvedMovies={approvedMovies}
-          initialMovieId={requestModalMovieId}
-          onClose={() => setRequestModalMovieId(null)}
-          onSessionExpired={() => {
-            setRequestModalMovieId(null);
-            clearSession();
-            navigate(`/login?next=${encodeURIComponent('/distributor')}`, true);
-          }}
-          onCreated={(created) => {
-            setRequestModalMovieId(null);
-            setShowtimeRequests((prev) => [created, ...(prev ?? [])]);
-            setToastMessage(`Đã gửi yêu cầu suất chiếu cho phim "${created.movieTitle}".`);
-          }}
-        />
       )}
       {toastMessage && (
         <Toast variant="success" message={toastMessage} onDismiss={() => setToastMessage(null)} />
