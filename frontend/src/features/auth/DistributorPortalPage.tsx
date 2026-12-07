@@ -17,6 +17,7 @@ import type {
 import { DistributorStatusNotice } from './StatusNotice.js';
 import { useAuth } from './AuthContext.js';
 
+type PortalView = 'MOVIES' | 'REQUESTS';
 type StatusTab = 'ALL' | DistributorMovieStatus;
 type ShowtimeTab = 'ALL' | ShowtimeRequestStatus;
 
@@ -130,6 +131,12 @@ export function DistributorPortalPage() {
   const [showtimeRequests, setShowtimeRequests] = useState<ShowtimeRequestItem[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [showtimeLoadError, setShowtimeLoadError] = useState('');
+  const [activeView, setActiveView] = useState<PortalView>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('requested') === '1' || params.get('tab') === 'requests'
+      ? 'REQUESTS'
+      : 'MOVIES';
+  });
   const [activeTab, setActiveTab] = useState<StatusTab>('ALL');
   const [activeShowtimeTab, setActiveShowtimeTab] = useState<ShowtimeTab>('ALL');
   const [toastMessage, setToastMessage] = useState<string | null>(() => {
@@ -307,235 +314,263 @@ export function DistributorPortalPage() {
       {status && status !== 'ACTIVE' && <DistributorStatusNotice status={status} />}
 
       {!locked && (
-        <section className="distributor-film-list-section" aria-label="Hồ sơ phim của tôi">
-          <div className="portal-section-head">
-            <h2>Hồ sơ phim của tôi</h2>
-            {movies && movies.length > 0 && (
-              <div className="portal-tabs" role="tablist" aria-label="Lọc theo trạng thái hồ sơ">
-                {TAB_ORDER.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab.key}
-                    className={`portal-tab-btn ${activeTab === tab.key ? 'is-active' : ''}`}
-                    onClick={() => setActiveTab(tab.key)}
-                  >
-                    <span>{tab.label}</span>
-                    <span className="portal-tab-badge">{counts[tab.key]}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+        <div className="portal-workspace">
+          <div className="portal-view-bar" role="tablist" aria-label="Chuyển mục quản lý">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'MOVIES'}
+              className={`portal-view-btn ${activeView === 'MOVIES' ? 'is-active' : ''}`}
+              onClick={() => setActiveView('MOVIES')}
+            >
+              <span>Hồ sơ phim</span>
+              <span className="portal-tab-badge sr-tabular">{counts.ALL}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'REQUESTS'}
+              className={`portal-view-btn ${activeView === 'REQUESTS' ? 'is-active' : ''}`}
+              onClick={() => setActiveView('REQUESTS')}
+            >
+              <span>Xem yêu cầu suất chiếu</span>
+              <span className="portal-tab-badge sr-tabular">{showtimeCounts.ALL}</span>
+            </button>
           </div>
 
-          {loadingMovies && (
-            <p className="distributor-note" role="status">
-              Đang tải danh sách phim…
-            </p>
-          )}
-          {!loadingMovies && loadError && (
-            <div className="distributor-error-box" role="alert">
-              <span aria-hidden="true">(!) </span>
-              {loadError}
-            </div>
-          )}
-          {!loadingMovies && !loadError && movies && movies.length === 0 && (
-            <p className="distributor-note">
-              Bạn chưa có hồ sơ phim nào. Nhấn “Gửi hồ sơ phim” ở trên để tạo bản nháp hoặc gửi
-              duyệt phim mới.
-            </p>
-          )}
-          {!loadingMovies &&
-            !loadError &&
-            movies &&
-            movies.length > 0 &&
-            visibleMovies.length === 0 && (
-              <p className="distributor-note" role="status">
-                Không có hồ sơ phim nào ở trạng thái “
-                {TAB_ORDER.find((t) => t.key === activeTab)?.label}”.
-              </p>
-            )}
-          {!loadingMovies && !loadError && visibleMovies.length > 0 && (
-            <ul className="distributor-film-list">
-              {visibleMovies.map((movie) => {
-                const canEdit = movie.status === 'DRAFT' || movie.status === 'REJECTED';
-                const badge = STATUS_BADGE[movie.status];
-                const badgeClass =
-                  movie.status === 'REJECTED'
-                    ? 'distributor-status-badge is-rejected'
-                    : movie.status === 'APPROVED'
-                      ? 'distributor-status-badge is-approved'
-                      : movie.status === 'PENDING'
-                        ? 'distributor-status-badge is-pending'
-                        : 'distributor-status-badge';
-                return (
-                  <li key={movie.id} className="distributor-film-card">
-                    <div className="distributor-card-poster">
-                      <MoviePoster
-                        src={movie.posterUrl}
-                        title={movie.title}
-                        className="distributor-poster-img"
-                      />
-                    </div>
-                    <div className="distributor-card-body">
-                      <div className="distributor-card-top">
-                        <span className={badgeClass}>
-                          <StatusDot status={movie.status} />
-                          {badge.label}
-                        </span>
-                        <span className="distributor-meta-pill">{movie.ageRating}</span>
-                      </div>
+          {activeView === 'MOVIES' && (
+            <section className="distributor-film-list-section" aria-label="Hồ sơ phim của tôi">
+              <div className="portal-section-head">
+                <h2>Hồ sơ phim của tôi</h2>
+                {movies && movies.length > 0 && (
+                  <div className="portal-tabs" role="tablist" aria-label="Lọc theo trạng thái hồ sơ">
+                    {TAB_ORDER.map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === tab.key}
+                        className={`portal-tab-btn ${activeTab === tab.key ? 'is-active' : ''}`}
+                        onClick={() => setActiveTab(tab.key)}
+                      >
+                        <span>{tab.label}</span>
+                        <span className="portal-tab-badge">{counts[tab.key]}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-                      <h3 className="distributor-card-title">{movie.title}</h3>
+              {loadingMovies && (
+                <p className="distributor-note" role="status">
+                  Đang tải danh sách phim…
+                </p>
+              )}
+              {!loadingMovies && loadError && (
+                <div className="distributor-error-box" role="alert">
+                  <span aria-hidden="true">(!) </span>
+                  {loadError}
+                </div>
+              )}
+              {!loadingMovies && !loadError && movies && movies.length === 0 && (
+                <p className="distributor-note">
+                  Bạn chưa có hồ sơ phim nào. Nhấn “Gửi hồ sơ phim” ở trên để tạo bản nháp hoặc gửi
+                  duyệt phim mới.
+                </p>
+              )}
+              {!loadingMovies &&
+                !loadError &&
+                movies &&
+                movies.length > 0 &&
+                visibleMovies.length === 0 && (
+                  <p className="distributor-note" role="status">
+                    Không có hồ sơ phim nào ở trạng thái “
+                    {TAB_ORDER.find((t) => t.key === activeTab)?.label}”.
+                  </p>
+                )}
+              {!loadingMovies && !loadError && visibleMovies.length > 0 && (
+                <ul className="distributor-film-list">
+                  {visibleMovies.map((movie) => {
+                    const canEdit = movie.status === 'DRAFT' || movie.status === 'REJECTED';
+                    const badge = STATUS_BADGE[movie.status];
+                    const badgeClass =
+                      movie.status === 'REJECTED'
+                        ? 'distributor-status-badge is-rejected'
+                        : movie.status === 'APPROVED'
+                          ? 'distributor-status-badge is-approved'
+                          : movie.status === 'PENDING'
+                            ? 'distributor-status-badge is-pending'
+                            : 'distributor-status-badge';
+                    return (
+                      <li key={movie.id} className="distributor-film-card">
+                        <div className="distributor-card-poster">
+                          <MoviePoster
+                            src={movie.posterUrl}
+                            title={movie.title}
+                            className="distributor-poster-img"
+                          />
+                        </div>
+                        <div className="distributor-card-body">
+                          <div className="distributor-card-top">
+                            <span className={badgeClass}>
+                              <StatusDot status={movie.status} />
+                              {badge.label}
+                            </span>
+                            <span className="distributor-meta-pill">{movie.ageRating}</span>
+                          </div>
 
-                      {movie.genres.length > 0 && (
-                        <p className="distributor-card-genres">{movie.genres.join(', ')}</p>
-                      )}
-                      <p className="distributor-card-duration">{movie.durationMin} phút</p>
+                          <h3 className="distributor-card-title">{movie.title}</h3>
 
-                      {movie.status === 'REJECTED' && movie.rejectionReason && (
-                        <p className="distributor-card-reason" title={movie.rejectionReason}>
-                          Lý do: {movie.rejectionReason}
-                        </p>
-                      )}
-
-                      {(canEdit || movie.status === 'APPROVED') && (
-                        <div className="distributor-card-actions">
-                          {canEdit && (
-                            <button
-                              type="button"
-                              className="btn btn-outline distributor-edit-btn"
-                              onClick={() => navigate(`/distributor/movies/${movie.id}/edit`)}
-                            >
-                              {movie.status === 'REJECTED' ? 'Sửa và gửi lại' : 'Chỉnh sửa'}
-                            </button>
+                          {movie.genres.length > 0 && (
+                            <p className="distributor-card-genres">{movie.genres.join(', ')}</p>
                           )}
-                          {movie.status === 'APPROVED' && (
-                            <button
-                              type="button"
-                              className="btn btn-outline distributor-edit-btn"
-                              onClick={() =>
-                                navigate(
-                                  `/distributor/showtime-requests/new?movieId=${encodeURIComponent(movie.id)}`,
-                                )
-                              }
-                            >
-                              Xin suất chiếu
-                            </button>
+                          <p className="distributor-card-duration">{movie.durationMin} phút</p>
+
+                          {movie.status === 'REJECTED' && movie.rejectionReason && (
+                            <p className="distributor-card-reason" title={movie.rejectionReason}>
+                              Lý do: {movie.rejectionReason}
+                            </p>
+                          )}
+
+                          {(canEdit || movie.status === 'APPROVED') && (
+                            <div className="distributor-card-actions">
+                              {canEdit && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline distributor-edit-btn"
+                                  onClick={() => navigate(`/distributor/movies/${movie.id}/edit`)}
+                                >
+                                  {movie.status === 'REJECTED' ? 'Sửa và gửi lại' : 'Chỉnh sửa'}
+                                </button>
+                              )}
+                              {movie.status === 'APPROVED' && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline distributor-edit-btn"
+                                  onClick={() =>
+                                    navigate(
+                                      `/distributor/showtime-requests/new?movieId=${encodeURIComponent(movie.id)}`,
+                                    )
+                                  }
+                                >
+                                  Xin suất chiếu
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
           )}
-        </section>
-      )}
-      {!locked && (
-        <section
-          className="distributor-film-list-section"
-          aria-label="Yêu cầu suất chiếu của tôi"
-        >
-          <div className="portal-section-head">
-            <h2>Yêu cầu suất chiếu của tôi</h2>
-            {showtimeRequests && showtimeRequests.length > 0 && (
-              <div
-                className="portal-tabs"
-                role="tablist"
-                aria-label="Lọc yêu cầu suất chiếu theo trạng thái"
-              >
-                {SHOWTIME_TAB_ORDER.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeShowtimeTab === tab.key}
-                    className={`portal-tab-btn ${activeShowtimeTab === tab.key ? 'is-active' : ''}`}
-                    onClick={() => setActiveShowtimeTab(tab.key)}
-                  >
-                    <span>{tab.label}</span>
-                    <span className="portal-tab-badge">{showtimeCounts[tab.key]}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
 
-          {loadingRequests && (
-            <p className="distributor-note" role="status">
-              Đang tải danh sách yêu cầu suất chiếu…
-            </p>
-          )}
-          {!loadingRequests && showtimeLoadError && (
-            <div className="distributor-error-box" role="alert">
-              <span aria-hidden="true">(!) </span>
-              {showtimeLoadError}
-            </div>
-          )}
-          {!loadingRequests &&
-            !showtimeLoadError &&
-            showtimeRequests &&
-            showtimeRequests.length === 0 && (
-              <p className="distributor-note">
-                Chưa có yêu cầu suất chiếu nào. Với các phim đã được duyệt, bạn có thể nhấn “Xin
-                suất chiếu” để đề xuất lịch chiếu với Quản trị viên.
-              </p>
-            )}
-          {!loadingRequests &&
-            !showtimeLoadError &&
-            showtimeRequests &&
-            showtimeRequests.length > 0 &&
-            visibleRequests.length === 0 && (
-              <p className="distributor-note" role="status">
-                Không có yêu cầu suất chiếu nào ở trạng thái “
-                {SHOWTIME_TAB_ORDER.find((t) => t.key === activeShowtimeTab)?.label}”.
-              </p>
-            )}
-          {!loadingRequests && !showtimeLoadError && visibleRequests.length > 0 && (
-            <ul className="sr-request-list">
-              {visibleRequests.map((req) => {
-                const badge = SHOWTIME_BADGE[req.status];
-                return (
-                  <li key={req.id} className="sr-request-card">
-                    <div className="sr-request-top">
-                      <h3 className="sr-request-title">{req.movieTitle}</h3>
-                      <span className={badge.className}>{badge.label}</span>
-                    </div>
-                    <div className="sr-request-meta">
-                      <span className="sr-meta-item">
-                        Thời gian: {formatViDate(req.dateFrom)} đến {formatViDate(req.dateTo)}
-                      </span>
-                      <span className="sr-meta-item sr-tabular">
-                        {req.showingsPerDay} suất/ngày
-                      </span>
-                    </div>
-                    {req.preferredTimes.length > 0 && (
-                      <div className="sr-request-times" aria-label="Khung giờ mong muốn">
-                        {req.preferredTimes.map((time) => (
-                          <span key={time} className="distributor-meta-pill sr-tabular">
-                            {time}
+          {activeView === 'REQUESTS' && (
+            <section
+              className="distributor-film-list-section"
+              aria-label="Yêu cầu suất chiếu của tôi"
+            >
+              <div className="portal-section-head">
+                <h2>Yêu cầu suất chiếu của tôi</h2>
+                {showtimeRequests && showtimeRequests.length > 0 && (
+                  <div
+                    className="portal-tabs"
+                    role="tablist"
+                    aria-label="Lọc yêu cầu suất chiếu theo trạng thái"
+                  >
+                    {SHOWTIME_TAB_ORDER.map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeShowtimeTab === tab.key}
+                        className={`portal-tab-btn ${activeShowtimeTab === tab.key ? 'is-active' : ''}`}
+                        onClick={() => setActiveShowtimeTab(tab.key)}
+                      >
+                        <span>{tab.label}</span>
+                        <span className="portal-tab-badge">{showtimeCounts[tab.key]}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {loadingRequests && (
+                <p className="distributor-note" role="status">
+                  Đang tải danh sách yêu cầu suất chiếu…
+                </p>
+              )}
+              {!loadingRequests && showtimeLoadError && (
+                <div className="distributor-error-box" role="alert">
+                  <span aria-hidden="true">(!) </span>
+                  {showtimeLoadError}
+                </div>
+              )}
+              {!loadingRequests &&
+                !showtimeLoadError &&
+                showtimeRequests &&
+                showtimeRequests.length === 0 && (
+                  <p className="distributor-note">
+                    Chưa có yêu cầu suất chiếu nào. Với các phim đã được duyệt, bạn có thể nhấn
+                    “Xin suất chiếu” để đề xuất lịch chiếu với Quản trị viên.
+                  </p>
+                )}
+              {!loadingRequests &&
+                !showtimeLoadError &&
+                showtimeRequests &&
+                showtimeRequests.length > 0 &&
+                visibleRequests.length === 0 && (
+                  <p className="distributor-note" role="status">
+                    Không có yêu cầu suất chiếu nào ở trạng thái “
+                    {SHOWTIME_TAB_ORDER.find((t) => t.key === activeShowtimeTab)?.label}”.
+                  </p>
+                )}
+              {!loadingRequests && !showtimeLoadError && visibleRequests.length > 0 && (
+                <ul className="sr-request-list">
+                  {visibleRequests.map((req) => {
+                    const badge = SHOWTIME_BADGE[req.status];
+                    return (
+                      <li key={req.id} className="sr-request-card">
+                        <div className="sr-request-top">
+                          <h3 className="sr-request-title">{req.movieTitle}</h3>
+                          <span className={badge.className}>{badge.label}</span>
+                        </div>
+                        <div className="sr-request-meta">
+                          <span className="sr-meta-item">
+                            {formatViDate(req.dateFrom)} – {formatViDate(req.dateTo)}
                           </span>
-                        ))}
-                      </div>
-                    )}
-                    {req.notes && <p className="sr-request-notes">Ghi chú: {req.notes}</p>}
-                    {req.status === 'REJECTED' && req.rejectReason && (
-                      <p className="distributor-card-reason" role="note">
-                        Lý do từ chối: {req.rejectReason}
-                      </p>
-                    )}
-                    {req.reviewedByName && (
-                      <p className="sr-request-reviewer">Người duyệt: {req.reviewedByName}</p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                          <span className="sr-meta-item sr-tabular">
+                            {req.showingsPerDay} suất/ngày
+                          </span>
+                        </div>
+                        {req.preferredTimes.length > 0 && (
+                          <div className="sr-request-times" aria-label="Khung giờ mong muốn">
+                            {req.preferredTimes.map((time) => (
+                              <span key={time} className="sr-time-badge sr-tabular">
+                                {time}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {req.notes && <p className="sr-request-notes">Ghi chú: {req.notes}</p>}
+                        {req.status === 'REJECTED' && req.rejectReason && (
+                          <p className="distributor-card-reason" role="note">
+                            Lý do từ chối: {req.rejectReason}
+                          </p>
+                        )}
+                        {req.reviewedByName && (
+                          <p className="sr-request-reviewer">Người duyệt: {req.reviewedByName}</p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
           )}
-        </section>
+        </div>
       )}
       {toastMessage && (
         <Toast variant="success" message={toastMessage} onDismiss={() => setToastMessage(null)} />
