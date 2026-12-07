@@ -255,59 +255,12 @@ export function DistributorPortalPage() {
 
   return (
     <div className="distributor-portal">
-      <header className="portal-header portal-command-bar">
+      <header className="portal-header">
         <div className="portal-command-title">
           <h1 className="page-title">Cổng Nhà phân phối</h1>
           <p className="page-tagline">
-            Quản lý hồ sơ phim, theo dõi trạng thái duyệt và gửi phim phát hành mới.
+            Quản lý hồ sơ phim, yêu cầu suất chiếu và theo dõi trạng thái phê duyệt.
           </p>
-        </div>
-
-        <div className="portal-command-actions">
-          <button
-            type="button"
-            className="btn btn-outline portal-secondary-btn"
-            disabled={locked || approvedMovies.length === 0}
-            aria-disabled={locked || approvedMovies.length === 0}
-            onClick={() => {
-              if (!locked && approvedMovies.length > 0) {
-                navigate('/distributor/showtime-requests/new');
-              }
-            }}
-          >
-            <span>Xin suất chiếu</span>
-          </button>
-          <button
-            type="button"
-            className="portal-submit-btn"
-            disabled={locked}
-            aria-disabled={locked}
-            onClick={() => {
-              if (!locked) navigate('/distributor/movies/new');
-            }}
-          >
-            <svg className="portal-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <line
-                x1="12"
-                y1="5"
-                x2="12"
-                y2="19"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-              <line
-                x1="5"
-                y1="12"
-                x2="19"
-                y2="12"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span>Gửi hồ sơ phim</span>
-          </button>
         </div>
       </header>
 
@@ -315,27 +268,95 @@ export function DistributorPortalPage() {
 
       {!locked && (
         <div className="portal-workspace">
-          <div className="portal-view-bar" role="tablist" aria-label="Chuyển mục quản lý">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'MOVIES'}
-              className={`portal-view-btn ${activeView === 'MOVIES' ? 'is-active' : ''}`}
-              onClick={() => setActiveView('MOVIES')}
-            >
-              <span>Hồ sơ phim</span>
-              <span className="portal-tab-badge sr-tabular">{counts.ALL}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'REQUESTS'}
-              className={`portal-view-btn ${activeView === 'REQUESTS' ? 'is-active' : ''}`}
-              onClick={() => setActiveView('REQUESTS')}
-            >
-              <span>Xem yêu cầu suất chiếu</span>
-              <span className="portal-tab-badge sr-tabular">{showtimeCounts.ALL}</span>
-            </button>
+          <div className="portal-feature-bar">
+            <div className="portal-view-bar" role="tablist" aria-label="Chuyển mục quản lý">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === 'MOVIES'}
+                className={`portal-view-btn ${activeView === 'MOVIES' ? 'is-active' : ''}`}
+                onClick={() => setActiveView('MOVIES')}
+              >
+                <span>Hồ sơ phim</span>
+                <span className="portal-tab-badge sr-tabular">{counts.ALL}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === 'REQUESTS'}
+                className={`portal-view-btn ${activeView === 'REQUESTS' ? 'is-active' : ''}`}
+                onClick={() => setActiveView('REQUESTS')}
+              >
+                <span>Yêu cầu suất chiếu</span>
+                <span className="portal-tab-badge sr-tabular">{showtimeCounts.ALL}</span>
+              </button>
+            </div>
+
+            <div className="portal-feature-actions">
+              {activeView === 'MOVIES' ? (
+                <button
+                  type="button"
+                  className="portal-submit-btn"
+                  onClick={() => navigate('/distributor/movies/new')}
+                >
+                  <svg className="portal-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <line
+                      x1="12"
+                      y1="5"
+                      x2="12"
+                      y2="19"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="5"
+                      y1="12"
+                      x2="19"
+                      y2="12"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span>Gửi hồ sơ phim</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="portal-submit-btn"
+                  disabled={approvedMovies.length === 0}
+                  aria-disabled={approvedMovies.length === 0}
+                  onClick={() => {
+                    if (approvedMovies.length > 0) {
+                      navigate('/distributor/showtime-requests/new');
+                    }
+                  }}
+                >
+                  <svg className="portal-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <line
+                      x1="12"
+                      y1="5"
+                      x2="12"
+                      y2="19"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="5"
+                      y1="12"
+                      x2="19"
+                      y2="12"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span>Xin suất chiếu</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {activeView === 'MOVIES' && (
