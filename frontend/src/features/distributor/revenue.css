@@ -10,6 +10,7 @@
 }
 
 .revenue-panel h2 {
+  text-wrap: balance;
   margin: 0 0 var(--space-3);
   font-size: var(--font-size-title-section);
   color: var(--color-text-deep);
@@ -68,6 +69,11 @@
   margin: 0;
 }
 
+.revenue-totals .revenue-panel {
+  background: var(--color-glass-surface);
+  border-color: var(--color-glass-border);
+}
+
 .revenue-totals dt {
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-extrabold);
@@ -83,24 +89,25 @@
   overflow-wrap: anywhere;
 }
 
-.revenue-shares {
+.revenue-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
   gap: var(--space-5);
 }
 
 .revenue-share {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
 .revenue-share svg,
 .revenue-bars {
-  width: 180px;
-  height: 180px;
+  width: var(--chart-size);
+  height: var(--chart-size);
   flex-shrink: 0;
 }
 
@@ -122,7 +129,7 @@
   flex: 1;
   max-width: 40px;
   background: var(--chart-color);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--space-1) var(--space-1) 0 0;
 }
 
 .revenue-readout {
@@ -149,14 +156,14 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 220px;
+  height: var(--chart-height);
   text-align: right;
 }
 
 .revenue-plot {
   position: relative;
   display: flex;
-  height: 220px;
+  height: var(--chart-height);
   border-top: 1px solid var(--color-border-subtle);
   border-bottom: 1px solid var(--color-border-subtle);
   background: linear-gradient(var(--color-border-subtle), var(--color-border-subtle)) center / 100%
@@ -189,6 +196,7 @@
   background: transparent;
   border: 0;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .revenue-slot:hover,
@@ -200,7 +208,7 @@
   width: 100%;
   max-width: 32px;
   background: var(--color-primary-dark);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--space-1) var(--space-1) 0 0;
 }
 
 .revenue-dot {
@@ -229,8 +237,8 @@
 }
 
 .revenue-legend {
-  flex: 1 1 220px;
   min-width: 0;
+  max-width: 100%;
   display: grid;
   gap: var(--space-3);
   margin: 0;
@@ -240,7 +248,7 @@
 
 .revenue-legend li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--space-2);
   align-items: baseline;
   font-size: var(--font-size-body);
@@ -256,7 +264,7 @@
 }
 
 .revenue-legend-amount {
-  grid-column: 2 / -1;
+  grid-column: 2;
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
@@ -267,23 +275,23 @@
 }
 
 .is-color-1 {
-  --chart-color: #257de0;
+  --chart-color: var(--chart-series-1);
 }
 
 .is-color-2 {
-  --chart-color: #f47230;
+  --chart-color: var(--chart-series-2);
 }
 
 .is-color-3 {
-  --chart-color: #00b894;
+  --chart-color: var(--chart-series-3);
 }
 
 .is-color-4 {
-  --chart-color: #f2a600;
+  --chart-color: var(--chart-series-4);
 }
 
 .is-color-5 {
-  --chart-color: #ee7fac;
+  --chart-color: var(--chart-series-5);
 }
 
 .revenue-table-scroll {
@@ -312,7 +320,6 @@
 }
 
 .revenue-table tbody th {
-  width: 100%;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-deep);
 }
@@ -321,19 +328,4 @@
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.revenue-bar {
-  display: block;
-  height: var(--space-2);
-  margin-top: var(--space-1);
-  background: var(--color-primary-soft);
-  border-radius: var(--radius-full);
-}
-
-.revenue-bar span {
-  display: block;
-  height: 100%;
-  background: var(--color-primary-dark);
-  border-radius: var(--radius-full);
 }

@@ -103,6 +103,15 @@
   --color-info-border: #38bdf8;
   --color-info-text: #0c4a6e; /* 8.87:1 contrast against #F0F9FF */
 
+  /* Revenue charts (UC14, UC21): categorical series, checked for colour-blind separation */
+  --chart-series-1: #257de0;
+  --chart-series-2: #f47230;
+  --chart-series-3: #00b894;
+  --chart-series-4: #f2a600;
+  --chart-series-5: #ee7fac;
+  --chart-size: 180px;
+  --chart-height: 220px;
+
   /* Seat States (UC07 & UC17 — Modern Cinema Palette) */
   --seat-standard-bg: #ffffff;
   --seat-standard-border: #60a5fa;

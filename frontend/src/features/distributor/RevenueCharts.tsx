@@ -86,7 +86,7 @@ export function TrendChart({
       {shown && (
         <p className="revenue-readout">
           {active ? '' : 'Cao nhất: '}
-          {shown.label} · <strong>{formatVnd(shown.revenue)}</strong> · {shown.tickets} vé
+          {shown.label}: <strong>{formatVnd(shown.revenue)}</strong> ({shown.tickets} vé)
         </p>
       )}
       <div className="revenue-chart">
@@ -161,7 +161,7 @@ function Ring({ slices, total }: { slices: DonutSlice[]; total: bigint }) {
   );
 }
 
-/** Revenue split between films or ticket types; the legend carries every value as text. */
+/** Revenue split between films or ticket types; the legend keeps each name with its figures. */
 export function ShareChart({
   title,
   slices,
@@ -196,9 +196,12 @@ export function ShareChart({
           {slices.map((slice) => (
             <li key={slice.key}>
               <span className={`revenue-swatch is-color-${slice.color}`} aria-hidden="true" />
-              <span>{slice.label}</span>
-              <strong>{percent.format(share(slice.revenue, total))}%</strong>
-              <span className="revenue-legend-amount">{formatVnd(slice.revenue)}</span>
+              <span>
+                {slice.label}: <strong>{percent.format(share(slice.revenue, total))}%</strong>
+              </span>
+              <span className="revenue-legend-amount">
+                {slice.tickets} vé, {formatVnd(slice.revenue)}
+              </span>
             </li>
           ))}
         </ul>

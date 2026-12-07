@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
-import { formatShowtime, formatVnd, roomLabel, seatTypeLabel } from '../../shared/utils/format.js';
+import { formatShowtime, formatVnd, roomLabel } from '../../shared/utils/format.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { DistributorStatusNotice } from '../auth/StatusNotice.js';
 import { extractDistributorErrorMessage, isSessionExpiredError } from './distributorApi.js';
 import { RevenueBreakdown } from './RevenueBreakdown.js';
 import { ShareChart, TrendChart } from './RevenueCharts.js';
 import type { ShareKind, TrendKind } from './RevenueCharts.js';
-import { movieSlices, ticketTypeSlices, trendPoints } from './revenueSlices.js';
+import { MAX_COLORS, movieSlices, ticketTypeSlices, trendPoints } from './revenueSlices.js';
 import { fetchRevenue } from './revenueApi.js';
 import type { RevenueReport } from './revenueApi.js';
 
@@ -28,6 +28,9 @@ const vietnamToday = () =>
 
 /** NFR10: `2026-12-07` -> `07/12/2026`. */
 const displayDate = (isoDate: string) => isoDate.split('-').reverse().join('/');
+
+/** `14:00 08/12/2026`: this page writes showtimes without the middle dot. */
+const showtimeText = (iso: string) => formatShowtime(iso).replace(' · ', ' ');
 
 /** `2026-02` -> its first and last day. */
 function monthRange(month: string): { from: string; to: string } {
@@ -107,6 +110,10 @@ export function RevenuePage() {
   const options = result && 'report' in result ? result.report.options : null;
   const movies = options?.movies ?? [];
   const showtimes = (options?.showtimes ?? []).filter((s) => !movieId || s.movieId === movieId);
+
+  // A film or showtime that is the only one in the figures is named once, next to the period.
+  const onlyMovie = report?.byMovie.length === 1 ? report.byMovie[0]! : null;
+  const chosenShowtime = showtimeId ? (report?.byShowtime[0] ?? null) : null;
 
   /** A showtime belongs to the old period, so changing the period clears that filter. */
   const changePeriod = (apply: () => void) => {
@@ -245,7 +252,7 @@ export function RevenuePage() {
                   <option value="">Tất cả suất chiếu</option>
                   {showtimes.map((s) => (
                     <option key={s.showtimeId} value={s.showtimeId}>
-                      {formatShowtime(s.startTime)} · {s.movieTitle}
+                      {showtimeText(s.startTime)}, {s.movieTitle}
                     </option>
                   ))}
                 </select>
@@ -284,6 +291,8 @@ export function RevenuePage() {
                   {report.from === report.to
                     ? displayDate(report.from)
                     : `${displayDate(report.from)} – ${displayDate(report.to)}`}
+                  {onlyMovie && `, phim ${onlyMovie.title}`}
+                  {chosenShowtime && `, suất ${showtimeText(chosenShowtime.startTime)}`}
                 </p>
                 <dl className="revenue-totals">
                   <div className="revenue-panel">
@@ -305,70 +314,70 @@ export function RevenuePage() {
 
               {report.totals.tickets > 0 && (
                 <>
-                  <TrendChart
-                    title="Diễn biến doanh thu"
-                    points={trendPoints(report, today)}
-                    kind={trendKind}
-                    onKind={setTrendKind}
-                  />
-                  <div className="revenue-shares">
+                  {/* One day has no course over time to draw. */}
+                  {report.from !== report.to && (
+                    <TrendChart
+                      title="Diễn biến doanh thu"
+                      points={trendPoints(report, today)}
+                      kind={trendKind}
+                      onKind={setTrendKind}
+                    />
+                  )}
+                  <div className="revenue-grid">
                     {/* A split by film says nothing when only one film is in the figures. */}
-                    {report.byMovie.length > 1 && (
+                    {!onlyMovie && (
                       <ShareChart
-                        title="Tỷ trọng theo phim"
+                        title="Theo phim"
                         slices={movieSlices(report)}
                         kind={movieKind}
                         onKind={setMovieKind}
                       />
                     )}
                     <ShareChart
-                      title="Tỷ trọng theo loại vé"
+                      title="Theo loại vé"
                       slices={ticketTypeSlices(report)}
                       kind={typeKind}
                       onKind={setTypeKind}
                     />
                   </div>
+                  {/* The chart folds the smaller films together, so their figures are listed. */}
+                  {report.byMovie.length > MAX_COLORS && (
+                    <RevenueBreakdown
+                      title="Tất cả phim"
+                      labelHeading="Phim"
+                      rows={report.byMovie.map((m) => ({ ...m, key: m.movieId, label: m.title }))}
+                    />
+                  )}
+                  <div className="revenue-grid">
+                    {report.from !== report.to && (
+                      <RevenueBreakdown
+                        title="Theo ngày bán"
+                        labelHeading="Ngày"
+                        rows={report.byDate.map((d) => ({
+                          ...d,
+                          key: d.date,
+                          label: displayDate(d.date),
+                        }))}
+                      />
+                    )}
+                    {!chosenShowtime && (
+                      <RevenueBreakdown
+                        title="Theo suất chiếu"
+                        labelHeading="Suất chiếu"
+                        rows={report.byShowtime.map((s) => ({
+                          ...s,
+                          key: s.showtimeId,
+                          label: [
+                            showtimeText(s.startTime),
+                            roomLabel(s.roomName),
+                            ...(onlyMovie ? [] : [s.movieTitle]),
+                          ].join(', '),
+                        }))}
+                      />
+                    )}
+                  </div>
                 </>
               )}
-
-              {report.totals.tickets > 0 && (
-                <RevenueBreakdown
-                  title="Theo ngày bán"
-                  labelHeading="Ngày"
-                  rows={report.byDate.map((d) => ({
-                    ...d,
-                    key: d.date,
-                    label: displayDate(d.date),
-                  }))}
-                />
-              )}
-              {report.totals.tickets > 0 && (
-                <RevenueBreakdown
-                  title="Theo phim"
-                  labelHeading="Phim"
-                  rows={report.byMovie.map((m) => ({ ...m, key: m.movieId, label: m.title }))}
-                />
-              )}
-              {report.totals.tickets > 0 && (
-                <RevenueBreakdown
-                  title="Theo suất chiếu"
-                  labelHeading="Suất chiếu"
-                  rows={report.byShowtime.map((s) => ({
-                    ...s,
-                    key: s.showtimeId,
-                    label: `${formatShowtime(s.startTime)} · ${roomLabel(s.roomName)} · ${s.movieTitle}`,
-                  }))}
-                />
-              )}
-              <RevenueBreakdown
-                title="Theo loại vé"
-                labelHeading="Loại vé"
-                rows={report.byTicketType.map((t) => ({
-                  ...t,
-                  key: t.code,
-                  label: seatTypeLabel(t.code),
-                }))}
-              />
             </>
           )}
         </>

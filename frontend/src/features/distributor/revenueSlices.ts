@@ -1,7 +1,8 @@
 import { seatTypeLabel } from '../../shared/utils/format.js';
 import type { RevenueReport } from './revenueApi.js';
 
-const MAX_COLORS = 5;
+/** Films beyond this many are folded into one slice. */
+export const MAX_COLORS = 5;
 /** Longer periods are drawn month by month, so the chart stays readable. */
 const MAX_DAYS = 62;
 
@@ -9,6 +10,7 @@ export interface DonutSlice {
   key: string;
   label: string;
   revenue: string;
+  tickets: number;
   /** Colour class 1-5, or 0 for the grey "others" slice. */
   color: number;
 }
@@ -58,6 +60,7 @@ export function movieSlices({ byMovie, options }: RevenueReport): DonutSlice[] {
     key: movie.movieId,
     label: movie.title,
     revenue: movie.revenue,
+    tickets: movie.tickets,
     color: 1 + (stable ? options.movies.findIndex((m) => m.movieId === movie.movieId) : rank),
   }));
   const rest = byMovie.slice(MAX_COLORS);
@@ -66,6 +69,7 @@ export function movieSlices({ byMovie, options }: RevenueReport): DonutSlice[] {
       key: 'others',
       label: `${rest.length} phim khác`,
       revenue: rest.reduce((sum, movie) => sum + BigInt(movie.revenue), 0n).toString(),
+      tickets: rest.reduce((sum, movie) => sum + movie.tickets, 0),
       color: 0,
     });
   }
@@ -78,6 +82,7 @@ export function ticketTypeSlices({ byTicketType }: RevenueReport): DonutSlice[] 
     key: type.code,
     label: seatTypeLabel(type.code),
     revenue: type.revenue,
+    tickets: type.tickets,
     color: i + 1,
   }));
 }
