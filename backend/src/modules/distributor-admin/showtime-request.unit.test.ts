@@ -33,7 +33,8 @@ function createStubPool(): Pool {
 class InMemoryShowtimeRequestRepo implements IShowtimeRequestRepository {
   movies = new Map<string, OwnMovieForRequestRow>();
   requests = new Map<string, ShowtimeRequestItem>();
-  notifications: Array<{ adminIds: string[]; requestId: string; type: string; message: string }> = [];
+  notifications: Array<{ adminIds: string[]; requestId: string; type: string; message: string }> =
+    [];
   auditLogs: ShowtimeRequestAuditLogEntry[] = [];
   nextRequestId = 100;
 
@@ -46,7 +47,10 @@ class InMemoryShowtimeRequestRepo implements IShowtimeRequestRepository {
     return movie && movie.distributor_id === distributorId ? movie : null;
   }
 
-  async insertShowtimeRequest(_tx: PoolClient, params: InsertShowtimeRequestParams): Promise<string> {
+  async insertShowtimeRequest(
+    _tx: PoolClient,
+    params: InsertShowtimeRequestParams,
+  ): Promise<string> {
     const id = String(++this.nextRequestId);
     const movie = this.movies.get(params.movieId)!;
     this.requests.set(id, {
@@ -303,9 +307,7 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
         screeningsPerDay: 3,
       }),
       (err: unknown) =>
-        err instanceof ShowtimeRequestError &&
-        err.status === 404 &&
-        err.code === 'MOVIE_NOT_FOUND',
+        err instanceof ShowtimeRequestError && err.status === 404 && err.code === 'MOVIE_NOT_FOUND',
     );
   });
 

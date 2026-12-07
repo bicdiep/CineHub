@@ -369,7 +369,11 @@ export function DistributorPortalPage() {
               <div className="portal-section-head">
                 <h2>Hồ sơ phim của tôi</h2>
                 {movies && movies.length > 0 && (
-                  <div className="portal-tabs" role="tablist" aria-label="Lọc theo trạng thái hồ sơ">
+                  <div
+                    className="portal-tabs"
+                    role="tablist"
+                    aria-label="Lọc theo trạng thái hồ sơ"
+                  >
                     {TAB_ORDER.map((tab) => (
                       <button
                         key={tab.key}
@@ -539,8 +543,8 @@ export function DistributorPortalPage() {
                 showtimeRequests &&
                 showtimeRequests.length === 0 && (
                   <p className="distributor-note">
-                    Chưa có yêu cầu suất chiếu nào. Với các phim đã được duyệt, bạn có thể nhấn
-                    “Xin suất chiếu” để đề xuất lịch chiếu với Quản trị viên.
+                    Chưa có yêu cầu suất chiếu nào. Với các phim đã được duyệt, bạn có thể nhấn “Xin
+                    suất chiếu” để đề xuất lịch chiếu với Quản trị viên.
                   </p>
                 )}
               {!loadingRequests &&

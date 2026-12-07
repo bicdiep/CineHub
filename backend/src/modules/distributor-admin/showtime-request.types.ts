@@ -46,10 +46,7 @@ export interface DistributorSubmissionItem {
 }
 
 export type ShowtimeRequestErrorCode =
-  | 'VALIDATION_ERROR'
-  | 'DISTRIBUTOR_NOT_ACTIVE'
-  | 'MOVIE_NOT_FOUND'
-  | 'MOVIE_NOT_APPROVED';
+  'VALIDATION_ERROR' | 'DISTRIBUTOR_NOT_ACTIVE' | 'MOVIE_NOT_FOUND' | 'MOVIE_NOT_APPROVED';
 
 export class ShowtimeRequestError extends Error {
   constructor(
@@ -70,11 +67,7 @@ export function isValidIsoDate(value: string): boolean {
   if (!ISO_DATE_RE.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);
   const dt = new Date(Date.UTC(y!, m! - 1, d!));
-  return (
-    dt.getUTCFullYear() === y &&
-    dt.getUTCMonth() === m! - 1 &&
-    dt.getUTCDate() === d
-  );
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m! - 1 && dt.getUTCDate() === d;
 }
 
 /**
@@ -138,12 +131,7 @@ const createShowtimeRequestSchema = z
       .int('Số suất chiếu mỗi ngày phải là số nguyên')
       .min(1, 'Số suất chiếu mỗi ngày tối thiểu là 1')
       .max(20, 'Số suất chiếu mỗi ngày tối đa là 20'),
-    notes: z
-      .string()
-      .trim()
-      .max(1000, 'Ghi chú tối đa 1000 ký tự')
-      .nullable()
-      .optional(),
+    notes: z.string().trim().max(1000, 'Ghi chú tối đa 1000 ký tự').nullable().optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -179,7 +167,8 @@ export function parseCreateShowtimeRequestInput(rawBody: unknown): CreateShowtim
     const fields = Array.from(
       new Set(result.error.issues.map((issue) => String(issue.path[0] ?? 'body'))),
     );
-    const firstMessage = result.error.issues[0]?.message ?? 'Dữ liệu yêu cầu suất chiếu không hợp lệ.';
+    const firstMessage =
+      result.error.issues[0]?.message ?? 'Dữ liệu yêu cầu suất chiếu không hợp lệ.';
     throw new ShowtimeRequestError(400, 'VALIDATION_ERROR', firstMessage, fields);
   }
 
