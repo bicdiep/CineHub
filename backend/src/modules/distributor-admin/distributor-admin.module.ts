@@ -16,6 +16,12 @@ import {
 } from './film-submission.routes.js';
 import { FilmSubmissionService } from './film-submission.service.js';
 import { PosterStorage } from './poster.storage.js';
+import { PgShowtimeRequestRepository } from './showtime-request.repository.js';
+import {
+  createShowtimeRequestRouter,
+  showtimeRequestErrorHandler,
+} from './showtime-request.routes.js';
+import { ShowtimeRequestService } from './showtime-request.service.js';
 
 export type ApprovalAccountsDeps = ApprovalAuthGuards & {
   distributorStatusService: IAccountsDistributorAdmin;
@@ -32,6 +38,7 @@ export interface DistributorAdminModule {
   approvalController: ApprovalController;
   approvalService: ApprovalService;
   filmSubmissionService: FilmSubmissionService;
+  showtimeRequestService: ShowtimeRequestService;
   errorHandler: ErrorRequestHandler;
 }
 
@@ -58,14 +65,25 @@ export function createDistributorAdminModule(
   );
   const filmSubmissionRouter = createFilmSubmissionRouter(filmSubmissionService, deps.accounts);
 
+  const showtimeRequestRepository = new PgShowtimeRequestRepository();
+  const showtimeRequestService = new ShowtimeRequestService(deps.pool, showtimeRequestRepository);
+  const showtimeRequestRouter = createShowtimeRequestRouter(showtimeRequestService, deps.accounts);
+
   const router = Router();
   router.use(approvalRouter);
   router.use(filmSubmissionRouter);
+  router.use(showtimeRequestRouter);
 
   const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     approvalErrorHandler(error, req, res, (nextError?: unknown) => {
       if (nextError !== undefined) {
-        filmSubmissionErrorHandler(nextError, req, res, next);
+        filmSubmissionErrorHandler(nextError, req, res, (thirdError?: unknown) => {
+          if (thirdError !== undefined) {
+            showtimeRequestErrorHandler(thirdError, req, res, next);
+          } else {
+            next();
+          }
+        });
       } else {
         next();
       }
@@ -77,6 +95,7 @@ export function createDistributorAdminModule(
     approvalController,
     approvalService,
     filmSubmissionService,
+    showtimeRequestService,
     errorHandler,
   };
 }
