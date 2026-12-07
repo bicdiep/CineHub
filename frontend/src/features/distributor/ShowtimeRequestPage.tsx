@@ -1,8 +1,7 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
-import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { DistributorStatusNotice } from '../auth/StatusNotice.js';
@@ -91,11 +90,6 @@ export function ShowtimeRequestPage() {
       active = false;
     };
   }, [isActiveDistributor, clearSession]);
-
-  const selectedMovie = useMemo(
-    () => approvedMovies.find((m) => m.id === movieId) ?? null,
-    [approvedMovies, movieId],
-  );
 
   const maxSlots = (() => {
     const parsed = Number(screeningsPerDay);
@@ -277,153 +271,133 @@ export function ShowtimeRequestPage() {
               </div>
             )}
 
-            <div className="distributor-form-grid">
-              <div className="distributor-poster-col">
-                {selectedMovie && (
-                  <div className="sr-movie-preview">
-                    <MoviePoster
-                      src={selectedMovie.posterUrl}
-                      title={selectedMovie.title}
-                      className="sr-movie-preview-img"
-                    />
-                    <div className="sr-movie-preview-meta">
-                      <strong>{selectedMovie.title}</strong>
-                      <span>
-                        {selectedMovie.durationMin} phút / {selectedMovie.ageRating}
-                      </span>
-                    </div>
-                  </div>
-                )}
+            <div className="distributor-fields-col">
+              <div className="field">
+                <label htmlFor={movieSelectId}>Phim đã duyệt</label>
+                <select
+                  id={movieSelectId}
+                  className="distributor-select"
+                  value={movieId}
+                  onChange={(e) => setMovieId(e.target.value)}
+                  disabled={submitting}
+                  required
+                >
+                  {approvedMovies.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.title} ({m.durationMin} phút)
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <div className="distributor-fields-col">
+              <div className="sr-schedule-row">
                 <div className="field">
-                  <label htmlFor={movieSelectId}>Phim đã duyệt</label>
-                  <select
-                    id={movieSelectId}
+                  <label htmlFor={startDateId}>Từ ngày</label>
+                  <input
+                    id={startDateId}
                     className="distributor-select"
-                    value={movieId}
-                    onChange={(e) => setMovieId(e.target.value)}
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
                     disabled={submitting}
                     required
-                  >
-                    {approvedMovies.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.title} ({m.durationMin} phút)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="sr-schedule-row">
-                  <div className="field">
-                    <label htmlFor={startDateId}>Từ ngày</label>
-                    <input
-                      id={startDateId}
-                      className="distributor-select"
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      disabled={submitting}
-                      required
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor={endDateId}>Đến ngày</label>
-                    <input
-                      id={endDateId}
-                      className="distributor-select"
-                      type="date"
-                      value={endDate}
-                      min={startDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      disabled={submitting}
-                      required
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor={perDayId}>Số suất / ngày</label>
-                    <input
-                      id={perDayId}
-                      className="distributor-select"
-                      type="number"
-                      min={1}
-                      max={20}
-                      step={1}
-                      value={screeningsPerDay}
-                      onChange={(e) => handleScreeningsPerDayChange(e.target.value)}
-                      disabled={submitting}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="field">
-                  <span className="field-label">
-                    Khung giờ mong muốn{' '}
-                    <span className="sr-slot-counter sr-tabular">
-                      (đã chọn {preferredTimes.length}/{maxSlots})
-                    </span>
-                  </span>
-                  <div className="sr-time-grid" role="group" aria-label="Chọn nhanh khung giờ">
-                    {Array.from(new Set([...PRESET_TIMES, ...preferredTimes]))
-                      .sort()
-                      .map((slot) => {
-                        const selected = preferredTimes.includes(slot);
-                        const disabledSlot = submitting || (!selected && reachedMaxSlots);
-                        return (
-                          <button
-                            key={slot}
-                            type="button"
-                            className={`sr-time-tile ${selected ? 'is-selected' : ''}`}
-                            aria-pressed={selected}
-                            onClick={() => togglePresetTime(slot)}
-                            disabled={disabledSlot}
-                          >
-                            <span className="sr-time-check" aria-hidden="true">
-                              {selected ? '✓' : ''}
-                            </span>
-                            <span>{slot}</span>
-                          </button>
-                        );
-                      })}
-                  </div>
-                  <div className="sr-custom-time-row">
-                    <label htmlFor={customTimeId} className="sr-only">
-                      Thêm khung giờ tùy chỉnh (HH:mm)
-                    </label>
-                    <input
-                      id={customTimeId}
-                      className="distributor-select sr-custom-time-input"
-                      type="time"
-                      value={customTime}
-                      onChange={(e) => setCustomTime(e.target.value)}
-                      disabled={submitting || reachedMaxSlots}
-                    />
-                    <button
-                      type="button"
-                      className="sr-add-time-btn"
-                      onClick={addCustomTime}
-                      disabled={submitting || !customTime || reachedMaxSlots}
-                    >
-                      + Thêm giờ
-                    </button>
-                  </div>
-                </div>
-
-                <div className="field">
-                  <label htmlFor={notesId}>Ghi chú cho Quản trị viên (không bắt buộc)</label>
-                  <textarea
-                    id={notesId}
-                    className="distributor-textarea"
-                    rows={3}
-                    maxLength={1000}
-                    placeholder="Ví dụ: Ưu tiên phòng chiếu lớn hoặc suất tối cuối tuần…"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    disabled={submitting}
                   />
                 </div>
+                <div className="field">
+                  <label htmlFor={endDateId}>Đến ngày</label>
+                  <input
+                    id={endDateId}
+                    className="distributor-select"
+                    type="date"
+                    value={endDate}
+                    min={startDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={perDayId}>Số suất / ngày</label>
+                  <input
+                    id={perDayId}
+                    className="distributor-select"
+                    type="number"
+                    min={1}
+                    max={20}
+                    step={1}
+                    value={screeningsPerDay}
+                    onChange={(e) => handleScreeningsPerDayChange(e.target.value)}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="field">
+                <span className="field-label">
+                  Khung giờ mong muốn{' '}
+                  <span className="sr-slot-counter sr-tabular">
+                    (đã chọn {preferredTimes.length}/{maxSlots})
+                  </span>
+                </span>
+                <div className="sr-time-grid" role="group" aria-label="Chọn nhanh khung giờ">
+                  {Array.from(new Set([...PRESET_TIMES, ...preferredTimes]))
+                    .sort()
+                    .map((slot) => {
+                      const selected = preferredTimes.includes(slot);
+                      const disabledSlot = submitting || (!selected && reachedMaxSlots);
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          className={`sr-time-tile ${selected ? 'is-selected' : ''}`}
+                          aria-pressed={selected}
+                          onClick={() => togglePresetTime(slot)}
+                          disabled={disabledSlot}
+                        >
+                          <span className="sr-time-check" aria-hidden="true">
+                            {selected ? '✓' : ''}
+                          </span>
+                          <span>{slot}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+                <div className="sr-custom-time-row">
+                  <label htmlFor={customTimeId} className="sr-only">
+                    Thêm khung giờ tùy chỉnh (HH:mm)
+                  </label>
+                  <input
+                    id={customTimeId}
+                    className="distributor-select sr-custom-time-input"
+                    type="time"
+                    value={customTime}
+                    onChange={(e) => setCustomTime(e.target.value)}
+                    disabled={submitting || reachedMaxSlots}
+                  />
+                  <button
+                    type="button"
+                    className="sr-add-time-btn"
+                    onClick={addCustomTime}
+                    disabled={submitting || !customTime || reachedMaxSlots}
+                  >
+                    + Thêm giờ
+                  </button>
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor={notesId}>Ghi chú cho Quản trị viên (không bắt buộc)</label>
+                <textarea
+                  id={notesId}
+                  className="distributor-textarea"
+                  rows={3}
+                  maxLength={1000}
+                  placeholder="Ví dụ: Ưu tiên phòng chiếu lớn hoặc suất tối cuối tuần…"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  disabled={submitting}
+                />
               </div>
             </div>
 
