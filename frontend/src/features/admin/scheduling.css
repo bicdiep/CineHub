@@ -1,0 +1,90 @@
+.schedule-page {
+  display: grid;
+  gap: var(--space-6);
+}
+.schedule-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-6);
+}
+.schedule-card {
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.schedule-fields {
+  display: grid;
+  gap: var(--space-4);
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.schedule-fields label {
+  display: grid;
+  gap: var(--space-2);
+}
+.schedule-fields input,
+.schedule-fields select {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--btn-height-md);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-main);
+  font: inherit;
+}
+.schedule-fields input:focus-visible,
+.schedule-fields select:focus-visible {
+  outline: var(--space-1) solid var(--color-primary-light);
+  outline-offset: var(--space-1);
+}
+.schedule-fields .schedule-repeat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.schedule-repeat input {
+  width: auto;
+  min-height: auto;
+}
+.schedule-draft-end {
+  display: block;
+  color: var(--color-text-secondary);
+}
+.schedule-table-wrap {
+  overflow-x: auto;
+}
+.schedule-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.schedule-table-wrap th,
+.schedule-table-wrap td {
+  text-align: left;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.schedule-drafts li {
+  padding: var(--space-2);
+}
+.schedule-drafts button {
+  margin-left: var(--space-3);
+}
+.schedule-error {
+  padding: var(--space-4);
+  border-left: var(--space-1) solid var(--color-error);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+.schedule-success {
+  color: var(--color-success-text);
+}
+@media (max-width: 768px) {
+  .schedule-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

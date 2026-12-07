@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AdminPortalPage } from '../features/admin/AdminPortalPage.js';
 import { AdminPricingPage } from '../features/admin/AdminPricingPage.js';
 import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
+import { AdminShowtimesPage } from '../features/admin/AdminShowtimesPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
@@ -108,7 +109,8 @@ function Header() {
                 path === '/admin' ||
                   (path.startsWith('/admin/') &&
                     !path.startsWith('/admin/rooms') &&
-                    !path.startsWith('/admin/pricing')),
+                    !path.startsWith('/admin/pricing') &&
+                    !path.startsWith('/admin/showtimes')),
               )}
               aria-current={path === '/admin' ? 'page' : undefined}
             >
@@ -127,6 +129,9 @@ function Header() {
               aria-current={path.startsWith('/admin/pricing') ? 'page' : undefined}
             >
               Quản lý giá vé
+            </Link>
+            <Link to="/admin/showtimes" className={navClass(path.startsWith('/admin/showtimes'))}>
+              Lập lịch chiếu
             </Link>
           </>
         )}
@@ -215,8 +220,12 @@ function Routes() {
   const historyDetail = /^\/history\/(\d+)$/.exec(path);
   const adminRooms = path === '/admin/rooms' || path === '/admin/rooms/';
   const adminPricing = path === '/admin/pricing' || path === '/admin/pricing/';
+  const adminShowtimes = path === '/admin/showtimes' || path === '/admin/showtimes/';
   const adminApprovals =
-    !adminRooms && !adminPricing && (path === '/admin' || path.startsWith('/admin/'));
+    !adminRooms &&
+    !adminPricing &&
+    !adminShowtimes &&
+    (path === '/admin' || path.startsWith('/admin/'));
   const distributorNewMovie =
     path === '/distributor/movies/new' || path === '/distributor/movies/new/';
   const distributorEditMovie = matchPath('/distributor/movies/:id/edit', path);
@@ -228,7 +237,7 @@ function Routes() {
   // UC03: every signed-in role has a profile, so this page needs a session but no particular role.
   const profile = path === '/profile' || path === '/profile/';
   const requiredRole =
-    adminRooms || adminPricing || adminApprovals
+    adminRooms || adminPricing || adminShowtimes || adminApprovals
       ? 'ADMIN'
       : distributorRoute
         ? 'DISTRIBUTOR'
@@ -261,6 +270,7 @@ function Routes() {
   if (adminPricing) {
     return guarded ? null : <AdminPricingPage />;
   }
+  if (adminShowtimes) return guarded ? null : <AdminShowtimesPage />;
   if (adminApprovals) {
     return guarded ? null : <AdminPortalPage />;
   }
