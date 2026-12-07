@@ -251,11 +251,16 @@ export function DistributorPortalPage() {
               duyệt phim mới.
             </p>
           )}
-          {!loadingMovies && !loadError && movies && movies.length > 0 && visibleMovies.length === 0 && (
-            <p className="distributor-note" role="status">
-              Không có hồ sơ phim nào ở trạng thái “{TAB_ORDER.find((t) => t.key === activeTab)?.label}”.
-            </p>
-          )}
+          {!loadingMovies &&
+            !loadError &&
+            movies &&
+            movies.length > 0 &&
+            visibleMovies.length === 0 && (
+              <p className="distributor-note" role="status">
+                Không có hồ sơ phim nào ở trạng thái “
+                {TAB_ORDER.find((t) => t.key === activeTab)?.label}”.
+              </p>
+            )}
           {!loadingMovies && !loadError && visibleMovies.length > 0 && (
             <ul className="distributor-film-list">
               {visibleMovies.map((movie) => {

@@ -480,7 +480,15 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
           >
             <svg className="pricing-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-              <line x1="12" y1="10" x2="12" y2="16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <line
+                x1="12"
+                y1="10"
+                x2="12"
+                y2="16"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
               <circle cx="12" cy="7" r="1" fill="currentColor" />
             </svg>
             <span>Quy tắc</span>
@@ -510,9 +518,9 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
 
       {policyOpen && (
         <div className="notice notice-info pricing-snapshot-notice" role="note">
-          <strong>Nguyên tắc bảo toàn giá vé (UC18):</strong> Mức giá mới chỉ áp dụng cho lượt
-          chọn ghế sau thời điểm hiệu lực. Ghế đang giữ (10 phút) và vé đã bán luôn giữ nguyên giá
-          tại thời điểm giữ/mua.
+          <strong>Nguyên tắc bảo toàn giá vé (UC18):</strong> Mức giá mới chỉ áp dụng cho lượt chọn
+          ghế sau thời điểm hiệu lực. Ghế đang giữ (10 phút) và vé đã bán luôn giữ nguyên giá tại
+          thời điểm giữ/mua.
         </div>
       )}
 
@@ -546,9 +554,34 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
           onClick={() => setActiveTab('SCHEDULED')}
         >
           <svg className="pricing-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
-            <line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            <line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <rect
+              x="3"
+              y="4"
+              width="18"
+              height="18"
+              rx="2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+            <line
+              x1="16"
+              y1="2"
+              x2="16"
+              y2="6"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="8"
+              y1="2"
+              x2="8"
+              y2="6"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
             <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" strokeWidth="2" />
           </svg>
           <span>Lịch sắp áp dụng</span>
@@ -684,7 +717,14 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
                           title={`Lên lịch đổi giá ${TICKET_TYPE_LABELS[item.seatType]}`}
                         >
                           <svg className="pricing-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+                            <circle
+                              cx="12"
+                              cy="12"
+                              r="9"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            />
                             <polyline
                               points="12 7 12 12 15 14"
                               fill="none"
@@ -729,9 +769,7 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
         <div className="pricing-card">
           <div className="pricing-history-header">
             <div>
-              <h2 className="pricing-section-title">
-                Lịch giá vé sắp áp dụng ({upcomingCount})
-              </h2>
+              <h2 className="pricing-section-title">Lịch giá vé sắp áp dụng ({upcomingCount})</h2>
               <p className="pricing-hint-text">
                 Các mức giá đã được lên lịch tự động kích hoạt theo giờ Việt Nam (+07:00).
               </p>
@@ -743,8 +781,24 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
               onClick={openBatchEditor}
             >
               <svg className="pricing-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
-                <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <line
+                  x1="12"
+                  y1="5"
+                  x2="12"
+                  y2="19"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="5"
+                  y1="12"
+                  x2="19"
+                  y2="12"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
               </svg>
               <span>Lên lịch đồng loạt</span>
             </button>
@@ -752,7 +806,8 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
 
           {!overview || overview.upcomingPrices.length === 0 ? (
             <p className="center-note pricing-hint-text" role="status">
-              Hiện chưa có lịch thay đổi giá vé nào. Bạn có thể bấm biểu tượng <strong>Lên lịch</strong> ở từng loại ghế.
+              Hiện chưa có lịch thay đổi giá vé nào. Bạn có thể bấm biểu tượng{' '}
+              <strong>Lên lịch</strong> ở từng loại ghế.
             </p>
           ) : (
             <ul className="pricing-upcoming-list">
@@ -782,7 +837,11 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
                 Lưu vết đầy đủ người cập nhật và thời điểm áp dụng (UC18).
               </p>
             </div>
-            <div className="pricing-filter-chips" role="group" aria-label="Lọc lịch sử theo loại vé">
+            <div
+              className="pricing-filter-chips"
+              role="group"
+              aria-label="Lọc lịch sử theo loại vé"
+            >
               <button
                 type="button"
                 className={`pricing-chip ${historyFilter === 'ALL' ? 'is-selected' : ''}`}
@@ -876,7 +935,9 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
                             </span>
                           </td>
                           <td>{entry.createdByName}</td>
-                          <td className="pricing-td-num">{formatVietnamDateTime(entry.createdAt)}</td>
+                          <td className="pricing-td-num">
+                            {formatVietnamDateTime(entry.createdAt)}
+                          </td>
                         </tr>
                       );
                     })}
@@ -945,9 +1006,7 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
                 <p className="pricing-hint-text">
                   Giá hiện hành:{' '}
                   <strong>
-                    {editingItem.price !== null
-                      ? formatVnd(editingItem.price)
-                      : 'Chưa cấu hình'}
+                    {editingItem.price !== null ? formatVnd(editingItem.price) : 'Chưa cấu hình'}
                   </strong>
                   {priceDelta && (
                     <span className="pricing-delta-badge">Chênh lệch: {priceDelta}</span>

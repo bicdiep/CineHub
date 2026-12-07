@@ -54,7 +54,9 @@
   cursor: pointer;
   white-space: nowrap;
   box-shadow: var(--shadow-button);
-  transition: background-color var(--transition-base), border-color var(--transition-base),
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
     transform var(--transition-base);
 }
 
@@ -110,7 +112,9 @@
   border-radius: var(--radius-input);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--transition-base), color var(--transition-base);
+  transition:
+    background-color var(--transition-base),
+    color var(--transition-base);
 }
 
 .portal-tab-btn:hover {
@@ -464,7 +468,9 @@
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   min-width: 0;
-  transition: transform var(--transition-base), box-shadow var(--transition-base),
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base),
     border-color var(--transition-base);
 }
 

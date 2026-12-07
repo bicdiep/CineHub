@@ -276,8 +276,24 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
             }}
           >
             <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              <line
+                x1="12"
+                y1="5"
+                x2="12"
+                y2="19"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <line
+                x1="5"
+                y1="12"
+                x2="19"
+                y2="12"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
             </svg>
             <span>Thêm phòng</span>
           </button>
@@ -422,7 +438,15 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
             <button type="submit" className="room-icon-btn">
               <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-                <line x1="20" y1="20" x2="16.2" y2="16.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <line
+                  x1="20"
+                  y1="20"
+                  x2="16.2"
+                  y2="16.2"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
               </svg>
               <span>Tìm</span>
             </button>
@@ -552,10 +576,46 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                     onClick={() => void handleOpenEdit(room.id)}
                   >
                     <svg className="room-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="3" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <rect x="14" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <rect x="3" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
-                      <rect x="14" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <rect
+                        x="3"
+                        y="3"
+                        width="7"
+                        height="7"
+                        rx="1"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      />
+                      <rect
+                        x="14"
+                        y="3"
+                        width="7"
+                        height="7"
+                        rx="1"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      />
+                      <rect
+                        x="3"
+                        y="14"
+                        width="7"
+                        height="7"
+                        rx="1"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      />
+                      <rect
+                        x="14"
+                        y="14"
+                        width="7"
+                        height="7"
+                        rx="1"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      />
                     </svg>
                     <span>{isBusy && !isConfirming ? 'Đang mở…' : 'Sửa sơ đồ'}</span>
                   </button>
@@ -599,7 +659,15 @@ export function RoomsManagementPanel({ onSessionExpired }: Props) {
                             strokeWidth="2"
                             strokeLinecap="round"
                           />
-                          <line x1="12" y1="2" x2="12" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                          <line
+                            x1="12"
+                            y1="2"
+                            x2="12"
+                            y2="12"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
                         </svg>
                         <span>Vô hiệu hóa</span>
                       </button>

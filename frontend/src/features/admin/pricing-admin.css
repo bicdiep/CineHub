@@ -122,7 +122,9 @@
   border-radius: var(--radius-input);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--transition-base), color var(--transition-base);
+  transition:
+    background-color var(--transition-base),
+    color var(--transition-base);
 }
 
 .pricing-tab-btn:hover {

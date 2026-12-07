@@ -90,7 +90,9 @@
   border: 1px solid var(--color-glass-border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
 }
 @media (hover: hover) {
   .room-kpi-card:hover {
@@ -1229,7 +1231,9 @@
   border-radius: var(--radius-input);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--transition-base), color var(--transition-base);
+  transition:
+    background-color var(--transition-base),
+    color var(--transition-base);
 }
 
 .room-tab-btn:hover {

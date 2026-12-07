@@ -33,12 +33,7 @@ function readCriteria(search: string): SearchCriteria {
   return {
     q: p.get('q') ?? '',
     genre: /^[1-9]\d*$/.test(p.get('genre') ?? '') ? p.get('genre')! : '',
-    status:
-      status === 'ALL'
-        ? ''
-        : status === 'COMING_SOON'
-          ? 'COMING_SOON'
-          : 'NOW_SHOWING',
+    status: status === 'ALL' ? '' : status === 'COMING_SOON' ? 'COMING_SOON' : 'NOW_SHOWING',
     date: /^\d{4}-\d{2}-\d{2}$/.test(p.get('date') ?? '') ? p.get('date')! : '',
   };
 }
@@ -190,7 +185,9 @@ export function SearchPage() {
       )}
       <header className="search-header">
         <h1 className="page-title">Tìm phim</h1>
-        <p className="page-tagline">Tìm nhanh theo tên phim, trạng thái, thể loại hoặc ngày chiếu</p>
+        <p className="page-tagline">
+          Tìm nhanh theo tên phim, trạng thái, thể loại hoặc ngày chiếu
+        </p>
       </header>
 
       <section className="search-toolbar-card" aria-label="Thanh tìm kiếm và bộ lọc phim">
@@ -267,7 +264,10 @@ export function SearchPage() {
             </svg>
             <span>Bộ lọc</span>
             {activeFilterCount > 0 && (
-              <span className="filter-count-badge" aria-label={`${activeFilterCount} bộ lọc đang bật`}>
+              <span
+                className="filter-count-badge"
+                aria-label={`${activeFilterCount} bộ lọc đang bật`}
+              >
                 {activeFilterCount}
               </span>
             )}

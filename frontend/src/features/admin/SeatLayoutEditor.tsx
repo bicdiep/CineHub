@@ -529,8 +529,8 @@ export function SeatLayoutEditor({
         <div className="notice notice-info room-preserve-banner" role="status">
           <SeatIcon name="lock" className="room-preserve-icon" />
           <p>
-            <strong>{upcomingCount} suất chiếu sắp tới:</strong> Thay đổi sơ đồ sẽ tạo phiên bản
-            mới cho suất sau mà không ảnh hưởng suất hiện hữu ({initialRoom?.protectedSeats.length ?? 0}{' '}
+            <strong>{upcomingCount} suất chiếu sắp tới:</strong> Thay đổi sơ đồ sẽ tạo phiên bản mới
+            cho suất sau mà không ảnh hưởng suất hiện hữu ({initialRoom?.protectedSeats.length ?? 0}{' '}
             ghế có vé được khóa bảo vệ).
           </p>
         </div>
@@ -701,366 +701,368 @@ export function SeatLayoutEditor({
 
         <div className="room-editor-layout">
           <div className="room-editor-main">
-          <div className="room-card">
-            <div className="room-matrix-header">
-              <h2 className="room-section-title room-title-with-icon">
-                <SeatIcon name="grid" className="room-section-icon" />
-                <span>Sơ đồ ghế &amp; lối đi</span>
-              </h2>
-              <div className="room-matrix-actions">
+            <div className="room-card">
+              <div className="room-matrix-header">
+                <h2 className="room-section-title room-title-with-icon">
+                  <SeatIcon name="grid" className="room-section-icon" />
+                  <span>Sơ đồ ghế &amp; lối đi</span>
+                </h2>
+                <div className="room-matrix-actions">
+                  <div
+                    className="room-mode-switch"
+                    role="group"
+                    aria-label="Chế độ thao tác trên lưới"
+                  >
+                    <button
+                      type="button"
+                      className={`room-mode-btn ${clickMode === 'PAINT' ? 'is-selected' : ''}`}
+                      aria-pressed={clickMode === 'PAINT'}
+                      onClick={() => {
+                        setClickMode('PAINT');
+                        setSelectedCell(null);
+                      }}
+                    >
+                      <SeatIcon name="brush" className="room-mode-icon" />
+                      <span>Tô sơ đồ</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`room-mode-btn ${clickMode === 'LABEL' ? 'is-selected' : ''}`}
+                      aria-pressed={clickMode === 'LABEL'}
+                      onClick={() => setClickMode('LABEL')}
+                    >
+                      <SeatIcon name="tag" className="room-mode-icon" />
+                      <span>Đổi nhãn</span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="room-chip room-renumber-btn"
+                    title="Đánh số lại nhãn ghế tuần tự theo từng hàng"
+                    onClick={handleRenumberAll}
+                  >
+                    <SeatIcon name="renumber" className="room-mode-icon" />
+                    <span>Đánh số lại</span>
+                  </button>
+                </div>
+              </div>
+
+              {clickMode === 'PAINT' ? (
                 <div
-                  className="room-mode-switch"
-                  role="group"
-                  aria-label="Chế độ thao tác trên lưới"
+                  className="room-toolbar"
+                  role="radiogroup"
+                  aria-label="Chọn loại ghế hoặc lối đi để tô lên sơ đồ"
                 >
-                  <button
-                    type="button"
-                    className={`room-mode-btn ${clickMode === 'PAINT' ? 'is-selected' : ''}`}
-                    aria-pressed={clickMode === 'PAINT'}
-                    onClick={() => {
-                      setClickMode('PAINT');
-                      setSelectedCell(null);
-                    }}
-                  >
-                    <SeatIcon name="brush" className="room-mode-icon" />
-                    <span>Tô sơ đồ</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`room-mode-btn ${clickMode === 'LABEL' ? 'is-selected' : ''}`}
-                    aria-pressed={clickMode === 'LABEL'}
-                    onClick={() => setClickMode('LABEL')}
-                  >
-                    <SeatIcon name="tag" className="room-mode-icon" />
-                    <span>Đổi nhãn</span>
-                  </button>
+                  {TOOL_OPTIONS.map((tool) => {
+                    const checked = activeTool === tool.id;
+                    return (
+                      <button
+                        key={tool.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={checked}
+                        className={`room-tool-btn ${tool.swatchClass} ${checked ? 'is-active' : ''}`}
+                        onClick={() => setActiveTool(tool.id)}
+                      >
+                        <SeatIcon name={tool.icon} className="room-tool-svg" />
+                        <span>{tool.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <button
-                  type="button"
-                  className="room-chip room-renumber-btn"
-                  title="Đánh số lại nhãn ghế tuần tự theo từng hàng"
-                  onClick={handleRenumberAll}
+              ) : (
+                <div className="room-inspector-bar">
+                  {inspectedSeat ? (
+                    <div className="room-inspector-controls">
+                      <span>
+                        Đang chọn ô (Hàng {inspectedSeat.gridRow}, Cột {inspectedSeat.gridCol}) —
+                        Nhãn hiện tại: <strong>{inspectedSeat.label}</strong>
+                      </span>
+                      <label className="room-inline-input">
+                        Hàng:
+                        <input
+                          type="text"
+                          maxLength={3}
+                          value={customRowLabel}
+                          onChange={(e) => setCustomRowLabel(e.target.value.toUpperCase())}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSaveCustomLabel();
+                            }
+                          }}
+                          aria-label="Nhãn chữ của hàng ghế"
+                        />
+                      </label>
+                      <label className="room-inline-input">
+                        Số ghế:
+                        <input
+                          type="number"
+                          min={1}
+                          max={999}
+                          value={customSeatNumber}
+                          onChange={(e) => setCustomSeatNumber(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSaveCustomLabel();
+                            }
+                          }}
+                          aria-label="Số thứ tự ghế"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="btn btn-primary room-inline-save"
+                        onClick={handleSaveCustomLabel}
+                      >
+                        Cập nhật nhãn
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="room-hint-text">
+                      Nhấp vào một ghế bất kỳ bên dưới để chỉnh sửa nhãn hàng và số ghế tùy chỉnh.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {editorHint && (
+                <p className="notice notice-info room-compact-notice" role="status">
+                  <span aria-hidden="true">✓ </span>
+                  {editorHint}
+                </p>
+              )}
+
+              <div className="seat-screen" aria-hidden="true">
+                <div className="seat-screen-curve" />
+                <span>MÀN HÌNH {screenType}</span>
+              </div>
+
+              <div className="room-matrix-scroll" role="region" aria-label="Ma trận sơ đồ ghế">
+                <div
+                  className="room-matrix-grid"
+                  style={{
+                    gridTemplateColumns: `auto repeat(${gridCols}, var(--seat-size))`,
+                  }}
                 >
-                  <SeatIcon name="renumber" className="room-mode-icon" />
-                  <span>Đánh số lại</span>
-                </button>
-              </div>
-            </div>
-
-            {clickMode === 'PAINT' ? (
-              <div
-                className="room-toolbar"
-                role="radiogroup"
-                aria-label="Chọn loại ghế hoặc lối đi để tô lên sơ đồ"
-              >
-                {TOOL_OPTIONS.map((tool) => {
-                  const checked = activeTool === tool.id;
-                  return (
-                    <button
-                      key={tool.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={checked}
-                      className={`room-tool-btn ${tool.swatchClass} ${checked ? 'is-active' : ''}`}
-                      onClick={() => setActiveTool(tool.id)}
-                    >
-                      <SeatIcon name={tool.icon} className="room-tool-svg" />
-                      <span>{tool.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="room-inspector-bar">
-                {inspectedSeat ? (
-                  <div className="room-inspector-controls">
-                    <span>
-                      Đang chọn ô (Hàng {inspectedSeat.gridRow}, Cột {inspectedSeat.gridCol}) — Nhãn
-                      hiện tại: <strong>{inspectedSeat.label}</strong>
-                    </span>
-                    <label className="room-inline-input">
-                      Hàng:
-                      <input
-                        type="text"
-                        maxLength={3}
-                        value={customRowLabel}
-                        onChange={(e) => setCustomRowLabel(e.target.value.toUpperCase())}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleSaveCustomLabel();
-                          }
-                        }}
-                        aria-label="Nhãn chữ của hàng ghế"
-                      />
-                    </label>
-                    <label className="room-inline-input">
-                      Số ghế:
-                      <input
-                        type="number"
-                        min={1}
-                        max={999}
-                        value={customSeatNumber}
-                        onChange={(e) => setCustomSeatNumber(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleSaveCustomLabel();
-                          }
-                        }}
-                        aria-label="Số thứ tự ghế"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="btn btn-primary room-inline-save"
-                      onClick={handleSaveCustomLabel}
-                    >
-                      Cập nhật nhãn
-                    </button>
+                  <div className="room-col-corner" aria-hidden="true">
+                    Hàng \ Cột
                   </div>
-                ) : (
-                  <p className="room-hint-text">
-                    Nhấp vào một ghế bất kỳ bên dưới để chỉnh sửa nhãn hàng và số ghế tùy chỉnh.
-                  </p>
-                )}
-              </div>
-            )}
+                  {Array.from({ length: gridCols }, (_, idx) => (
+                    <div key={`col-hdr-${idx + 1}`} className="room-col-header" aria-hidden="true">
+                      {idx + 1}
+                    </div>
+                  ))}
 
-            {editorHint && (
-              <p className="notice notice-info room-compact-notice" role="status">
-                <span aria-hidden="true">✓ </span>
-                {editorHint}
-              </p>
-            )}
-
-            <div className="seat-screen" aria-hidden="true">
-              <div className="seat-screen-curve" />
-              <span>MÀN HÌNH {screenType}</span>
-            </div>
-
-            <div className="room-matrix-scroll" role="region" aria-label="Ma trận sơ đồ ghế">
-              <div
-                className="room-matrix-grid"
-                style={{
-                  gridTemplateColumns: `auto repeat(${gridCols}, var(--seat-size))`,
-                }}
-              >
-                <div className="room-col-corner" aria-hidden="true">
-                  Hàng \ Cột
-                </div>
-                {Array.from({ length: gridCols }, (_, idx) => (
-                  <div key={`col-hdr-${idx + 1}`} className="room-col-header" aria-hidden="true">
-                    {idx + 1}
-                  </div>
-                ))}
-
-                {Array.from({ length: gridRows }, (_, rIdx) => {
-                  const r = rIdx + 1;
-                  const rowCode = indexToRowLabel(r);
-                  const rowItems: Array<
-                    | { kind: 'seat'; col: number; seat: DraftSeatCell }
-                    | { kind: 'aisle'; col: number }
-                  > = [];
-                  let cursor = 1;
-                  while (cursor <= gridCols) {
-                    const seat = findSeatAtCell(seats, r, cursor);
-                    if (seat && seat.gridCol === cursor) {
-                      rowItems.push({ kind: 'seat', col: cursor, seat });
-                      cursor += seat.colSpan;
-                    } else {
-                      rowItems.push({ kind: 'aisle', col: cursor });
-                      cursor += 1;
+                  {Array.from({ length: gridRows }, (_, rIdx) => {
+                    const r = rIdx + 1;
+                    const rowCode = indexToRowLabel(r);
+                    const rowItems: Array<
+                      | { kind: 'seat'; col: number; seat: DraftSeatCell }
+                      | { kind: 'aisle'; col: number }
+                    > = [];
+                    let cursor = 1;
+                    while (cursor <= gridCols) {
+                      const seat = findSeatAtCell(seats, r, cursor);
+                      if (seat && seat.gridCol === cursor) {
+                        rowItems.push({ kind: 'seat', col: cursor, seat });
+                        cursor += seat.colSpan;
+                      } else {
+                        rowItems.push({ kind: 'aisle', col: cursor });
+                        cursor += 1;
+                      }
                     }
-                  }
 
-                  return [
-                    <button
-                      key={`row-btn-${r}`}
-                      type="button"
-                      className="room-row-paint-btn"
-                      style={{ gridRow: r + 1, gridColumn: 1 }}
-                      title={`Tô nhanh toàn bộ hàng ${rowCode} bằng công cụ đang chọn`}
-                      aria-label={`Tô nhanh hàng ${rowCode}`}
-                      onClick={() => handlePaintRow(r)}
-                    >
-                      <span>{rowCode}</span>
-                      <SeatIcon name="brush" className="room-row-paint-icon" />
-                    </button>,
-                    ...rowItems.map((item) => {
-                      if (item.kind === 'seat') {
-                        const { seat, col } = item;
-                        const isInspected =
-                          selectedCell?.gridRow === seat.gridRow &&
-                          selectedCell?.gridCol === seat.gridCol;
-                        const typeIcon: SeatIconName | null = seat.isProtected
-                          ? 'lock'
-                          : seat.isBlocked
-                            ? 'ban'
-                            : seat.seatType === 'VIP'
-                              ? 'star'
-                              : seat.seatType === 'COUPLE'
-                                ? 'heart'
-                                : null;
-                        const seatClass = [
-                          'seat',
-                          'room-editor-seat',
-                          seat.isBlocked
-                            ? 'is-blocked-seat'
-                            : `seat-${seat.seatType.toLowerCase()}`,
-                          seat.isProtected ? 'is-protected-seat' : '',
-                          isInspected ? 'is-selected' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ');
+                    return [
+                      <button
+                        key={`row-btn-${r}`}
+                        type="button"
+                        className="room-row-paint-btn"
+                        style={{ gridRow: r + 1, gridColumn: 1 }}
+                        title={`Tô nhanh toàn bộ hàng ${rowCode} bằng công cụ đang chọn`}
+                        aria-label={`Tô nhanh hàng ${rowCode}`}
+                        onClick={() => handlePaintRow(r)}
+                      >
+                        <span>{rowCode}</span>
+                        <SeatIcon name="brush" className="room-row-paint-icon" />
+                      </button>,
+                      ...rowItems.map((item) => {
+                        if (item.kind === 'seat') {
+                          const { seat, col } = item;
+                          const isInspected =
+                            selectedCell?.gridRow === seat.gridRow &&
+                            selectedCell?.gridCol === seat.gridCol;
+                          const typeIcon: SeatIconName | null = seat.isProtected
+                            ? 'lock'
+                            : seat.isBlocked
+                              ? 'ban'
+                              : seat.seatType === 'VIP'
+                                ? 'star'
+                                : seat.seatType === 'COUPLE'
+                                  ? 'heart'
+                                  : null;
+                          const seatClass = [
+                            'seat',
+                            'room-editor-seat',
+                            seat.isBlocked
+                              ? 'is-blocked-seat'
+                              : `seat-${seat.seatType.toLowerCase()}`,
+                            seat.isProtected ? 'is-protected-seat' : '',
+                            isInspected ? 'is-selected' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ');
+
+                          return (
+                            <button
+                              key={`cell-${r}-${col}`}
+                              type="button"
+                              className={seatClass}
+                              style={{
+                                gridRow: r + 1,
+                                gridColumn: `${col + 1} / span ${seat.colSpan}`,
+                              }}
+                              aria-label={`Ghế ${seat.label}, ${
+                                seat.isBlocked
+                                  ? 'đang khóa'
+                                  : seat.seatType === 'COUPLE'
+                                    ? 'ghế đôi 2 cột'
+                                    : seat.seatType === 'VIP'
+                                      ? 'ghế VIP'
+                                      : 'ghế thường'
+                              }${seat.isProtected ? ', đang bảo vệ do có khách đặt vé' : ''}`}
+                              onClick={() => handleCellClick(r, col)}
+                            >
+                              {typeIcon && (
+                                <SeatIcon name={typeIcon} className="room-seat-badge-icon" />
+                              )}
+                              <span className="room-editor-seat-label">{seat.label}</span>
+                            </button>
+                          );
+                        }
 
                         return (
                           <button
-                            key={`cell-${r}-${col}`}
+                            key={`aisle-${r}-${item.col}`}
                             type="button"
-                            className={seatClass}
-                            style={{
-                              gridRow: r + 1,
-                              gridColumn: `${col + 1} / span ${seat.colSpan}`,
-                            }}
-                            aria-label={`Ghế ${seat.label}, ${
-                              seat.isBlocked
-                                ? 'đang khóa'
-                                : seat.seatType === 'COUPLE'
-                                  ? 'ghế đôi 2 cột'
-                                  : seat.seatType === 'VIP'
-                                    ? 'ghế VIP'
-                                    : 'ghế thường'
-                            }${seat.isProtected ? ', đang bảo vệ do có khách đặt vé' : ''}`}
-                            onClick={() => handleCellClick(r, col)}
+                            className="room-aisle-cell"
+                            style={{ gridRow: r + 1, gridColumn: item.col + 1 }}
+                            aria-label={`Ô lối đi trống hàng ${rowCode} cột ${item.col} — nhấp để đặt ghế`}
+                            onClick={() => handleCellClick(r, item.col)}
                           >
-                            {typeIcon && (
-                              <SeatIcon name={typeIcon} className="room-seat-badge-icon" />
-                            )}
-                            <span className="room-editor-seat-label">{seat.label}</span>
+                            <SeatIcon name="aisle" className="room-aisle-icon" />
                           </button>
                         );
-                      }
-
-                      return (
-                        <button
-                          key={`aisle-${r}-${item.col}`}
-                          type="button"
-                          className="room-aisle-cell"
-                          style={{ gridRow: r + 1, gridColumn: item.col + 1 }}
-                          aria-label={`Ô lối đi trống hàng ${rowCode} cột ${item.col} — nhấp để đặt ghế`}
-                          onClick={() => handleCellClick(r, item.col)}
-                        >
-                          <SeatIcon name="aisle" className="room-aisle-icon" />
-                        </button>
-                      );
-                    }),
-                  ];
-                })}
-              </div>
-            </div>
-
-            {hasProtectedSeats && (
-              <p className="notice notice-info room-compact-notice" role="status">
-                <SeatIcon name="lock" className="room-preserve-icon" />
-                <span>Các ghế có biểu tượng khóa đang có vé giữ/bán nên được bảo vệ.</span>
-              </p>
-            )}
-          </div>
-        </div>
-
-        <aside className="room-editor-sidebar" aria-label="Sức chứa và lưu sơ đồ">
-          <div className="room-card room-summary-sticky">
-            <div className="room-sidebar-section">
-              <div className="room-capacity-highlight">
-                <div className="room-capacity-top">
-                  <span>Sức chứa mở bán</span>
-                  <small>
-                    {gridRows}×{gridCols} ({stats.totalCells} ô), {screenType}
-                  </small>
-                </div>
-                <strong>{stats.bookable} ghế</strong>
-              </div>
-
-              <div className="room-stat-tiles" aria-label="Thống kê loại ghế">
-                <div className="room-stat-tile is-standard">
-                  <SeatIcon name="seat" className="room-stat-icon" />
-                  <div className="room-stat-info">
-                    <span>Thường</span>
-                    <strong>{stats.byType.STANDARD}</strong>
-                    {priceByType.get('STANDARD') && (
-                      <small>{formatVnd(priceByType.get('STANDARD')!)}</small>
-                    )}
-                  </div>
-                </div>
-
-                <div className="room-stat-tile is-vip">
-                  <SeatIcon name="star" className="room-stat-icon" />
-                  <div className="room-stat-info">
-                    <span>VIP</span>
-                    <strong>{stats.byType.VIP}</strong>
-                    {priceByType.get('VIP') && <small>{formatVnd(priceByType.get('VIP')!)}</small>}
-                  </div>
-                </div>
-
-                <div className="room-stat-tile is-couple">
-                  <SeatIcon name="heart" className="room-stat-icon" />
-                  <div className="room-stat-info">
-                    <span>Đôi (2 cột)</span>
-                    <strong>{stats.byType.COUPLE}</strong>
-                    {priceByType.get('COUPLE') && (
-                      <small>{formatVnd(priceByType.get('COUPLE')!)}</small>
-                    )}
-                  </div>
-                </div>
-
-                <div className="room-stat-tile is-muted">
-                  <SeatIcon name="ban" className="room-stat-icon" />
-                  <div className="room-stat-info">
-                    <span>Khóa / Lối đi</span>
-                    <strong>
-                      {stats.blocked} / {stats.aisleCells}
-                    </strong>
-                    <small>không mở bán</small>
-                  </div>
+                      }),
+                    ];
+                  })}
                 </div>
               </div>
-            </div>
 
-            {errorMessage && (
-              <div className="notice notice-error" role="alert">
-                <strong>
-                  <span aria-hidden="true">(!) </span>
-                  {errorMessage}
-                </strong>
-                {affectedShowtimes.length > 0 && (
-                  <ul className="room-affected-list">
-                    {affectedShowtimes.map((st) => (
-                      <li key={st.id}>
-                        <strong>{st.movieTitle}</strong> — {formatShowtime(st.startTime)} (
-                        {st.soldCount} vé đã bán
-                        {st.heldCount > 0 ? `, ${st.heldCount} ghế đang giữ` : ''}
-                        {st.protectedSeatLabels.length > 0
-                          ? `, Ghế: ${st.protectedSeatLabels.join(', ')}`
-                          : ''}
-                        )
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-
-            <div className="room-summary-actions">
-              <Button type="submit" loading={saving}>
-                {mode === 'create' ? 'Lưu phòng chiếu mới' : 'Lưu thay đổi'}
-              </Button>
-              <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
-                Hủy
-              </Button>
+              {hasProtectedSeats && (
+                <p className="notice notice-info room-compact-notice" role="status">
+                  <SeatIcon name="lock" className="room-preserve-icon" />
+                  <span>Các ghế có biểu tượng khóa đang có vé giữ/bán nên được bảo vệ.</span>
+                </p>
+              )}
             </div>
           </div>
-        </aside>
+
+          <aside className="room-editor-sidebar" aria-label="Sức chứa và lưu sơ đồ">
+            <div className="room-card room-summary-sticky">
+              <div className="room-sidebar-section">
+                <div className="room-capacity-highlight">
+                  <div className="room-capacity-top">
+                    <span>Sức chứa mở bán</span>
+                    <small>
+                      {gridRows}×{gridCols} ({stats.totalCells} ô), {screenType}
+                    </small>
+                  </div>
+                  <strong>{stats.bookable} ghế</strong>
+                </div>
+
+                <div className="room-stat-tiles" aria-label="Thống kê loại ghế">
+                  <div className="room-stat-tile is-standard">
+                    <SeatIcon name="seat" className="room-stat-icon" />
+                    <div className="room-stat-info">
+                      <span>Thường</span>
+                      <strong>{stats.byType.STANDARD}</strong>
+                      {priceByType.get('STANDARD') && (
+                        <small>{formatVnd(priceByType.get('STANDARD')!)}</small>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="room-stat-tile is-vip">
+                    <SeatIcon name="star" className="room-stat-icon" />
+                    <div className="room-stat-info">
+                      <span>VIP</span>
+                      <strong>{stats.byType.VIP}</strong>
+                      {priceByType.get('VIP') && (
+                        <small>{formatVnd(priceByType.get('VIP')!)}</small>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="room-stat-tile is-couple">
+                    <SeatIcon name="heart" className="room-stat-icon" />
+                    <div className="room-stat-info">
+                      <span>Đôi (2 cột)</span>
+                      <strong>{stats.byType.COUPLE}</strong>
+                      {priceByType.get('COUPLE') && (
+                        <small>{formatVnd(priceByType.get('COUPLE')!)}</small>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="room-stat-tile is-muted">
+                    <SeatIcon name="ban" className="room-stat-icon" />
+                    <div className="room-stat-info">
+                      <span>Khóa / Lối đi</span>
+                      <strong>
+                        {stats.blocked} / {stats.aisleCells}
+                      </strong>
+                      <small>không mở bán</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {errorMessage && (
+                <div className="notice notice-error" role="alert">
+                  <strong>
+                    <span aria-hidden="true">(!) </span>
+                    {errorMessage}
+                  </strong>
+                  {affectedShowtimes.length > 0 && (
+                    <ul className="room-affected-list">
+                      {affectedShowtimes.map((st) => (
+                        <li key={st.id}>
+                          <strong>{st.movieTitle}</strong> — {formatShowtime(st.startTime)} (
+                          {st.soldCount} vé đã bán
+                          {st.heldCount > 0 ? `, ${st.heldCount} ghế đang giữ` : ''}
+                          {st.protectedSeatLabels.length > 0
+                            ? `, Ghế: ${st.protectedSeatLabels.join(', ')}`
+                            : ''}
+                          )
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              <div className="room-summary-actions">
+                <Button type="submit" loading={saving}>
+                  {mode === 'create' ? 'Lưu phòng chiếu mới' : 'Lưu thay đổi'}
+                </Button>
+                <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
+                  Hủy
+                </Button>
+              </div>
+            </div>
+          </aside>
         </div>
       </form>
     </section>

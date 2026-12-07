@@ -33,12 +33,14 @@ function Header() {
   const { session, signOut } = useAuth();
   const path = usePath();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuContext, setMenuContext] = useState({ path, session });
   const menuRef = useRef<HTMLDivElement>(null);
   const navClass = (active: boolean) => (active ? 'is-active' : undefined);
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [path, session]);
+  if (menuContext.path !== path || menuContext.session !== session) {
+    setMenuContext({ path, session });
+    if (menuOpen) setMenuOpen(false);
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
