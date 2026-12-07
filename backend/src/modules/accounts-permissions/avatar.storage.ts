@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-/** UC03 step 4: JPG/JPEG, PNG or WEBP, up to 5 MB (same cap as movie posters). */
+/** UC03 step 4: JPG/JPEG, PNG or WEBP, under 5 MB (a file of exactly 5 MB is refused). */
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 export const AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 

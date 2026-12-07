@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
+import { useAuth } from './AuthContext.js';
+import { headerProfile } from './authApi.js';
 import { PasswordSection } from './PasswordSection.js';
 import { ProfileInfoForm } from './ProfileInfoForm.js';
 import { getProfile } from './profileApi.js';
@@ -23,6 +25,7 @@ const ROLE_LABEL: Record<Profile['role'], string> = {
 
 /** UC03 Manage Profile for Customer, Distributor and Administrator. Needs a signed-in user. */
 export function ProfilePage() {
+  const { updateHeaderProfile } = useAuth();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<Tab>('info');
@@ -45,7 +48,10 @@ export function ProfilePage() {
     };
   }, [attempt]);
 
-  const setProfile = (profile: Profile) => setLoad({ state: 'ready', profile });
+  const setProfile = (profile: Profile) => {
+    setLoad({ state: 'ready', profile });
+    updateHeaderProfile(headerProfile(profile));
+  };
 
   if (load.state === 'loading')
     return (

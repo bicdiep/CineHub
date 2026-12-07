@@ -3,16 +3,15 @@ import type { ChangeEvent } from 'react';
 import { Button } from '../../shared/components/Button/Button.js';
 import { avatarSrc } from './profileApi.js';
 import type { Profile } from './profileApi.js';
+import { UserAvatar } from './UserAvatar.js';
 import { AVATAR_ACCEPT, validateAvatar } from './profileValidation.js';
 
 /** What the user has chosen for the avatar but not saved yet (UC03: it is saved with "Save"). */
 export type AvatarChange =
   { kind: 'keep' } | { kind: 'replace'; file: File; previewUrl: string } | { kind: 'remove' };
 
-const initialOf = (name: string) => (name.trim().split(/\s+/).pop() ?? '?').charAt(0).toUpperCase();
-
 /**
- * UC03 steps 2-4: choose a new avatar (jpg/jpeg/png/webp, up to 5 MB) or remove the current one.
+ * UC03 steps 2-4: choose a new avatar (jpg/jpeg/png/webp, under 5 MB) or remove the current one.
  * Nothing is sent here: the parent form uploads the file when the user selects "Save".
  */
 export function AvatarPicker({
@@ -52,13 +51,7 @@ export function AvatarPicker({
 
   return (
     <div className="avatar-block">
-      {shown ? (
-        <img className="avatar" src={shown} alt="Ảnh đại diện" width={96} height={96} />
-      ) : (
-        <span className="avatar avatar-initials" aria-hidden="true">
-          {initialOf(profile.fullName)}
-        </span>
-      )}
+      <UserAvatar src={shown} name={profile.fullName} alt="Ảnh đại diện" />
       <div className="avatar-actions">
         <input
           ref={input}
