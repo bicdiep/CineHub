@@ -1,23 +1,31 @@
-# Thiết lập Supabase — SCRUM-105 (database dùng chung của nhóm)
+# Thiết lập Supabase — SCRUM-105 (project Supabase riêng của mỗi thành viên)
 
 ## Phạm vi
 
-Nhóm dùng chung một database PostgreSQL trên **Supabase** thay cho database Docker chạy local.
-Không cần sửa code ứng dụng: API chỉ đọc biến `DATABASE_URL` (`backend/src/database/pool.ts`).
+Mỗi thành viên tự tạo **một project Supabase riêng** để chạy và test app. Nhóm không dùng chung database,
+nên bạn có thể xoá, seed lại hay thử dữ liệu tuỳ ý mà không ảnh hưởng người khác.
+API đọc biến `DATABASE_URL` (`backend/src/database/pool.ts`). Ảnh đại diện và poster phim được lưu trên
+**Supabase Storage** của cùng project đó (biến `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
 Schema trong `db/migrations/` chạy được trên PostgreSQL 17 của Supabase, vì không dùng tính năng
 riêng của PostgreSQL 18, và extension duy nhất cần dùng là `btree_gist` thì Supabase có sẵn.
 
-Ai làm gì:
+Mọi bước dưới đây đều do **chính bạn** làm trên project của mình:
 
-| Bước                                | Người làm               | Tần suất                  |
-| ----------------------------------- | ----------------------- | ------------------------- |
-| 1. Lấy connection string            | Mọi thành viên          | Một lần                   |
-| 2. Tạo schema                       | Một người (chủ project) | Một lần, trên DB trống    |
-| 3. Nạp dữ liệu demo (seed)          | Một người (chủ project) | Một lần, chạy lại khi cần |
-| 4. Trỏ app ở máy mình sang Supabase | Mọi thành viên          | Một lần                   |
-| 5. Bảo mật project                  | Một người (chủ project) | Một lần                   |
+| Bước                                | Tần suất                  |
+| ----------------------------------- | ------------------------- |
+| 0. Tạo project Supabase             | Một lần                   |
+| 1. Lấy connection string            | Một lần                   |
+| 2. Tạo schema                       | Một lần, trên DB trống    |
+| 3. Tạo bucket Storage, lấy key      | Một lần                   |
+| 3b. Tạo admin / nạp dữ liệu demo    | Một lần, chạy lại khi cần |
+| 4. Trỏ app ở máy mình sang Supabase | Một lần                   |
+| 5. Bảo mật project                  | Một lần                   |
 
-Nếu project Supabase của nhóm đã có sẵn schema và dữ liệu seed, bạn chỉ cần làm bước 1 và bước 4.
+## 0. Tạo project Supabase
+
+Đăng nhập [supabase.com](https://supabase.com), bấm **New project**, đặt tên (ví dụ `cinehub-<tên bạn>`),
+đặt **Database password** và lưu lại, chọn region gần nhất (ví dụ Singapore), gói Free là đủ.
+Đợi vài phút cho project khởi tạo xong.
 
 ## 1. Lấy connection string
 
@@ -38,7 +46,7 @@ postgresql://postgres.<project-ref>:<PASSWORD>@aws-0-<region>.pooler.supabase.co
 - Bắt buộc phải có `uselibpqcompat=true&sslmode=require`. Nếu thiếu, thư viện `pg` 8.x hiểu
   `sslmode=require` là kiểm tra chứng chỉ đầy đủ và báo lỗi `self-signed certificate in certificate chain`.
 - Nếu mật khẩu có ký tự đặc biệt thì phải URL-encode (ví dụ `@` → `%40`, `#` → `%23`, `/` → `%2F`).
-- Chỉ gửi connection string qua kênh riêng tư. Tuyệt đối không commit lên Git.
+- Connection string chứa mật khẩu database: chỉ đặt trong `.env`, tuyệt đối không commit lên Git.
 
 ## 2. Tạo schema (một lần, trên database trống)
 
@@ -54,59 +62,50 @@ Chọn một trong hai cách:
 `schema.sql` chỉ dùng cho database trống. Chạy lần thứ hai sẽ báo lỗi vì các bảng đã tồn tại.
 Hãy xem **Table Editor** trước: nếu đã có các bảng `users`, `movies`, `rooms` thì bỏ qua bước này.
 
-## 3. Nạp dữ liệu demo (seed, SCRUM-84)
+## 3. Supabase Storage (ảnh đại diện và poster)
 
-Seed tạo 4 tài khoản demo, 6 phim, 2 phòng chiếu và lịch chiếu trong 7 ngày (xem
-`database/seeds/README.md`). Seed cần **bcrypt hash** của mật khẩu từng tài khoản. Database không
-bao giờ lưu mật khẩu dạng chữ thường. Hash là chuỗi đã mã hoá một chiều, từ hash không suy ngược
-ra được mật khẩu. Seed đọc hash từ biến môi trường để mật khẩu không bị đưa lên Git.
+1. **Storage → New bucket**:
+   - `avatars`: **không** bật _Public bucket_ (ảnh đại diện chỉ chủ tài khoản xem, qua API).
+   - `posters`: bật _Public bucket_. Nếu bucket này đã có thì giữ nguyên.
+2. **Project Settings → API Keys** (hoặc **API**): copy **Project URL** và key **service_role**
+   (`secret`). Đây là key toàn quyền: chỉ đặt trong `.env` của backend, không commit, không gửi cho
+   ai, không đặt vào biến `VITE_...` của frontend.
+3. Thêm vào `.env`:
 
-Chạy đoạn sau trong PowerShell, tại thư mục gốc repo, sau khi đã chạy `npm ci`. Thay dòng đầu bằng
-connection string của bạn. Các mật khẩu trong lệnh (`Admin@123`, …) chỉ là ví dụ; hãy đổi thành
-mật khẩu nhóm đã thống nhất:
+   ```dotenv
+   SUPABASE_URL=https://<project-ref>.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=<service_role key>
+   ```
 
-```powershell
-$env:DATABASE_URL = "postgresql://postgres.<project-ref>:<PASSWORD>@aws-0-<region>.pooler.supabase.com:5432/postgres?uselibpqcompat=true&sslmode=require"
-$env:CINEHUB_ALLOW_DEMO_SEED = "1"
-$h = node -e "const b=require('bcrypt');for(const p of process.argv.slice(1))console.log(b.hashSync(p,10))" "Admin@123" "CustomerA@123" "CustomerB@123" "Distributor@123"
-$env:CINEHUB_DEMO_ADMIN_HASH       = $h[0]
-$env:CINEHUB_DEMO_CUSTOMER_A_HASH  = $h[1]
-$env:CINEHUB_DEMO_CUSTOMER_B_HASH  = $h[2]
-$env:CINEHUB_DEMO_DISTRIBUTOR_HASH = $h[3]
-node database/seeds/demo.mjs
+Nếu bỏ trống hai biến này, API lưu ảnh vào thư mục `uploads/` trên máy bạn, và seed dùng link poster gốc
+từ rapchieuphim thay vì chép vào bucket. App vẫn chạy bình thường.
+
+## 3b. Tài khoản admin và dữ liệu demo (seed)
+
+Thêm vào `.env` (không commit file này):
+
+```dotenv
+CINEHUB_ALLOW_DEMO_SEED=1
+CINEHUB_DEMO_PASSWORD=<mật khẩu chung của các tài khoản seed, từ 8 ký tự>
 ```
 
-Trên macOS/Linux (bash):
+Tại thư mục gốc repo, sau `npm ci`:
 
 ```bash
-export DATABASE_URL='postgresql://...?uselibpqcompat=true&sslmode=require'
-export CINEHUB_ALLOW_DEMO_SEED=1
-hash() { node -e "console.log(require('bcrypt').hashSync(process.argv[1],10))" "$1"; }
-export CINEHUB_DEMO_ADMIN_HASH="$(hash 'Admin@123')"
-export CINEHUB_DEMO_CUSTOMER_A_HASH="$(hash 'CustomerA@123')"
-export CINEHUB_DEMO_CUSTOMER_B_HASH="$(hash 'CustomerB@123')"
-export CINEHUB_DEMO_DISTRIBUTOR_HASH="$(hash 'Distributor@123')"
-node database/seeds/demo.mjs
+# Bản nộp tối thiểu: chỉ có tài khoản admin
+node --env-file=.env database/seeds/demo.mjs --admin-only
+# Đầy đủ dữ liệu demo
+node --env-file=.env database/seeds/demo.mjs
 ```
 
-Khi chạy thành công, seed in ra `CineHub demo seed complete (SCRUM-84).` Đăng nhập bằng **mật khẩu
-gốc**, không phải hash:
+Seed đầy đủ tạo 1 admin, 6 khách hàng đã mua vé, 3 nhà phân phối (đã duyệt, chờ duyệt, bị từ chối),
+12 phim (5 đang chiếu, 3 sắp chiếu, 2 chờ duyệt, 1 bị từ chối, 1 nháp), 2 phòng chiếu, lịch chiếu từ
+7 ngày trước đến 7 ngày sau, cùng các vé đã bán, thanh toán và hoàn tiền. Poster được chép vào bucket
+`posters`. Chi tiết ở `database/seeds/README.md`.
 
-| Tài khoản                          | Vai trò     |
-| ---------------------------------- | ----------- |
-| `admin@scrum84.example.test`       | ADMIN       |
-| `customer-a@scrum84.example.test`  | CUSTOMER    |
-| `customer-b@scrum84.example.test`  | CUSTOMER    |
-| `distributor@scrum84.example.test` | DISTRIBUTOR |
-
-Lưu ý:
-
-- Nếu tự gán hash bằng tay trong PowerShell, hãy dùng nháy đơn (`'$2b$10$...'`). Trong nháy kép,
-  PowerShell coi `$...` là biến và làm hỏng hash.
-- Chạy lại seed **không** đổi mật khẩu của tài khoản đã tồn tại. Người chạy seed gửi mật khẩu đã
-  chọn cho nhóm qua kênh riêng tư; không ghi mật khẩu thật vào repo.
-- Lịch chiếu chỉ có trong 7 ngày kể từ ngày chạy seed. Chạy lại seed để thêm các ngày tiếp theo;
-  seed không tạo dữ liệu trùng.
+Đăng nhập bằng `<tài khoản>@scrum84.example.test` và mật khẩu `CINEHUB_DEMO_PASSWORD`. Chạy lại seed
+không tạo dữ liệu trùng và không đổi mật khẩu của tài khoản đã có; chạy vào ngày sau sẽ thêm lịch chiếu
+cho các ngày mới.
 
 ## 4. Trỏ app ở máy mình sang Supabase
 
@@ -120,7 +119,7 @@ npm run dev:web   # terminal 2
 
 Không cần chạy `docker compose up -d db` nữa.
 
-## 5. Bảo mật project (chủ project)
+## 5. Bảo mật project
 
 Supabase tự động mở các bảng trong schema `public` qua Data API (REST/GraphQL). Khi Row Level
 Security (RLS) đang tắt, ai có anon key của project cũng đọc được mọi bảng, kể cả cột
@@ -128,17 +127,21 @@ Security (RLS) đang tắt, ai có anon key của project cũng đọc được 
 
 - Tắt Data API trong **Project Settings → Data API**, **hoặc** bật RLS cho mọi bảng mà không tạo
   policy nào. Backend kết nối bằng user `postgres`, là chủ sở hữu các bảng, nên không bị RLS chặn.
-- Không chia sẻ key `service_role`; app không cần đến key này.
+- Key `service_role` bỏ qua RLS: chỉ backend dùng nó (cho Storage). Không chia sẻ công khai, không
+  đưa vào frontend. Nếu lỡ lộ, vào **Project Settings → API Keys** để tạo key mới.
 
-## Làm việc trên database dùng chung
+## Làm việc trên project riêng
 
-- Mọi thành viên thấy cùng một dữ liệu. Báo trước cho nhóm khi chạy SQL có tính phá huỷ, chạy lại
-  `schema.sql` hoặc xoá dữ liệu.
-- Thay đổi schema vẫn phải đi qua `db/migrations/` và PR đã được review. Chỉ áp migration mới lên
-  Supabase sau khi PR đó đã được merge.
+- Dữ liệu chỉ nằm trên project của bạn: tài khoản, phim hay ảnh bạn tạo, thành viên khác không thấy.
+  Khi cần cùng dữ liệu để test, mỗi người chạy seed trên project của mình.
+- Muốn làm lại từ đầu: vào **SQL Editor** chạy
+  `DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO postgres, anon, authenticated, service_role;`
+  rồi làm lại bước 2, 3b và 5. File trong bucket không bị xoá theo.
+- Thay đổi schema vẫn phải đi qua `db/migrations/` và PR đã được review. Khi `main` có migration mới,
+  mỗi người tự áp nó lên project của mình.
 - Test integration dùng `TEST_DATABASE_URL`, tên database bắt buộc phải chứa chữ `test`, và test sẽ
-  `TRUNCATE` các bảng. **Tuyệt đối không trỏ `TEST_DATABASE_URL` vào database Supabase dùng chung.**
-  Hãy dùng database Docker local hoặc một project Supabase riêng để chạy test.
+  `TRUNCATE` các bảng. **Không trỏ `TEST_DATABASE_URL` vào database trong `DATABASE_URL`.**
+  Hãy dùng database Docker local hoặc một project Supabase khác để chạy test.
 - Project gói Free sẽ bị tạm dừng nếu không có hoạt động khoảng một tuần. Bấm **Restore** trên
   Dashboard để chạy lại.
 
@@ -151,5 +154,7 @@ Security (RLS) đang tắt, ai có anon key của project cũng đọc được 
 | `password authentication failed`                       | Sai mật khẩu, hoặc chưa URL-encode ký tự đặc biệt. User phải có dạng `postgres.<ref>`. |
 | `Tenant or user not found`                             | Sai region trong host pooler, hoặc project đang bị tạm dừng.                           |
 | `relation "users" does not exist`                      | Chưa tạo schema, hãy làm bước 2 trước.                                                 |
-| `Set CINEHUB_DEMO_..._HASH to a bcrypt hash`           | Biến hash bị trống hoặc bị hỏng do dùng nháy kép. Chạy lại các lệnh tạo hash.          |
-| `Demo seeds require CINEHUB_ALLOW_DEMO_SEED=1`         | Đặt `CINEHUB_ALLOW_DEMO_SEED=1` trong cùng cửa sổ terminal với lệnh chạy seed.         |
+| `Set CINEHUB_DEMO_PASSWORD ...`                        | Đặt `CINEHUB_DEMO_PASSWORD` (từ 8 ký tự) trong `.env`.                                 |
+| `Seeding requires CINEHUB_ALLOW_DEMO_SEED=1`           | Đặt `CINEHUB_ALLOW_DEMO_SEED=1` trong `.env` và chạy với `--env-file=.env`.            |
+| `Bucket not found` khi upload ảnh                      | Chưa tạo bucket `avatars` / `posters` (bước 3), hoặc sai tên bucket trong `.env`.      |
+| Ảnh upload không vào bucket                            | Chưa đặt `SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY`, nên ảnh lưu trong `uploads/`.  |
