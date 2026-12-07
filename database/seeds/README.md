@@ -35,6 +35,26 @@ seat ownership or bookings. A later run fills new calendar days and retains
 existing screenings, including history. If a planned slot conflicts with another
 screening, the database rejects the seed and the transaction rolls back.
 
+## Posters
+
+The posters of the six films are files in the public Supabase Storage bucket `posters`. The seed
+writes their URLs to `movies.poster_path`, matching films by title, so a reset and reseeded database
+shows the same images. The bucket is not part of the database: resetting the tables keeps the files.
+
+| Film                                          | File in the bucket       |
+| --------------------------------------------- | ------------------------ |
+| Ebenezer Phép Màu Đêm Giáng Sinh              | `ebenezer.jpg`           |
+| Thám Tử Siêu Mông: Ngôi Sao Và Mặt Trăng      | `tham-tu-sieu-mong.jpg`  |
+| Dune: Hành Tinh Cát – Phần Một                | `dune-phan-mot.jpg`      |
+| Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân | `dau-truong-sinh-tu.jpg` |
+| Amrum                                         | `amrum.jpg`              |
+| Mẹ Mìn: Giao Kèo Với Quỷ                      | `me-min.jpg`             |
+
+To use another Supabase project, create a public bucket `posters` there, upload files with these
+names and set `CINEHUB_DEMO_POSTER_BASE_URL` to
+`https://<project-ref>.supabase.co/storage/v1/object/public/posters/` before running the seed.
+A poster that was uploaded through the application is never overwritten.
+
 ## Film sources
 
 The six films were selected from Rapchieuphim’s public film pages. The documented
