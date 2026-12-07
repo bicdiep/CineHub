@@ -5,8 +5,10 @@ import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
+import { avatarSrc } from '../features/auth/profileApi.js';
 import { ProfilePage } from '../features/auth/ProfilePage.js';
 import { RegisterPage } from '../features/auth/RegisterPage.js';
+import { UserAvatar } from '../features/auth/UserAvatar.js';
 import { BookingDetailsPage } from '../features/booking/BookingDetailsPage.js';
 import { BookingHistoryPage } from '../features/booking/BookingHistoryPage.js';
 import { CheckoutPage } from '../features/booking/CheckoutPage.js';
@@ -138,20 +140,15 @@ function Header() {
               aria-label="Tài khoản"
               onClick={() => setMenuOpen((o) => !o)}
             >
-              <svg
-                className="user-menu-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <span className="user-role-tag">{ROLE_LABELS[session.role]}</span>
+              <UserAvatar
+                className="avatar-small"
+                src={session.avatarVersion ? avatarSrc(session.avatarVersion) : null}
+                name={session.displayName ?? session.email ?? ''}
+                alt="Ảnh đại diện"
+              />
+              <span className="user-role-tag">
+                {session.displayName ?? ROLE_LABELS[session.role]}
+              </span>
               <span className="user-menu-caret" aria-hidden="true">
                 ▾
               </span>

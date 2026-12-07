@@ -40,6 +40,13 @@ async function main() {
     await client.query("SELECT set_config('cinehub_demo.passwords', $1, true)", [
       JSON.stringify(hashes),
     ]);
+    // Optional: another public bucket for the demo posters (default in demo.sql).
+    const posterBase = process.env.CINEHUB_DEMO_POSTER_BASE_URL?.trim();
+    if (posterBase) {
+      await client.query("SELECT set_config('cinehub_demo.poster_base', $1, true)", [
+        posterBase.replace(/\/*$/, '/'),
+      ]);
+    }
     await client.query(sql);
     await client.query('COMMIT');
     console.log('CineHub demo seed complete (SCRUM-84).');

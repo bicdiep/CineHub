@@ -37,8 +37,8 @@ const sameSet = (a: string[], b: string[]) =>
  * - Distributor: representative name, company phone, avatar (email, company name and tax code
  *   read-only). A Distributor who is Pending Approval or Rejected edits exactly the same way;
  * - Administrator: display name, avatar (email and role read-only).
- * "Lưu thay đổi" saves the text fields first, then the avatar (UC03 A1: a rejected avatar keeps
- * the previous one and the user returns to step 3).
+ * "Lưu thay đổi" saves the changed text fields first, then the avatar (UC03 A1: a rejected avatar
+ * keeps the previous one and the user returns to step 3).
  */
 export function ProfileInfoForm({
   profile,
@@ -76,12 +76,12 @@ export function ProfileInfoForm({
   }
 
   const saved = fieldsOf(profile);
-  const dirty =
+  const fieldsDirty =
     form.fullName !== saved.fullName ||
     phoneDigits(form.phone) !== phoneDigits(saved.phone) ||
     form.representativeName !== saved.representativeName ||
-    avatar.kind !== 'keep' ||
     (customer && !sameSet(genres, profile.preferredGenreIds));
+  const dirty = fieldsDirty || avatar.kind !== 'keep';
 
   function toggleGenre(id: string) {
     setGenres((current) =>
@@ -98,7 +98,9 @@ export function ProfileInfoForm({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const problems = validateInfo(form, profile.role);
+    // A change of the avatar alone must not be blocked by (or resend) the text fields: an account
+    // without a phone number, such as the seeded ones, could otherwise never save an avatar.
+    const problems = fieldsDirty ? validateInfo(form, profile.role) : {};
     setErrors(problems);
     if (Object.keys(problems).length > 0) return;
 
@@ -115,21 +117,22 @@ export function ProfileInfoForm({
     }
 
     setBusy(true);
-    // eslint-disable-next-line no-useless-assignment
     let next = profile;
-    try {
-      next = await updateProfile(changes);
-      onSaved(next);
-      setForm(fieldsOf(next));
-      setGenres(next.preferredGenreIds);
-    } catch (err) {
-      setBusy(false);
-      if (isSessionEnded(err)) return navigate(PROFILE_LOGIN_PATH, true);
-      const fe: Errors<InfoForm> = {};
-      for (const name of invalidFields(err))
-        if (name in form) fe[name as keyof InfoForm] = PROFILE_MSG.invalidValue;
-      setErrors(fe);
-      return notify('error', profileErrorMessage(err));
+    if (fieldsDirty) {
+      try {
+        next = await updateProfile(changes);
+        onSaved(next);
+        setForm(fieldsOf(next));
+        setGenres(next.preferredGenreIds);
+      } catch (err) {
+        setBusy(false);
+        if (isSessionEnded(err)) return navigate(PROFILE_LOGIN_PATH, true);
+        const fe: Errors<InfoForm> = {};
+        for (const name of invalidFields(err))
+          if (name in form) fe[name as keyof InfoForm] = PROFILE_MSG.invalidValue;
+        setErrors(fe);
+        return notify('error', profileErrorMessage(err));
+      }
     }
 
     try {

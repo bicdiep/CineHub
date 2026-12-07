@@ -13,7 +13,7 @@ type Middleware = ReturnType<typeof createAccountsMiddleware>;
  *
  *   GET    /          -> 200 { profile }
  *   PATCH  /          -> 200 { profile }       (fields depend on the role; see profile.types.ts)
- *   PUT    /avatar    -> 200 { avatarVersion } (raw image/jpeg or image/png body, up to 5 MB)
+ *   PUT    /avatar    -> 200 { avatarVersion } (raw JPEG, PNG or WEBP body, under 5 MB)
  *   DELETE /avatar    -> 204
  *   GET    /avatar    -> the caller's own image, or 404 AVATAR_NOT_FOUND
  *   POST   /password  -> 204                   ({ currentPassword, newPassword, confirmPassword })
@@ -67,7 +67,7 @@ export function createProfileRouter(service: ProfileService, mw: Middleware): Ro
     '/avatar',
     mw.authenticate,
     mw.requireCsrf,
-    express.raw({ type: [...AVATAR_MIME_TYPES], limit: AVATAR_MAX_BYTES }),
+    express.raw({ type: [...AVATAR_MIME_TYPES], limit: AVATAR_MAX_BYTES - 1 }),
     async (req, res, next) => {
       try {
         res.json(await service.setAvatar(req.auth!, req.body));

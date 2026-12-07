@@ -89,7 +89,7 @@ export function computeProviderTimeoutBudgetMs(
   return Math.max(25, Math.floor(rawBudgetMs * 0.85));
 }
 
-function sanitizeLogReason(message: string): string {
+export function sanitizeLogReason(message: string): string {
   return message
     .replace(/\bAIza[0-9A-Za-z_-]{10,}\b/g, '[REDACTED_KEY]')
     .replace(/\bBearer\s+\S+/gi, 'Bearer [REDACTED]')

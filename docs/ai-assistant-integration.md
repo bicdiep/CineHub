@@ -144,3 +144,43 @@ Note: `app.ts` registers `app.use(aiErrorHandler)` once at the application level
   - `AI_SUMMARY_MAX_WORDS` (default `150`)
   - `AI_SUMMARY_MAX_OUTPUT_TOKENS` (default `1024`)
   - `AI_FAILURE_COOLDOWN_MS` (default `180000`)
+
+## 4. UC23 "Suggested for You" — implemented in CH-116 (`SCRUM-134`)
+
+`GET /api/v1/ai/suggestions` (Customer only) is built on the primitives of section 2. The request and
+response shape for the frontend (CH-121) is in `docs/api/AI_SUGGESTIONS_API_CONTRACT.md`.
+
+Files (all in `backend/src/modules/ai-assistant/`): `suggestion.service.ts` (the flow),
+`suggestion.repository.ts` (SQL only), `suggestion.prompts.ts` (prompt and input hash),
+`suggestion.validator.ts` (AI answer), `suggestion.routes.ts`, `suggestion.module.ts`
+(`createAISuggestionsModule`, wired in `app.ts` with the CH-100 instance).
+
+Order of the flow (UCS UC23 steps 2-7); a general list means the labelled Popular or Explore list:
+
+1. Read the preferred genres (UC03) and the genres of past, non-cancelled bookings (a booking whose
+   showtime has ended; an upcoming booking is not viewing history). None of both: general list
+   `INSUFFICIENT_DATA`, no AI call (A1).
+2. Read the published movies (Now Showing and Coming Soon); the 40 most relevant are the candidates.
+   None: empty list `CATALOGUE_EMPTY` (A4). Fewer than 3 (the minimum of a list): general list
+   `INSUFFICIENT_CATALOGUE`, with no lease, no quota and no AI call.
+3. Hash the inputs (genres, history, candidate ids and groups, language, rules). A stored list of the customer
+   with the same hash and not expired is returned: no AI call, no quota, even at the limits or with
+   the AI down. A read failure is a general list `STORAGE_ERROR` without an AI call (A6).
+4. Gates that never touch the AI: provider not configured, daily limits (A7), failure cooldown.
+5. `claimOrJoin('SUGGESTIONS', userId, hash)`: followers wait for the leader; the leader checks the
+   stored list again, consumes one quota unit, calls Gemini with JSON output and no open transaction.
+6. Validate the answer: keep movies of the candidate list, no duplicates, supported reasons (short,
+   plain text, no spoiler or PII); at most 5. Fewer than 3 left: general list `INVALID_OUTPUT` (A3).
+7. One short transaction (connection, `BEGIN`, `lock_timeout`, `statement_timeout` and the work are
+   all inside one `try`): re-read the inputs and compare the hash (A5: changed means not saved and
+   `INPUTS_CHANGED`), `acceptLease` (a late answer is ignored, A2), replace the customer's single
+   list with a 6-hour expiry, commit. Any failure **before** the lease is accepted ends in a general
+   list (`STORAGE_ERROR`, or `AI_TIMEOUT` after the deadline) and the AI answer is dropped. Only a
+   failure to **write** after the lease was accepted still shows the accepted list, without claiming
+   it was saved, and the AI is not called again to retry the save (A6).
+
+Decisions: "Popular Movies" counts valid tickets of valid bookings of the last 30 days
+(`POPULAR_WINDOW_DAYS`), and is used when at least one published movie has sales, otherwise "Explore
+Movies"; a general list has at most 5 movies (`FALLBACK_LIST_SIZE`). The quota is the same counter
+as UC22. Tests: `suggestion.unit.test.ts` (no database), `suggestion.http.test.ts` (router contract)
+and `suggestion.integration.test.ts` (PostgreSQL, needs `TEST_DATABASE_URL`).
