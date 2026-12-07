@@ -91,6 +91,7 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
           label="Email"
           type="email"
           autoComplete="email"
+          spellCheck={false}
           value={form.email}
           error={errors.email}
           onChange={(email) => setForm({ ...form, email })}
