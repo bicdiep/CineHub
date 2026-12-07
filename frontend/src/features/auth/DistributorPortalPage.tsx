@@ -11,18 +11,68 @@ import { DistributorStatusNotice } from './StatusNotice.js';
 import { useAuth } from './AuthContext.js';
 
 const PORTAL_FUNCTIONS = [
-  { id: 'uc11', label: 'UC11 · Gửi hồ sơ phim', path: '/distributor/movies/new' },
-  { id: 'uc12', label: 'UC12 · Yêu cầu suất chiếu', path: null },
-  { id: 'uc13', label: 'UC13 · Theo dõi trạng thái duyệt', path: null },
-  { id: 'uc14', label: 'UC14 · Doanh thu phim', path: null },
+  {
+    id: 'submit-film',
+    label: 'Gửi hồ sơ phim',
+    description: 'Tạo bản nháp hoặc gửi phim mới để xét duyệt phát hành',
+    path: '/distributor/movies/new',
+  },
+  {
+    id: 'request-showtime',
+    label: 'Yêu cầu suất chiếu',
+    description: 'Đề xuất lịch chiếu tại các rạp trong hệ thống',
+    path: null,
+  },
+  {
+    id: 'track-approval',
+    label: 'Theo dõi trạng thái duyệt',
+    description: 'Xem tiến độ và phản hồi xét duyệt từng hồ sơ',
+    path: null,
+  },
+  {
+    id: 'film-revenue',
+    label: 'Doanh thu phim',
+    description: 'Thống kê lượng vé bán và doanh thu theo suất chiếu',
+    path: null,
+  },
 ] as const;
 
-const STATUS_BADGE: Record<DistributorMovieStatus, { icon: string; label: string }> = {
-  DRAFT: { icon: '✎', label: 'Nháp' },
-  PENDING: { icon: '⏳', label: 'Chờ duyệt' },
-  APPROVED: { icon: '✓', label: 'Đã duyệt' },
-  REJECTED: { icon: '✕', label: 'Bị từ chối' },
+const STATUS_BADGE: Record<DistributorMovieStatus, { label: string }> = {
+  DRAFT: { label: 'Bản nháp' },
+  PENDING: { label: 'Chờ duyệt' },
+  APPROVED: { label: 'Đã duyệt' },
+  REJECTED: { label: 'Cần chỉnh sửa' },
 };
+
+function StatusDot({ status }: { status: DistributorMovieStatus }) {
+  if (status === 'APPROVED') {
+    return (
+      <svg className="distributor-badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+    );
+  }
+  if (status === 'REJECTED') {
+    return (
+      <svg className="distributor-badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    );
+  }
+  if (status === 'PENDING') {
+    return (
+      <svg className="distributor-badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="distributor-badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+    </svg>
+  );
+}
 
 /** Distributor portal shell: enforces UC02 step 7 lock rule and exposes UC11 film submission. */
 export function DistributorPortalPage() {
@@ -76,8 +126,13 @@ export function DistributorPortalPage() {
   }, [locked, clearSession]);
 
   return (
-    <section className="auth-card wide">
-      <h1>Cổng Nhà phân phối</h1>
+    <div className="distributor-portal">
+      <header className="portal-header">
+        <h1 className="page-title">Cổng Nhà phân phối</h1>
+        <p className="page-tagline">
+          Quản lý hồ sơ phim, yêu cầu suất chiếu và theo dõi doanh thu phát hành
+        </p>
+      </header>
       {status && status !== 'ACTIVE' && <DistributorStatusNotice status={status} />}
       <ul className="portal-menu">
         {PORTAL_FUNCTIONS.map((item) => {
@@ -86,21 +141,22 @@ export function DistributorPortalPage() {
             <li key={item.id}>
               <button
                 type="button"
-                className={item.path && !locked ? 'btn btn-primary' : 'btn btn-outline'}
+                className={
+                  item.path && !locked
+                    ? 'portal-action-card is-primary'
+                    : 'portal-action-card is-muted'
+                }
                 disabled={isDisabled}
                 aria-disabled={isDisabled}
-                title={
-                  locked
-                    ? 'Chức năng bị khóa cho đến khi tài khoản được duyệt'
-                    : item.path === null
-                      ? 'Chức năng đang được phát triển'
-                      : undefined
-                }
                 onClick={() => {
                   if (!locked && item.path) navigate(item.path);
                 }}
               >
-                {item.label}
+                <span className="portal-action-head">
+                  <strong>{item.label}</strong>
+                  {item.path === null && <span className="portal-btn-sub">Sắp ra mắt</span>}
+                </span>
+                <span className="portal-action-desc">{item.description}</span>
               </button>
             </li>
           );
@@ -123,7 +179,7 @@ export function DistributorPortalPage() {
           )}
           {!loadingMovies && !loadError && movies && movies.length === 0 && (
             <p className="distributor-note">
-              Bạn chưa có hồ sơ phim nào. Nhấn “UC11 · Gửi hồ sơ phim” để tạo bản nháp hoặc gửi
+              Bạn chưa có hồ sơ phim nào. Chọn “Gửi hồ sơ phim” ở trên để tạo bản nháp hoặc gửi
               duyệt phim mới.
             </p>
           )}
@@ -137,19 +193,22 @@ export function DistributorPortalPage() {
                     ? 'distributor-status-badge is-rejected'
                     : movie.status === 'APPROVED'
                       ? 'distributor-status-badge is-approved'
-                      : 'distributor-status-badge';
+                      : movie.status === 'PENDING'
+                        ? 'distributor-status-badge is-pending'
+                        : 'distributor-status-badge';
                 return (
                   <li key={movie.id} className="distributor-film-item">
                     <div className="distributor-film-meta">
                       <strong>{movie.title}</strong>
-                      <span>
-                        {movie.ageRating} · {movie.durationMin} phút
-                        {movie.genres.length > 0 ? ` · ${movie.genres.join(', ')}` : ''}
-                      </span>
+                      <div className="distributor-film-tags">
+                        <span className="distributor-meta-pill">{movie.ageRating}</span>
+                        <span>{movie.durationMin} phút</span>
+                        {movie.genres.length > 0 && <span>{movie.genres.join(', ')}</span>}
+                      </div>
                     </div>
                     <div className="distributor-film-actions">
                       <span className={badgeClass}>
-                        <span aria-hidden="true">{badge.icon} </span>
+                        <StatusDot status={movie.status} />
                         {badge.label}
                       </span>
                       {canEdit && (
@@ -158,7 +217,7 @@ export function DistributorPortalPage() {
                           className="btn btn-outline"
                           onClick={() => navigate(`/distributor/movies/${movie.id}/edit`)}
                         >
-                          {movie.status === 'REJECTED' ? 'Sửa & gửi lại' : 'Chỉnh sửa'}
+                          {movie.status === 'REJECTED' ? 'Sửa và gửi lại' : 'Chỉnh sửa'}
                         </button>
                       )}
                     </div>
@@ -172,6 +231,6 @@ export function DistributorPortalPage() {
       {toastMessage && (
         <Toast variant="success" message={toastMessage} onDismiss={() => setToastMessage(null)} />
       )}
-    </section>
+    </div>
   );
 }

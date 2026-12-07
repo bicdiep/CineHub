@@ -24,9 +24,25 @@
   width: var(--touch-target-min);
   height: var(--touch-target-min);
   border: 2px solid var(--color-border);
-  border-radius: var(--radius-chip);
-  background: var(--color-bg-surface);
+  border-radius: var(--radius-button);
+  background: var(--color-glass-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-glass);
   color: var(--color-primary-dark);
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base),
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
+}
+@media (hover: hover) {
+  .seat-topbar-back:hover {
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card-hover);
+  }
 }
 .seat-topbar-back .seat-icon {
   width: var(--space-5);
@@ -58,25 +74,55 @@
 }
 .seat-chart-area {
   min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-glass-surface);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1.5px solid #cde9f5;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-glass);
+}
+@media (min-width: 768px) {
+  .seat-chart-area {
+    padding: var(--space-6);
+  }
 }
 
-/* Screen: curve on top, "MÀN HÌNH" under it */
+/* Auditorium capacity bar & screen stage */
+.seat-auditorium-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: rgba(240, 250, 255, 0.9);
+  border: 1px solid #cde9f5;
+  color: var(--color-text-deep);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Screen: curve on top, "MÀN HÌNH CHIẾU" under it */
 .seat-screen {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-5);
   color: var(--color-text-main);
   font-size: var(--font-size-micro);
   font-weight: var(--font-weight-extrabold);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
 }
 .seat-screen-curve {
-  width: 72%;
-  height: var(--space-4);
-  border-top: var(--space-1) solid var(--color-primary-dark);
+  width: 84%;
+  height: var(--space-5);
+  border-top: var(--space-1) solid var(--color-primary);
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  box-shadow: 0 -8px 22px rgba(0, 169, 255, 0.32);
 }
 
 /* Wide rooms scroll inside the chart, never the page (NFR1, §5.1) */
@@ -92,21 +138,31 @@
   width: max-content;
   min-width: 100%;
 }
+.seat-col-label {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-bold);
+}
 .seat-row-label {
   display: flex;
   align-items: center;
+  justify-content: center;
   color: var(--color-text-main);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-extrabold);
 }
 
-/* Seat cell (shared/components/Seat): type icon above the label */
+/* Seat cell (shared/components/Seat): cinema-chair silhouette + type icon above label */
 .seat {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0;
+  gap: 2px;
   min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
   padding: 0;
@@ -114,10 +170,24 @@
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-extrabold);
   line-height: 1.1;
-  border: 2px solid;
-  border-radius: var(--radius-seat);
+  border: 1.5px solid;
+  border-bottom-width: 3.5px;
+  border-radius: 10px 10px 6px 6px;
+  box-shadow:
+    0 1px 2px rgba(2, 11, 56, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
   cursor: pointer;
   touch-action: manipulation;
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base),
+    border-color var(--transition-base);
+}
+@media (hover: hover) {
+  .seat:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 119, 182, 0.18);
+  }
 }
 .seat-icon {
   width: var(--space-3);
@@ -174,9 +244,13 @@
 }
 @media (hover: hover) {
   .seat.is-available:hover {
-    border-color: var(--color-primary-dark);
+    border-color: var(--color-primary-cobalt);
+    box-shadow: 0 4px 12px rgba(0, 169, 255, 0.2);
     transform: translateY(-1px);
   }
+}
+.seat:active:not([aria-disabled='true']) {
+  transform: scale(0.95);
 }
 
 /* Legend: types with prices on the first row, states on the second */
@@ -206,17 +280,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--space-5);
-  height: var(--space-5);
-  border: 2px solid;
-  border-radius: var(--radius-seat);
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid;
+  border-bottom-width: 3px;
+  border-radius: 7px 7px 5px 5px;
 }
 .legend-swatch .seat-icon {
-  width: var(--space-3);
-  height: var(--space-3);
+  width: 12px;
+  height: 12px;
 }
 
-/* Summary (UC07 step 5): bar fixed to the bottom on phones, as wireframe 06 */
+/* Summary (UC07 step 5): airy frosted glass bar fixed to the bottom on phones/tablets */
 .seat-summary {
   position: fixed;
   right: 0;
@@ -226,9 +301,20 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
-  background: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border-top: 1.5px solid var(--color-glass-border);
+  box-shadow: var(--shadow-glass);
+}
+@media (min-width: 768px) and (max-width: 899px) {
+  .seat-summary {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-3);
+    border: 1.5px solid var(--color-glass-border);
+    border-radius: var(--radius-card);
+  }
 }
 .seat-summary-row {
   display: flex;
@@ -249,6 +335,7 @@
 }
 .seat-summary-total {
   flex: none;
+  font-variant-numeric: tabular-nums;
 }
 .seat-summary > .btn {
   width: 100%;
@@ -263,6 +350,7 @@
   max-height: 33vh;
   margin: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   font-size: var(--font-size-caption);
 }
 /* Room for the fixed summary bar at the end of the page: its measured height (set by the page),
@@ -273,7 +361,7 @@
   );
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 900px) {
   .seat-page {
     padding-bottom: var(--space-6);
   }
@@ -286,9 +374,10 @@
     position: sticky;
     top: calc(var(--topbar-height) + var(--space-4));
     padding: var(--space-4);
-    border: 1px solid var(--color-border);
+    background: var(--color-glass-surface);
+    border: 1.5px solid var(--color-glass-border);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-hard);
+    box-shadow: var(--shadow-glass);
   }
   .seat-summary-row {
     flex-direction: column;
@@ -304,9 +393,9 @@
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
   background: var(--color-info-bg);
-  border: 1px solid var(--color-border);
+  border: 1.5px solid var(--color-info-border);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-card);
   color: var(--color-text-main);
 }
 .seat-timer .seat-icon {

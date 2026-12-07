@@ -439,6 +439,15 @@ function SeatChart({
   const chosen = useMemo(() => new Set(selected), [selected]);
   const mine = useMemo(() => new Set(hold?.items.map((i) => i.seatId)), [hold]);
   const rows = useMemo(() => rowsOf(map.seats), [map.seats]);
+  const cols = useMemo(
+    () => Array.from({ length: map.showtime.gridCols }, (_, i) => i + 1),
+    [map.showtime.gridCols],
+  );
+  const availableCount = useMemo(
+    () => map.seats.filter((s) => isSelectable(s)).length,
+    [map.seats],
+  );
+  const selectedCount = hold ? hold.items.length : selected.length;
 
   function statusOf(seat: SeatMapSeat): SeatStatus {
     if (mine.has(seat.seatId)) return 'mine';
@@ -453,9 +462,20 @@ function SeatChart({
       <h2 id="seat-chart-title" className="visually-hidden">
         Sơ đồ ghế
       </h2>
+      <div className="seat-auditorium-meta" aria-label="Thông tin phòng chiếu">
+        <span>
+          Tổng: <strong>{map.seats.length}</strong> ghế
+        </span>
+        <span>
+          Còn trống: <strong>{availableCount}</strong> ghế
+        </span>
+        <span>
+          Đang chọn: <strong>{selectedCount}</strong>/{MAX_SEAT_UNITS}
+        </span>
+      </div>
       <div className="seat-screen" aria-hidden="true">
         <span className="seat-screen-curve" />
-        Màn hình
+        Màn hình chiếu
       </div>
       <div className="seat-chart-scroll">
         <div
@@ -463,14 +483,34 @@ function SeatChart({
           role="group"
           aria-label="Sơ đồ ghế, chọn ghế còn trống"
           style={{
-            gridTemplateColumns: `var(--seat-row-label) repeat(${map.showtime.gridCols}, var(--seat-size))`,
+            gridTemplateColumns: `var(--seat-row-label) repeat(${map.showtime.gridCols}, var(--seat-size)) var(--seat-row-label)`,
           }}
         >
+          {cols.map((col) => (
+            <span
+              key={`col-${col}`}
+              className="seat-col-label"
+              style={{ gridRow: 1, gridColumn: col + 1 }}
+              aria-hidden="true"
+            >
+              {col}
+            </span>
+          ))}
           {rows.map((row) => (
             <span
-              key={`row-${row.gridRow}`}
+              key={`row-l-${row.gridRow}`}
               className="seat-row-label"
-              style={{ gridRow: row.gridRow, gridColumn: 1 }}
+              style={{ gridRow: row.gridRow + 1, gridColumn: 1 }}
+              aria-hidden="true"
+            >
+              {row.label}
+            </span>
+          ))}
+          {rows.map((row) => (
+            <span
+              key={`row-r-${row.gridRow}`}
+              className="seat-row-label seat-row-label-right"
+              style={{ gridRow: row.gridRow + 1, gridColumn: map.showtime.gridCols + 2 }}
               aria-hidden="true"
             >
               {row.label}
@@ -487,7 +527,7 @@ function SeatChart({
                   ? SEAT_TYPE_LABEL[seat.seatType]
                   : `${SEAT_TYPE_LABEL[seat.seatType]}, ${vnd(seat.unitPrice)}`
               }
-              gridRow={seat.gridRow}
+              gridRow={seat.gridRow + 1}
               gridColumn={seat.gridCol + 1}
               colSpan={seat.colSpan}
               onToggle={onToggle ? () => onToggle(seat) : undefined}

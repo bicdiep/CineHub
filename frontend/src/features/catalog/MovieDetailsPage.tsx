@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
-import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { formatDate, formatDuration, formatPrice } from '../../shared/utils/format.js';
 import { formatsOf, lowestPrice } from './catalogApi.js';
 import type { MovieDetails, Showtime } from './catalogApi.js';
@@ -16,7 +15,6 @@ export function MovieDetailsPage({ movieId }: { movieId: string }) {
   return (
     <div className="booking-page">
       <BackLink to="/" label="Danh sách phim" />
-      <StepIndicator current={1} />
       {state.status === 'loading' && (
         <p className="center-note" role="status">
           Đang tải thông tin phim…
@@ -35,8 +33,18 @@ export function MovieDetailsPage({ movieId }: { movieId: string }) {
 
 export function BackLink({ to, label }: { to: string; label: string }) {
   return (
-    <Link to={to} className="back-link" ariaLabel={`Quay lại: ${label}`}>
-      <span aria-hidden="true">←</span> {label}
+    <Link to={to} className="back-link" ariaLabel={`Quay lại ${label}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="back-link-icon">
+        <path
+          d="M15 5l-7 7 7 7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span>Quay lại {label}</span>
     </Link>
   );
 }

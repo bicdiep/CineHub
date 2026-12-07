@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate, useLocation } from '../../app/router.js';
 import { MovieCard } from '../../shared/components/Card/MovieCard.js';
@@ -28,11 +29,6 @@ export function HomePage() {
 
   return (
     <div className="home">
-      <section className="home-intro">
-        <h1 className="page-title">CineHub</h1>
-        <p className="page-tagline">Đặt vé xem phim nhanh chóng</p>
-      </section>
-
       <FeaturedBanner />
 
       {/* UC04 step 3: switch between the two groups (kept in the URL for Back). */}
@@ -178,6 +174,10 @@ function MovieGroupList({ group }: { group: GroupOption }) {
 function FeaturedBanner() {
   const [featured, setFeatured] = useState<MovieSummary[]>([]);
   const [index, setIndex] = useState(0);
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const dragStartRef = useRef<{ x: number; pointerId: number } | null>(null);
+  const suppressClickRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -194,20 +194,223 @@ function FeaturedBanner() {
   }, []);
 
   const movie = featured[index];
-  if (!movie) return null;
+  const goPrev = () => setIndex((cur) => (cur - 1 + featured.length) % featured.length);
+  const goNext = () => setIndex((cur) => (cur + 1) % featured.length);
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (featured.length <= 1 || event.button !== 0) return;
+    suppressClickRef.current = false;
+    const startX = event.clientX;
+    dragStartRef.current = { x: startX, pointerId: event.pointerId };
+    setDragging(true);
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const start = dragStartRef.current;
+      if (!start || start.pointerId !== moveEvent.pointerId) return;
+      const delta = moveEvent.clientX - start.x;
+      if (Math.abs(delta) > 5) suppressClickRef.current = true;
+      setDragX(Math.max(-160, Math.min(160, delta)));
+    };
+
+    const onEnd = (endEvent: PointerEvent) => {
+      const start = dragStartRef.current;
+      if (!start || start.pointerId !== endEvent.pointerId) return;
+      const delta = endEvent.clientX - start.x;
+      dragStartRef.current = null;
+      setDragging(false);
+      setDragX(0);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      if (delta <= -35) {
+        setIndex((cur) => (cur + 1) % featured.length);
+      } else if (delta >= 35) {
+        setIndex((cur) => (cur - 1 + featured.length) % featured.length);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  }
+
+  const total = featured.length;
+  const virtualIndex = index - dragX / 130;
+
   return (
-    <section className="featured" aria-label="Phim nổi bật">
-      <Link to={`/movies/${movie.id}`} className="featured-link">
-        <MoviePoster src={movie.posterUrl} title={movie.title} className="featured-poster" />
-        <div className="featured-info">
-          <span className="badge badge-featured">PHIM NỔI BẬT</span>
-          <p className="featured-title">{movie.title}</p>
-          <p className="featured-meta">
-            {formatDuration(movie.durationMin)}
-            {movie.genres.length > 0 && ` · ${movie.genres.join(', ')}`}
+    <section className="featured" aria-label="Giới thiệu CineHub và Phim đang chiếu">
+      <svg className="hero-arc-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <clipPath id="hero-cinema-arc" clipPathUnits="objectBoundingBox">
+            <path d="M 0,0 Q 0.5,0.075 1,0 L 1,1 Q 0.5,0.925 0,1 Z" />
+          </clipPath>
+        </defs>
+      </svg>
+      <div className="featured-card hero-split">
+        <div className="hero-brand-panel">
+          <h1 className="hero-headline">Chọn ghế đẹp, vào rạp ngay</h1>
+          <p className="featured-pitch">
+            Xem lịch chiếu mới nhất, chọn vị trí ghế trên sơ đồ phòng chiếu và nhận vé QR ngay sau
+            khi thanh toán.
           </p>
+          <div className="featured-actions">
+            <Link to="/search" className="btn btn-hero-ghost">
+              Tìm lịch chiếu
+            </Link>
+          </div>
         </div>
-      </Link>
+
+        {movie && (
+          <div className="hero-showcase-panel">
+            <div className="hero-showcase-top">
+              <span className="badge badge-featured">Đang chiếu nổi bật</span>
+              {featured.length > 1 && (
+                <span className="featured-counter" aria-live="polite">
+                  {String(index + 1).padStart(2, '0')} / {String(featured.length).padStart(2, '0')}
+                </span>
+              )}
+            </div>
+
+            <div className="featured-carousel">
+              {featured.length > 1 && (
+                <button
+                  type="button"
+                  className="featured-arrow"
+                  aria-label="Phim nổi bật trước"
+                  onClick={goPrev}
+                >
+                  <svg
+                    className="featured-arrow-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
+                </button>
+              )}
+
+              <div className="featured-center-col">
+                <div
+                  className={`featured-stage${dragging ? ' is-dragging' : ''}`}
+                  onPointerDown={handlePointerDown}
+                  onDragStart={(event) => event.preventDefault()}
+                  onClickCapture={(event) => {
+                    if (suppressClickRef.current) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      suppressClickRef.current = false;
+                    }
+                  }}
+                >
+                  {featured.map((item, i) => {
+                    let offset = (((i - virtualIndex) % total) + total) % total;
+                    if (offset > total / 2) offset -= total;
+                    const absOffset = Math.abs(offset);
+                    const isCenter = i === index;
+                    const translateX = Math.sin(offset * 1.15) * 92;
+                    const scale = Math.max(0.76, 1 - absOffset * 0.2);
+                    const rotateY = -offset * 22;
+                    const opacity = Math.max(0.42, 1 - absOffset * 0.45);
+                    const blurPx = Math.min(2.8, absOffset * 2.4);
+                    const zIndex = Math.round(100 - absOffset * 30);
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={`featured-orbit-card${isCenter ? ' is-center' : ''}`}
+                        style={{
+                          transform: `translate3d(${translateX}px, 0, 0) scale(${scale}) rotateY(${rotateY}deg)`,
+                          opacity,
+                          filter: blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : 'none',
+                          zIndex,
+                        }}
+                      >
+                        {isCenter ? (
+                          <Link
+                            to={`/movies/${item.id}`}
+                            className="featured-orbit-trigger"
+                            ariaLabel={`Xem chi tiết ${item.title}`}
+                          >
+                            <MoviePoster
+                              src={item.posterUrl}
+                              title={item.title}
+                              className="featured-poster"
+                              eager
+                            />
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            className="featured-orbit-trigger"
+                            aria-label={`Chọn phim ${item.title}`}
+                            onClick={() => setIndex(i)}
+                          >
+                            <MoviePoster
+                              src={item.posterUrl}
+                              title={item.title}
+                              className="featured-poster"
+                            />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="featured-info">
+                  <Link to={`/movies/${movie.id}`} className="featured-title-link">
+                    <h2 className="featured-title" title={movie.title}>
+                      {movie.title}
+                    </h2>
+                  </Link>
+                  <p className="featured-meta">
+                    <span>{formatDuration(movie.durationMin)}</span>
+                    {movie.genres.length > 0 && (
+                      <span className="featured-genres">{movie.genres.join(', ')}</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {featured.length > 1 && (
+                <button
+                  type="button"
+                  className="featured-arrow"
+                  aria-label="Phim nổi bật tiếp theo"
+                  onClick={goNext}
+                >
+                  <svg
+                    className="featured-arrow-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            <div className="featured-actions featured-cta-row">
+              <Link to={`/movies/${movie.id}`} className="btn btn-hero-ghost">
+                Chi tiết
+              </Link>
+              <Link to={`/movies/${movie.id}/showtimes`} className="btn btn-hero-primary">
+                Đặt vé
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
       {featured.length > 1 && (
         <div className="featured-dots">
           {featured.map((m, i) => (

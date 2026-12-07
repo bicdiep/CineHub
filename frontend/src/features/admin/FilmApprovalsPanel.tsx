@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { navigate } from '../../app/router.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { ApiError } from '../../shared/api/http.js';
@@ -68,6 +68,7 @@ export function FilmApprovalsPanel({ onToast }: Props) {
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState('');
   const [submittingAction, setSubmittingAction] = useState<ReviewAction | null>(null);
+  const detailCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -138,6 +139,11 @@ export function FilmApprovalsPanel({ onToast }: Props) {
   function handleSelectItem(movieId: string) {
     setSelectedId(movieId);
     resetRejectForm();
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      requestAnimationFrame(() => {
+        detailCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   }
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
@@ -317,7 +323,11 @@ export function FilmApprovalsPanel({ onToast }: Props) {
           </div>
 
           {selected && (
-            <section className="admin-detail-card" aria-label="Chi tiết hồ sơ phim">
+            <section
+              ref={detailCardRef}
+              className="admin-detail-card"
+              aria-label="Chi tiết hồ sơ phim"
+            >
               <div className="admin-detail-head">
                 <h3 className="admin-detail-title">{selected.title}</h3>
                 <span className={BADGE_CONFIG[selected.status].className}>

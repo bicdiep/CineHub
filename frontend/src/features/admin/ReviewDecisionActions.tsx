@@ -65,7 +65,7 @@ export function ReviewDecisionActions({
               maxLength={2000}
               value={reason}
               disabled={busy}
-              placeholder="Nhập lý do từ chối hồ sơ để gửi thông báo..."
+              placeholder="Nhập lý do từ chối hồ sơ để gửi thông báo…"
               aria-invalid={reasonError ? true : undefined}
               aria-describedby={reasonError ? reasonErrId : undefined}
               onChange={(event) => onReasonChange(event.target.value)}
