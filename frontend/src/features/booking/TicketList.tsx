@@ -12,7 +12,7 @@ export function TicketList({ tickets }: { tickets: Ticket[] }) {
     <ul className="ticket-list">
       {tickets.map((ticket) => (
         <li key={ticket.ticketId} className="ticket-card">
-          <div>
+          <div className="ticket-stub-info">
             <p className="ticket-seat">Ghế {ticket.seatLabel}</p>
             <p className="checkout-meta">
               {seatTypeLabel(ticket.seatType)} · {formatVnd(ticket.unitPrice)}
@@ -24,7 +24,9 @@ export function TicketList({ tickets }: { tickets: Ticket[] }) {
             )}
           </div>
           {ticket.status === 'VALID' && (
-            <QrCode value={ticket.qrCode} label={`Mã QR vé ghế ${ticket.seatLabel}`} />
+            <div className="ticket-stub-qr">
+              <QrCode value={ticket.qrCode} label={`Mã QR vé ghế ${ticket.seatLabel}`} />
+            </div>
           )}
         </li>
       ))}

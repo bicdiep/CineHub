@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import {
   formatCountdown,
@@ -10,6 +11,7 @@ import {
   formatVnd,
   seatTypeLabel,
 } from '../../shared/utils/format.js';
+import { BackLink } from '../catalog/MovieDetailsPage.js';
 import { cancelPayment, getPaymentSummary, pay, seatSelectionPath } from './bookingApi.js';
 import type { PaymentMethod, PaymentSummary } from './bookingApi.js';
 import { errorCode, errorMessage, isUnauthenticated } from './errorMessages.js';
@@ -55,24 +57,31 @@ export function CheckoutPage({ holdId }: { holdId: string }) {
 
   if (load.state === 'loading')
     return (
-      <p className="center-note" role="status">
-        Đang tải thông tin thanh toán…
-      </p>
+      <div className="booking-page">
+        <StepIndicator current={4} />
+        <p className="center-note" role="status">
+          Đang tải thông tin thanh toán…
+        </p>
+      </div>
     );
   if (load.state === 'blocked')
     return (
-      <section className="auth-card wide">
-        <h1>Thanh toán</h1>
-        <div className="notice notice-error" role="alert">
-          <strong>
-            <span aria-hidden="true">(!) </span>Không thể thanh toán
-          </strong>
-          <p>{load.message}</p>
-        </div>
-        <Link to="/" className="btn btn-primary">
-          Về trang chủ
-        </Link>
-      </section>
+      <div className="booking-page">
+        <BackLink to="/" label="Danh sách phim" />
+        <StepIndicator current={4} />
+        <section className="auth-card wide">
+          <h1>Thanh toán</h1>
+          <div className="notice notice-error" role="alert">
+            <strong>
+              <span aria-hidden="true">(!) </span>Không thể thanh toán
+            </strong>
+            <p>{load.message}</p>
+          </div>
+          <Link to="/" className="btn btn-primary">
+            Về trang chủ
+          </Link>
+        </section>
+      </div>
     );
   return <CheckoutForm summary={load.summary} />;
 }
@@ -166,121 +175,129 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
 
   if (ended)
     return (
-      <section className="auth-card wide">
-        <h1>Thanh toán</h1>
-        <div className="notice notice-error" role="alert">
-          <strong>
-            <span aria-hidden="true">(✕) </span>
-            {ended.kind === 'failed' ? 'Thanh toán không thành công' : 'Không thể thanh toán'}
-          </strong>
-          <p>
-            {ended.kind === 'failed'
-              ? 'Giao dịch không được chấp nhận và bạn chưa bị trừ tiền. Ghế đã được nhả, vui lòng chọn lại ghế.'
-              : ended.message}
-          </p>
-        </div>
-        <div className="checkout-actions">
-          <Link to={backToSeats} className="btn btn-primary">
-            Chọn lại ghế
-          </Link>
-          <Link to="/" className="btn btn-outline">
-            Về trang chủ
-          </Link>
-        </div>
-      </section>
+      <div className="booking-page">
+        <BackLink to={backToSeats} label="Chọn ghế" />
+        <StepIndicator current={4} />
+        <section className="auth-card wide">
+          <h1>Thanh toán</h1>
+          <div className="notice notice-error" role="alert">
+            <strong>
+              <span aria-hidden="true">(✕) </span>
+              {ended.kind === 'failed' ? 'Thanh toán không thành công' : 'Không thể thanh toán'}
+            </strong>
+            <p>
+              {ended.kind === 'failed'
+                ? 'Giao dịch không được chấp nhận và bạn chưa bị trừ tiền. Ghế đã được nhả, vui lòng chọn lại ghế.'
+                : ended.message}
+            </p>
+          </div>
+          <div className="checkout-actions">
+            <Link to={backToSeats} className="btn btn-primary">
+              Chọn lại ghế
+            </Link>
+            <Link to="/" className="btn btn-outline">
+              Về trang chủ
+            </Link>
+          </div>
+        </section>
+      </div>
     );
 
   return (
-    <section className="auth-card wide checkout" aria-labelledby="checkout-title">
-      <h1 id="checkout-title">Thanh toán</h1>
+    <div className="booking-page">
+      <BackLink to={seatsWithHold} label="Chọn ghế" />
+      <StepIndicator current={4} />
+      <section className="auth-card wide checkout" aria-labelledby="checkout-title">
+        <h1 id="checkout-title">Thanh toán</h1>
 
-      <p className="checkout-movie">{summary.movieTitle}</p>
-      <p className="checkout-meta">
-        {formatShowtime(summary.startTime)} · {roomLabel(summary.roomName)} ({summary.screenType})
-      </p>
+        <p className="checkout-movie">{summary.movieTitle}</p>
+        <p className="checkout-meta">
+          {formatShowtime(summary.startTime)} · {roomLabel(summary.roomName)} ({summary.screenType})
+        </p>
 
-      <p
-        className={`hold-timer${remaining !== null && remaining < 60_000 ? ' is-urgent' : ''}`}
-        role="timer"
-      >
-        Thời gian giữ ghế còn lại{' '}
-        <strong>{remaining === null ? '--:--' : formatCountdown(remaining)}</strong>
-      </p>
-
-      <ul className="seat-lines">
-        {summary.items.map((item) => (
-          <li key={item.seatId}>
-            <span>
-              Ghế {item.seatLabel} · {seatTypeLabel(item.seatType)}
-            </span>
-            <span>{formatVnd(item.unitPrice)}</span>
-          </li>
-        ))}
-        <li className="seat-lines-total">
-          <span>Tổng cộng</span>
-          <span>{formatVnd(summary.totalAmount)}</span>
-        </li>
-      </ul>
-
-      <fieldset className="pay-methods" disabled={submitting || expired}>
-        <legend>Phương thức thanh toán</legend>
-        {METHODS.map((m) => (
-          <label key={m.value} className="pay-method">
-            <input
-              type="radio"
-              name="payment-method"
-              value={m.value}
-              checked={method === m.value}
-              onChange={() => setMethod(m.value)}
-            />
-            <span>{m.label}</span>
-          </label>
-        ))}
-        <p className="pay-note">Thanh toán mô phỏng: không cần nhập thông tin thẻ.</p>
-        {SHOW_SIMULATION && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={simulateFailure}
-              onChange={(e) => setSimulateFailure(e.target.checked)}
-            />
-            Mô phỏng giao dịch thất bại (chỉ dùng khi demo/kiểm thử)
-          </label>
-        )}
-      </fieldset>
-
-      {expired && (
-        <Toast
-          variant="warning"
-          message="Đã hết thời gian giữ ghế. Ghế sẽ được nhả, vui lòng chọn lại ghế."
-        />
-      )}
-      {toast && <Toast variant="error" message={toast} onDismiss={() => setToast(null)} />}
-
-      <div className="checkout-actions">
-        <Button
-          type="button"
-          onClick={() => void submit()}
-          loading={submitting}
-          disabled={expired || remaining === null}
+        <p
+          className={`hold-timer${remaining !== null && remaining < 60_000 ? ' is-urgent' : ''}`}
+          role="timer"
         >
-          Xác nhận thanh toán
-        </Button>
-        {expired ? (
-          <Link to={backToSeats} className="btn btn-outline">
-            Chọn lại ghế
-          </Link>
-        ) : (
+          Thời gian giữ ghế còn lại{' '}
+          <strong>{remaining === null ? '--:--' : formatCountdown(remaining)}</strong>
+        </p>
+
+        <ul className="seat-lines">
+          {summary.items.map((item) => (
+            <li key={item.seatId}>
+              <span>
+                Ghế {item.seatLabel} · {seatTypeLabel(item.seatType)}
+              </span>
+              <span>{formatVnd(item.unitPrice)}</span>
+            </li>
+          ))}
+          <li className="seat-lines-total">
+            <span>Tổng cộng</span>
+            <span>{formatVnd(summary.totalAmount)}</span>
+          </li>
+        </ul>
+
+        <fieldset className="pay-methods" disabled={submitting || expired}>
+          <legend>Phương thức thanh toán</legend>
+          {METHODS.map((m) => (
+            <label key={m.value} className="pay-method">
+              <input
+                type="radio"
+                name="payment-method"
+                value={m.value}
+                checked={method === m.value}
+                onChange={() => setMethod(m.value)}
+              />
+              <span>{m.label}</span>
+            </label>
+          ))}
+          <p className="pay-note">Thanh toán mô phỏng: không cần nhập thông tin thẻ.</p>
+          {SHOW_SIMULATION && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={simulateFailure}
+                onChange={(e) => setSimulateFailure(e.target.checked)}
+              />
+              Mô phỏng giao dịch thất bại (chỉ dùng khi demo/kiểm thử)
+            </label>
+          )}
+        </fieldset>
+
+        {expired && (
+          <Toast
+            variant="warning"
+            message="Đã hết thời gian giữ ghế. Ghế sẽ được nhả, vui lòng chọn lại ghế."
+          />
+        )}
+        {toast && <Toast variant="error" message={toast} onDismiss={() => setToast(null)} />}
+
+        <div className="checkout-actions">
           <Button
             type="button"
-            variant="outline"
-            onClick={() => void cancel()}
-            disabled={submitting}
+            onClick={() => void submit()}
+            loading={submitting}
+            disabled={expired || remaining === null}
           >
-            Hủy
+            Xác nhận thanh toán
           </Button>
-        )}
-      </div>
-    </section>
+          {expired ? (
+            <Link to={backToSeats} className="btn btn-outline">
+              Chọn lại ghế
+            </Link>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void cancel()}
+              disabled={submitting}
+            >
+              Hủy
+            </Button>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }

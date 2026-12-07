@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { navigate } from '../../app/router.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { ApiError } from '../../shared/api/http.js';
@@ -79,6 +79,7 @@ export function DistributorApprovalsPanel({ onToast }: Props) {
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState('');
   const [submittingAction, setSubmittingAction] = useState<ReviewAction | null>(null);
+  const detailCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -149,6 +150,11 @@ export function DistributorApprovalsPanel({ onToast }: Props) {
   function handleSelectItem(userId: string) {
     setSelectedId(userId);
     resetRejectForm();
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      requestAnimationFrame(() => {
+        detailCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   }
 
   const selected = items.find((item) => item.userId === selectedId) ?? null;
@@ -310,7 +316,11 @@ export function DistributorApprovalsPanel({ onToast }: Props) {
           </div>
 
           {selected && (
-            <section className="admin-detail-card" aria-label="Chi tiết Nhà phát hành">
+            <section
+              ref={detailCardRef}
+              className="admin-detail-card"
+              aria-label="Chi tiết Nhà phát hành"
+            >
               <div className="admin-detail-head">
                 <h3 className="admin-detail-title">{selected.companyName}</h3>
                 <span className={BADGE_CONFIG[selected.approvalStatus].className}>
