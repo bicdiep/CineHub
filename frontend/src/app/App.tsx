@@ -5,8 +5,10 @@ import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
+import { avatarSrc } from '../features/auth/profileApi.js';
 import { ProfilePage } from '../features/auth/ProfilePage.js';
 import { RegisterPage } from '../features/auth/RegisterPage.js';
+import { UserAvatar } from '../features/auth/UserAvatar.js';
 import { BookingDetailsPage } from '../features/booking/BookingDetailsPage.js';
 import { BookingHistoryPage } from '../features/booking/BookingHistoryPage.js';
 import { CheckoutPage } from '../features/booking/CheckoutPage.js';
@@ -30,7 +32,16 @@ function Header() {
       <nav>
         {session ? (
           <>
-            <span className="who">{session.email ?? 'Tài khoản'}</span>
+            {/* UC03 step 1: the profile opens from the avatar / name. */}
+            <Link to="/profile" className="header-user">
+              <UserAvatar
+                className="avatar-small"
+                src={session.avatarVersion ? avatarSrc(session.avatarVersion) : null}
+                name={session.displayName ?? session.email ?? ''}
+                alt="Ảnh đại diện"
+              />
+              <span className="who">{session.displayName ?? session.email ?? 'Tài khoản'}</span>
+            </Link>
             <Link to="/search">Tìm phim</Link>
             <Link to="/profile">Hồ sơ</Link>
             {session.role === 'CUSTOMER' && <Link to="/history">Vé của tôi</Link>}

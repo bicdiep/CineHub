@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as api from './authApi.js';
-import type { Session } from './authApi.js';
+import type { HeaderProfile, Session } from './authApi.js';
 
 interface AuthValue {
   session: Session | null;
@@ -8,6 +8,8 @@ interface AuthValue {
   signIn: (email: string, password: string, rememberMe: boolean) => Promise<Session>;
   signOut: () => Promise<void>;
   clearSession: () => void;
+  /** UC03: keeps the name and avatar of the header in step with a saved profile. */
+  updateHeaderProfile: (profile: HeaderProfile) => void;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -54,9 +56,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(null);
   }, []);
 
+  const updateHeaderProfile = useCallback((profile: HeaderProfile) => {
+    setSession((s) => s && { ...s, ...profile });
+  }, []);
+
   const value = useMemo(
-    () => ({ session, loading, signIn, signOut, clearSession }),
-    [session, loading, signIn, signOut, clearSession],
+    () => ({ session, loading, signIn, signOut, clearSession, updateHeaderProfile }),
+    [session, loading, signIn, signOut, clearSession, updateHeaderProfile],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -44,9 +44,9 @@ export function validateInfo(f: InfoForm, role: Role): Errors<InfoForm> {
   return e;
 }
 
-/** UC03 step 4 / A1: image file (jpg, jpeg, png, webp) of at most 5 MB. */
+/** UC03 step 4 / A1: image file (jpg, jpeg, png, webp) under 5 MB. */
 export function validateAvatar(file: { type: string; size: number }): string | null {
-  const ok = AVATAR_TYPES.includes(file.type) && file.size > 0 && file.size <= AVATAR_MAX_BYTES;
+  const ok = AVATAR_TYPES.includes(file.type) && file.size > 0 && file.size < AVATAR_MAX_BYTES;
   return ok ? null : PROFILE_MSG.avatarInvalid;
 }
 
