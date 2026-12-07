@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { navigate, useLocation } from '../../app/router.js';
 import { ApiError } from '../../shared/api/http.js';
 import { useAuth } from '../auth/AuthContext.js';
@@ -18,6 +18,12 @@ const failureLabels: Record<string, string> = {
   ROOM_NOT_AVAILABLE: 'Phòng không tồn tại hoặc đã ngừng hoạt động',
   FILM_NOT_AVAILABLE: 'Phim chưa được duyệt, thiếu thời lượng hoặc nhà phát hành không hoạt động',
   INVALID_TIME: 'Giờ bắt đầu đã qua',
+};
+
+const errorLabels: Record<string, string> = {
+  SESSION_INVALID: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  CSRF_INVALID: 'Phiên làm việc không còn hợp lệ. Vui lòng đăng nhập lại.',
+  FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
 };
 
 export function AdminShowtimesPage() {
@@ -45,6 +51,32 @@ function ScheduleForm({ requestId }: { requestId: string }) {
     [saving, setSaving] = useState(false),
     [revision, setRevision] = useState(0);
 
+  const handleError = useCallback(
+    (err: unknown, fallback: string) => {
+      const apiError = err instanceof ApiError ? err : null;
+      const label = apiError && errorLabels[apiError.code];
+      setError(
+        label ||
+          (apiError && apiError.status !== 0 && typeof apiError.details.message === 'string'
+            ? apiError.details.message
+            : fallback),
+      );
+      if (
+        apiError &&
+        (apiError.status === 401 ||
+          apiError.code === 'SESSION_INVALID' ||
+          apiError.code === 'CSRF_INVALID')
+      ) {
+        clearSession();
+        navigate(
+          `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
+          true,
+        );
+      }
+    },
+    [clearSession],
+  );
+
   useEffect(() => {
     let cancelled = false;
     getSchedule(dateFrom, dateTo)
@@ -57,23 +89,12 @@ function ScheduleForm({ requestId }: { requestId: string }) {
       .catch((err) => {
         if (cancelled) return;
         setLoading(false);
-        setError(
-          err instanceof ApiError
-            ? String(err.details.message ?? err.code)
-            : 'Không tải được lịch phòng.',
-        );
-        if (err instanceof ApiError && err.status === 401) {
-          clearSession();
-          navigate(
-            `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
-            true,
-          );
-        }
+        handleError(err, 'Không tải được lịch phòng. Vui lòng kiểm tra kết nối rồi thử lại.');
       });
     return () => {
       cancelled = true;
     };
-  }, [dateFrom, dateTo, revision, clearSession]);
+  }, [dateFrom, dateTo, revision, handleError]);
 
   useEffect(() => {
     if (!requestId) return;
@@ -91,16 +112,12 @@ function ScheduleForm({ requestId }: { requestId: string }) {
       })
       .catch((err) => {
         if (!cancelled)
-          setError(
-            err instanceof ApiError
-              ? String(err.details.message ?? err.code)
-              : 'Không tải được yêu cầu.',
-          );
+          handleError(err, 'Không tải được yêu cầu. Vui lòng kiểm tra kết nối rồi thử lại.');
       });
     return () => {
       cancelled = true;
     };
-  }, [requestId]);
+  }, [requestId, handleError]);
 
   function addDrafts() {
     try {
@@ -137,24 +154,25 @@ function ScheduleForm({ requestId }: { requestId: string }) {
         // A complete request no longer has ACCEPTED handoff context. Do not silently submit again.
         getScheduleRequest(requestId)
           .then(setRequest)
-          .catch(() => {
+          .catch((err) => {
             setRequest(null);
+            // Completion legitimately removes the ACCEPTED handoff context.
+            if (!(err instanceof ApiError) || err.code !== 'REQUEST_NOT_ACCEPTED')
+              handleError(
+                err,
+                'Đã lưu suất chiếu nhưng chưa tải lại được yêu cầu. Hãy tải lại trang.',
+              );
           });
       }
     } catch (err) {
       if (err instanceof ApiError) {
         const rejected = err.details.result as BatchResult | undefined;
         if (rejected) setResult(rejected);
-        setError(String(err.details.message ?? err.code));
-        if (err.status === 401) {
-          clearSession();
-          navigate(
-            `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
-            true,
-          );
-        }
-      } else
-        setError('Không nhận được kết quả lưu. Hãy tải lại lịch để kiểm tra trước khi gửi lại.');
+      }
+      handleError(
+        err,
+        'Không nhận được kết quả lưu. Hãy tải lại lịch để kiểm tra trước khi gửi lại.',
+      );
     } finally {
       setSaving(false);
     }
@@ -168,12 +186,14 @@ function ScheduleForm({ requestId }: { requestId: string }) {
       </header>
       {loading && <p role="status">Đang tải lịch phòng…</p>}
       {error && (
-        <div role="alert" className="schedule-error">
+        <div role="alert" className="notice notice-error">
+          <span aria-hidden="true">⚠ </span>
           {error}
         </div>
       )}
       {message && (
-        <p role="status" className="schedule-success">
+        <p role="status" className="notice notice-success">
+          <span aria-hidden="true">✓ </span>
           {message}
         </p>
       )}
@@ -224,7 +244,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                     <option value="">Chọn phòng đang hoạt động</option>
                     {overview.rooms.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.name} · {r.screenType}
+                        {r.name}, {r.screenType}
                       </option>
                     ))}
                   </select>
@@ -242,7 +262,10 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                   <input
                     type="checkbox"
                     checked={repeat}
-                    onChange={(e) => setRepeat(e.target.checked)}
+                    onChange={(e) => {
+                      setRepeat(e.target.checked);
+                      if (!e.target.checked) setDateTo(dateFrom);
+                    }}
                   />
                   Lặp hằng ngày
                 </label>
@@ -272,7 +295,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                       {times.length > 1 && (
                         <button
                           type="button"
-                          className="btn btn-secondary"
+                          className="btn btn-outline"
                           aria-label={`Bỏ giờ chiếu ${index + 1}`}
                           onClick={() => setTimes(times.filter((_, i) => i !== index))}
                         >
@@ -283,7 +306,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                   ))}
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-outline"
                     onClick={() => setTimes([...times, ''])}
                   >
                     Thêm giờ chiếu
@@ -298,7 +321,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                   {overview.cleaningMinutesDefault} phút. Suất kế tiếp được bắt đầu ngay khi khoảng
                   dọn kết thúc.
                 </p>
-                <button type="submit" className="btn btn-secondary">
+                <button type="submit" className="btn btn-outline">
                   Thêm vào danh sách chờ lưu
                 </button>
               </fieldset>
@@ -312,7 +335,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
             </p>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-outline"
               disabled={saving}
               onClick={() => setRevision((v) => v + 1)}
             >
@@ -362,8 +385,8 @@ function ScheduleForm({ requestId }: { requestId: string }) {
           {drafts.map((draft, i) => (
             <li key={i}>
               <span>
-                {overview?.movies.find((m) => m.id === draft.movieId)?.title} ·{' '}
-                {overview?.rooms.find((r) => r.id === draft.roomId)?.name} · {time(draft.startTime)}
+                {overview?.movies.find((m) => m.id === draft.movieId)?.title},{' '}
+                {overview?.rooms.find((r) => r.id === draft.roomId)?.name}, {time(draft.startTime)}
                 {overview && (
                   <small className="schedule-draft-end">
                     {' '}
@@ -391,7 +414,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
               <button
                 type="button"
                 disabled={saving}
-                className="btn btn-secondary"
+                className="btn btn-outline"
                 onClick={() => {
                   setDrafts(drafts.filter((_, index) => index !== i));
                   setResult(null);
@@ -403,13 +426,16 @@ function ScheduleForm({ requestId }: { requestId: string }) {
           ))}
         </ol>
         {result?.status === 'REJECTED' && (
-          <div role="alert">
-            <h3>Chưa lưu suất nào</h3>
+          <div role="alert" className="notice notice-error">
+            <h3>
+              <span aria-hidden="true">⚠ </span>Chưa lưu suất nào
+            </h3>
             <ul>
               {result.failures.map(({ candidateIndex, result: check }) => (
                 <li key={candidateIndex}>
                   <strong>
-                    Suất {candidateIndex + 1}: {failureLabels[check.status] ?? check.status}
+                    Suất {candidateIndex + 1}:{' '}
+                    {failureLabels[check.status] ?? 'Suất chiếu không hợp lệ'}
                   </strong>
                   {check.conflictingShowtimes.map((s) => (
                     <p key={s.showtimeId}>
@@ -425,7 +451,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                   )}
                   {!!check.nearestAvailableStartTimes.length && (
                     <p>
-                      Giờ trống gợi ý: {check.nearestAvailableStartTimes.map(time).join(' · ')}. Bỏ
+                      Giờ trống gợi ý: {check.nearestAvailableStartTimes.map(time).join(', ')}. Bỏ
                       suất bị trùng rồi thêm lại với giờ mới.
                     </p>
                   )}

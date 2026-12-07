@@ -54,7 +54,7 @@ export function ScheduleDateTimeInput({
   const invalid = !!entry.text && (!parsed || (!!min && parsed < min));
   const error =
     kind === 'date'
-      ? 'Nhập ngày có thật theo DD/MM/YYYY, không trước ngày bắt đầu.'
+      ? `Nhập ngày có thật theo DD/MM/YYYY${min ? ', không trước ngày bắt đầu' : ''}.`
       : 'Nhập giờ từ 00:00 đến 23:59 theo HH:mm.';
   const name = ariaLabel ?? label;
   useEffect(() => {
@@ -182,7 +182,17 @@ export function ScheduleDateTimeInput({
           type="button"
           className="schedule-picker-button"
           aria-label={`Mở ${kind === 'date' ? 'lịch' : 'bộ chọn giờ'}: ${name}`}
-          onClick={() => pickerRef.current?.showPicker()}
+          onClick={() => {
+            try {
+              if (!pickerRef.current?.showPicker) {
+                textRef.current?.focus();
+                return;
+              }
+              pickerRef.current.showPicker();
+            } catch {
+              textRef.current?.focus();
+            }
+          }}
         >
           {kind === 'date' ? (
             <svg viewBox="0 0 24 24" aria-hidden="true">

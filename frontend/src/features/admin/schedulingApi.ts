@@ -101,5 +101,6 @@ export const formatScheduleTime = (value: string) =>
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
     timeZone: 'Asia/Ho_Chi_Minh',
   }).format(new Date(value));
