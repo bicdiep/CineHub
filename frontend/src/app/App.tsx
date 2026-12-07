@@ -221,8 +221,7 @@ function Routes() {
   const distributorNewMovie =
     path === '/distributor/movies/new' || path === '/distributor/movies/new/';
   const distributorNewShowtimeRequest =
-    path === '/distributor/showtime-requests/new' ||
-    path === '/distributor/showtime-requests/new/';
+    path === '/distributor/showtime-requests/new' || path === '/distributor/showtime-requests/new/';
   const distributorEditMovie = matchPath('/distributor/movies/:id/edit', path);
   const distributorRoute =
     path === '/distributor' ||

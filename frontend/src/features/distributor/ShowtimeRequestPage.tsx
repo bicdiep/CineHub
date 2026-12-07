@@ -54,12 +54,7 @@ function validateShowtimeFields(values: {
   }
 
   const perDay = Number(values.screeningsPerDay);
-  if (
-    !values.screeningsPerDay.trim() ||
-    !Number.isInteger(perDay) ||
-    perDay < 1 ||
-    perDay > 20
-  ) {
+  if (!values.screeningsPerDay.trim() || !Number.isInteger(perDay) || perDay < 1 || perDay > 20) {
     errs.screeningsPerDay = 'Số suất chiếu mỗi ngày phải là số nguyên từ 1 đến 20.';
   } else if (values.preferredTimes.length > perDay) {
     errs.preferredTimes = `Số khung giờ mong muốn (${values.preferredTimes.length}) không được vượt quá số suất/ngày (${perDay}).`;
@@ -133,9 +128,7 @@ export function ShowtimeRequestPage() {
           );
           return;
         }
-        setLoadError(
-          extractDistributorErrorMessage(err, 'Không thể tải danh sách phim đã duyệt.'),
-        );
+        setLoadError(extractDistributorErrorMessage(err, 'Không thể tải danh sách phim đã duyệt.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -346,8 +339,8 @@ export function ShowtimeRequestPage() {
         {!loading && !loadError && approvedMovies.length === 0 && (
           <div className="distributor-error-box">
             <p>
-              Bạn chưa có phim nào ở trạng thái Đã duyệt (Approved) để xin suất chiếu. Hãy gửi hồ
-              sơ phim và chờ Quản trị viên phê duyệt trước.
+              Bạn chưa có phim nào ở trạng thái Đã duyệt (Approved) để xin suất chiếu. Hãy gửi hồ sơ
+              phim và chờ Quản trị viên phê duyệt trước.
             </p>
             <Button type="button" variant="outline" onClick={() => navigate(backPath)}>
               Quay lại Cổng Nhà phân phối
