@@ -11,6 +11,7 @@ import {
 } from './schedulingApi.js';
 import type { BatchResult, Overview, RequestContext, ShowtimeDraft } from './schedulingApi.js';
 import './scheduling.css';
+import { ScheduleDateTimeInput } from './ScheduleDateTimeInput.js';
 
 const failureLabels: Record<string, string> = {
   CONFLICT: 'Trùng lịch phòng',
@@ -32,7 +33,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
     [dateTo, setDateTo] = useState(today);
   const [movieId, setMovieId] = useState(''),
     [roomId, setRoomId] = useState('');
-  const [times, setTimes] = useState('18:00'),
+  const [times, setTimes] = useState(['18:00']),
     [repeat, setRepeat] = useState(false);
   const [overview, setOverview] = useState<Overview | null>(null),
     [request, setRequest] = useState<RequestContext | null>(null);
@@ -86,7 +87,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
         setDateTo(data.dateTo);
         setRepeat(true);
         const validTimes = data.preferredTimes.filter((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t));
-        if (validTimes.length) setTimes(validTimes.join(', '));
+        if (validTimes.length) setTimes(validTimes);
       })
       .catch((err) => {
         if (!cancelled)
@@ -108,7 +109,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
         roomId,
         dateFrom,
         repeat ? dateTo : dateFrom,
-        times.split(',').map((t) => t.trim()),
+        times,
         requestId || undefined,
       );
       if (drafts.length + additions.length > 366) throw new Error('Mỗi lần lưu tối đa 366 suất.');
@@ -195,84 +196,113 @@ function ScheduleForm({ requestId }: { requestId: string }) {
         <div className="schedule-columns">
           <div className="schedule-card">
             <h2>Thêm suất chiếu</h2>
-            <fieldset disabled={saving || (!!requestId && !request)} className="schedule-fields">
-              <label>
-                Phim
-                <select
-                  value={movieId}
-                  onChange={(e) => setMovieId(e.target.value)}
-                  disabled={!!requestId}
-                >
-                  <option value="">Chọn phim đã duyệt</option>
-                  {overview.movies.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.title} ({m.durationMin} phút)
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Phòng
-                <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
-                  <option value="">Chọn phòng đang hoạt động</option>
-                  {overview.rooms.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} · {r.screenType}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Ngày chiếu / từ ngày
-                <input
-                  type="date"
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                addDrafts();
+              }}
+            >
+              <fieldset disabled={saving || (!!requestId && !request)} className="schedule-fields">
+                <label>
+                  Phim
+                  <select
+                    value={movieId}
+                    onChange={(e) => setMovieId(e.target.value)}
+                    disabled={!!requestId}
+                  >
+                    <option value="">Chọn phim đã duyệt</option>
+                    {overview.movies.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.title} ({m.durationMin} phút)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Phòng
+                  <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
+                    <option value="">Chọn phòng đang hoạt động</option>
+                    {overview.rooms.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} · {r.screenType}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <ScheduleDateTimeInput
+                  kind="date"
+                  label="Ngày chiếu / từ ngày"
                   value={dateFrom}
-                  onChange={(e) => {
-                    setDateFrom(e.target.value);
-                    if (!repeat || dateTo < e.target.value) setDateTo(e.target.value);
+                  onChange={(value) => {
+                    setDateFrom(value);
+                    if (!repeat || dateTo < value) setDateTo(value);
                   }}
                 />
-              </label>
-              <label className="schedule-repeat">
-                <input
-                  type="checkbox"
-                  checked={repeat}
-                  onChange={(e) => setRepeat(e.target.checked)}
-                />
-                Lặp hằng ngày
-              </label>
-              {repeat && (
-                <label>
-                  Đến ngày
+                <label className="schedule-repeat">
                   <input
-                    type="date"
+                    type="checkbox"
+                    checked={repeat}
+                    onChange={(e) => setRepeat(e.target.checked)}
+                  />
+                  Lặp hằng ngày
+                </label>
+                {repeat && (
+                  <ScheduleDateTimeInput
+                    kind="date"
+                    label="Đến ngày"
                     min={dateFrom}
                     value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
+                    onChange={setDateTo}
                   />
-                </label>
-              )}
-              <label>
-                Giờ bắt đầu (giờ Việt Nam)
-                <input
-                  value={times}
-                  onChange={(e) => setTimes(e.target.value)}
-                  placeholder="18:00, 21:00"
-                  aria-describedby="schedule-time-help"
-                />
-              </label>
-              <small id="schedule-time-help">
-                Dùng HH:mm, cách nhau bằng dấu phẩy nếu có nhiều suất/ngày.
-              </small>
-              <p>
-                {movie ? `Thời lượng ${movie.durationMin} phút + ` : ''}Dọn phòng:{' '}
-                {overview.cleaningMinutesDefault} phút. Suất kế tiếp được bắt đầu ngay khi khoảng
-                dọn kết thúc.
-              </p>
-              <button type="button" className="btn btn-secondary" onClick={addDrafts}>
-                Thêm vào danh sách chờ lưu
-              </button>
-            </fieldset>
+                )}
+                <div className="schedule-times" role="group" aria-labelledby="schedule-times-label">
+                  <span id="schedule-times-label">Giờ bắt đầu (giờ Việt Nam)</span>
+                  {times.map((startTime, index) => (
+                    <div className="schedule-time-row" key={index}>
+                      <ScheduleDateTimeInput
+                        kind="time"
+                        label={`Suất ${index + 1}`}
+                        value={startTime}
+                        ariaLabel={`Giờ bắt đầu ${index + 1} (giờ Việt Nam)`}
+                        describedBy="schedule-time-help"
+                        onChange={(newTime) =>
+                          setTimes(times.map((value, i) => (i === index ? newTime : value)))
+                        }
+                      />
+                      {times.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          aria-label={`Bỏ giờ chiếu ${index + 1}`}
+                          onClick={() => setTimes(times.filter((_, i) => i !== index))}
+                        >
+                          Bỏ giờ
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setTimes([...times, ''])}
+                  >
+                    Thêm giờ chiếu
+                  </button>
+                </div>
+                <small id="schedule-time-help">
+                  Nhập giờ theo HH:mm hoặc bấm biểu tượng đồng hồ. Thêm giờ chiếu nếu cần nhiều suất
+                  trong ngày.
+                </small>
+                <p>
+                  {movie ? `Thời lượng ${movie.durationMin} phút + ` : ''}Dọn phòng:{' '}
+                  {overview.cleaningMinutesDefault} phút. Suất kế tiếp được bắt đầu ngay khi khoảng
+                  dọn kết thúc.
+                </p>
+                <button type="submit" className="btn btn-secondary">
+                  Thêm vào danh sách chờ lưu
+                </button>
+              </fieldset>
+            </form>
           </div>
           <div className="schedule-card">
             <h2>Lịch phòng hiện có</h2>
