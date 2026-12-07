@@ -154,6 +154,14 @@ const createShowtimeRequestSchema = z
         message: 'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu',
       });
     }
+    const uniqueTimesCount = new Set(data.preferredTimes).size;
+    if (uniqueTimesCount > data.screeningsPerDay) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['preferredTimes'],
+        message: 'Số khung giờ mong muốn không được vượt quá số suất chiếu mỗi ngày',
+      });
+    }
   });
 
 export interface CreateShowtimeRequestInput {
