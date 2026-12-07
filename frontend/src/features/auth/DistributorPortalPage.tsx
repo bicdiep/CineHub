@@ -160,7 +160,12 @@ export function DistributorPortalPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.has('submitted') || params.has('requested') || params.has('title')) {
+    if (
+      params.has('submitted') ||
+      params.has('requested') ||
+      params.has('title') ||
+      params.has('tab')
+    ) {
       window.history.replaceState(null, '', window.location.pathname);
     }
   }, []);
@@ -329,7 +334,7 @@ export function DistributorPortalPage() {
                   aria-disabled={approvedMovies.length === 0}
                   onClick={() => {
                     if (approvedMovies.length > 0) {
-                      navigate('/distributor/showtime-requests/new');
+                      navigate('/distributor/showtime-requests/new?from=requests');
                     }
                   }}
                 >

@@ -44,6 +44,11 @@ export function ShowtimeRequestPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const backPath =
+    new URLSearchParams(window.location.search).get('from') === 'requests'
+      ? '/distributor?tab=requests'
+      : '/distributor';
+
   const movieSelectId = useId();
   const startDateId = useId();
   const endDateId = useId();
@@ -213,7 +218,7 @@ export function ShowtimeRequestPage() {
     <section className="distributor-shell" aria-label="Biểu mẫu xin suất chiếu">
       <div className="distributor-card">
         <header className="distributor-form-header">
-          <Link to="/distributor" className="back-link">
+          <Link to={backPath} className="back-link">
             <svg
               className="back-link-icon"
               viewBox="0 0 24 24"
@@ -247,7 +252,7 @@ export function ShowtimeRequestPage() {
               <span aria-hidden="true">(!) </span>
               {loadError}
             </p>
-            <Button type="button" variant="outline" onClick={() => navigate('/distributor')}>
+            <Button type="button" variant="outline" onClick={() => navigate(backPath)}>
               Quay lại Cổng Nhà phân phối
             </Button>
           </div>
@@ -259,7 +264,7 @@ export function ShowtimeRequestPage() {
               Bạn chưa có phim nào ở trạng thái Đã duyệt (Approved) để xin suất chiếu. Hãy gửi hồ
               sơ phim và chờ Quản trị viên phê duyệt trước.
             </p>
-            <Button type="button" variant="outline" onClick={() => navigate('/distributor')}>
+            <Button type="button" variant="outline" onClick={() => navigate(backPath)}>
               Quay lại Cổng Nhà phân phối
             </Button>
           </div>
@@ -412,7 +417,7 @@ export function ShowtimeRequestPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => navigate('/distributor')}
+                onClick={() => navigate(backPath)}
                 disabled={submitting}
               >
                 Hủy
