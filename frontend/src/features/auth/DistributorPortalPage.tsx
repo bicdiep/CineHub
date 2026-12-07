@@ -555,7 +555,9 @@ export function DistributorPortalPage() {
                     return (
                       <li key={req.id} className="sr-request-card">
                         <div className="sr-request-top">
-                          <h3 className="sr-request-title">{req.movieTitle}</h3>
+                          <h3 className="sr-request-title" title={req.movieTitle}>
+                            {req.movieTitle}
+                          </h3>
                           <span className={badge.className}>{badge.label}</span>
                         </div>
                         <div className="sr-request-meta">
