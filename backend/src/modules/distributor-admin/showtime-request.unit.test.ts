@@ -225,6 +225,18 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
         }),
       (err: unknown) => err instanceof ShowtimeRequestError && err.code === 'VALIDATION_ERROR',
     );
+
+    assert.throws(
+      () =>
+        parseCreateShowtimeRequestInput({
+          movieId: '501',
+          preferredStartDate: '2026-12-01',
+          preferredEndDate: '2026-12-07',
+          preferredTimes: ['10:00', '14:00', '18:00'],
+          screeningsPerDay: 2,
+        }),
+      (err: unknown) => err instanceof ShowtimeRequestError && err.code === 'VALIDATION_ERROR',
+    );
   });
 
   test('parseSubmissionTypeFilter accepts ALL, MOVIE, SHOWTIME_REQUEST and rejects unknown', () => {

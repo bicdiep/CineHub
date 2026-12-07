@@ -854,3 +854,13 @@
   gap: var(--space-3);
   padding-top: var(--space-2);
 }
+
+.sr-slot-counter {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.sr-time-tile:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

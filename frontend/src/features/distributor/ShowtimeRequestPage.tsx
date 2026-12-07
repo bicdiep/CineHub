@@ -84,16 +84,43 @@ export function ShowtimeRequestPage() {
     };
   }, [isActiveDistributor, clearSession]);
 
+  const maxSlots = (() => {
+    const parsed = Number(screeningsPerDay);
+    return Number.isInteger(parsed) && parsed >= 1 ? Math.min(20, parsed) : 1;
+  })();
+  const reachedMaxSlots = preferredTimes.length >= maxSlots;
+
+  const handleScreeningsPerDayChange = (rawValue: string) => {
+    setScreeningsPerDay(rawValue);
+    const parsed = Number(rawValue);
+    if (Number.isInteger(parsed) && parsed >= 1) {
+      const capped = Math.min(20, parsed);
+      setPreferredTimes((prev) => (prev.length > capped ? prev.slice(0, capped) : prev));
+    }
+  };
+
   const togglePresetTime = (time: string) => {
-    setPreferredTimes((prev) =>
-      prev.includes(time) ? prev.filter((item) => item !== time) : [...prev, time].sort(),
-    );
+    setPreferredTimes((prev) => {
+      if (prev.includes(time)) {
+        return prev.filter((item) => item !== time);
+      }
+      if (prev.length >= maxSlots) {
+        setError(`Số suất mỗi ngày là ${maxSlots}, bạn chỉ có thể chọn tối đa ${maxSlots} khung giờ.`);
+        return prev;
+      }
+      setError('');
+      return [...prev, time].sort();
+    });
   };
 
   const addCustomTime = () => {
     const trimmed = customTime.trim();
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trimmed)) {
       setError('Vui lòng nhập khung giờ hợp lệ theo định dạng HH:mm (ví dụ 18:30).');
+      return;
+    }
+    if (!preferredTimes.includes(trimmed) && preferredTimes.length >= maxSlots) {
+      setError(`Số suất mỗi ngày là ${maxSlots}, bạn chỉ có thể chọn tối đa ${maxSlots} khung giờ.`);
       return;
     }
     setError('');
@@ -120,6 +147,10 @@ export function ShowtimeRequestPage() {
     const perDay = Number(screeningsPerDay);
     if (!Number.isInteger(perDay) || perDay < 1 || perDay > 20) {
       setError('Số suất chiếu mỗi ngày phải là số nguyên từ 1 đến 20.');
+      return;
+    }
+    if (preferredTimes.length > perDay) {
+      setError(`Số khung giờ mong muốn (${preferredTimes.length}) không được vượt quá số suất/ngày (${perDay}).`);
       return;
     }
 
@@ -265,7 +296,7 @@ export function ShowtimeRequestPage() {
                   max={20}
                   step={1}
                   value={screeningsPerDay}
-                  onChange={(e) => setScreeningsPerDay(e.target.value)}
+                  onChange={(e) => handleScreeningsPerDayChange(e.target.value)}
                   disabled={submitting}
                   required
                 />
@@ -273,12 +304,18 @@ export function ShowtimeRequestPage() {
             </div>
 
             <div className="distributor-field">
-              <span className="distributor-field-label">Khung giờ mong muốn</span>
+              <span className="distributor-field-label">
+                Khung giờ mong muốn{' '}
+                <span className="sr-slot-counter sr-tabular">
+                  (đã chọn {preferredTimes.length}/{maxSlots})
+                </span>
+              </span>
               <div className="sr-time-grid" role="group" aria-label="Chọn nhanh khung giờ">
                 {Array.from(new Set([...PRESET_TIMES, ...preferredTimes]))
                   .sort()
                   .map((slot) => {
                     const selected = preferredTimes.includes(slot);
+                    const disabledSlot = submitting || (!selected && reachedMaxSlots);
                     return (
                       <button
                         key={slot}
@@ -286,7 +323,7 @@ export function ShowtimeRequestPage() {
                         className={`sr-time-tile ${selected ? 'is-selected' : ''}`}
                         aria-pressed={selected}
                         onClick={() => togglePresetTime(slot)}
-                        disabled={submitting}
+                        disabled={disabledSlot}
                       >
                         <span className="sr-time-check" aria-hidden="true">
                           {selected ? '✓' : ''}
@@ -305,13 +342,13 @@ export function ShowtimeRequestPage() {
                   type="time"
                   value={customTime}
                   onChange={(e) => setCustomTime(e.target.value)}
-                  disabled={submitting}
+                  disabled={submitting || reachedMaxSlots}
                 />
                 <button
                   type="button"
                   className="sr-add-time-btn"
                   onClick={addCustomTime}
-                  disabled={submitting || !customTime}
+                  disabled={submitting || !customTime || reachedMaxSlots}
                 >
                   + Thêm giờ
                 </button>
