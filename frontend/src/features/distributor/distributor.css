@@ -951,3 +951,37 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+.sr-movie-preview {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.sr-movie-preview-img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-poster);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.sr-movie-preview-meta {
+  display: grid;
+  gap: 4px;
+  font-size: var(--font-size-small);
+  color: var(--color-text-secondary);
+}
+
+.sr-movie-preview-meta strong {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+}
+
+.sr-custom-time-input {
+  max-width: 150px;
+}
