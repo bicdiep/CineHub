@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
@@ -23,6 +23,54 @@ function todayIsoDate(): string {
   return `${y}-${m}-${d}`;
 }
 
+interface FieldErrors {
+  movieId?: string;
+  startDate?: string;
+  endDate?: string;
+  screeningsPerDay?: string;
+  preferredTimes?: string;
+  notes?: string;
+}
+
+function validateShowtimeFields(values: {
+  movieId: string;
+  startDate: string;
+  endDate: string;
+  screeningsPerDay: string;
+  preferredTimes: string[];
+  notes: string;
+}): FieldErrors {
+  const errs: FieldErrors = {};
+  if (!values.movieId) {
+    errs.movieId = 'Vui lòng chọn phim đã được duyệt.';
+  }
+  if (!values.startDate) {
+    errs.startDate = 'Vui lòng chọn ngày bắt đầu.';
+  }
+  if (!values.endDate) {
+    errs.endDate = 'Vui lòng chọn ngày kết thúc.';
+  } else if (values.startDate && values.endDate < values.startDate) {
+    errs.endDate = 'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.';
+  }
+
+  const perDay = Number(values.screeningsPerDay);
+  if (
+    !values.screeningsPerDay.trim() ||
+    !Number.isInteger(perDay) ||
+    perDay < 1 ||
+    perDay > 20
+  ) {
+    errs.screeningsPerDay = 'Số suất chiếu mỗi ngày phải là số nguyên từ 1 đến 20.';
+  } else if (values.preferredTimes.length > perDay) {
+    errs.preferredTimes = `Số khung giờ mong muốn (${values.preferredTimes.length}) không được vượt quá số suất/ngày (${perDay}).`;
+  }
+
+  if (values.notes.length > 1000) {
+    errs.notes = 'Ghi chú tối đa 1000 ký tự.';
+  }
+  return errs;
+}
+
 export function ShowtimeRequestPage() {
   const { session, clearSession } = useAuth();
   const status = session?.distributorStatus;
@@ -41,7 +89,8 @@ export function ShowtimeRequestPage() {
   const [customTime, setCustomTime] = useState('');
   const [screeningsPerDay, setScreeningsPerDay] = useState('4');
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState('');
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastVariant, setToastVariant] = useState<'error' | 'warning'>('error');
   const [submitting, setSubmitting] = useState(false);
 
   const backPath =
@@ -97,33 +146,82 @@ export function ShowtimeRequestPage() {
     };
   }, [isActiveDistributor, clearSession]);
 
+  const fieldErrors = useMemo(
+    () =>
+      validateShowtimeFields({
+        movieId,
+        startDate,
+        endDate,
+        screeningsPerDay,
+        preferredTimes,
+        notes,
+      }),
+    [movieId, startDate, endDate, screeningsPerDay, preferredTimes, notes],
+  );
+  const hasValidationErrors = Object.keys(fieldErrors).length > 0;
+
   const maxSlots = (() => {
     const parsed = Number(screeningsPerDay);
     return Number.isInteger(parsed) && parsed >= 1 ? Math.min(20, parsed) : 1;
   })();
   const reachedMaxSlots = preferredTimes.length >= maxSlots;
 
+  const showNotice = (message: string, variant: 'error' | 'warning' = 'error') => {
+    setToastVariant(variant);
+    setToastMessage(message);
+  };
+
+  const handleStartDateChange = (nextStart: string) => {
+    setStartDate(nextStart);
+    if (nextStart && endDate && endDate < nextStart) {
+      showNotice('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.');
+    } else if (toastMessage) {
+      setToastMessage('');
+    }
+  };
+
+  const handleEndDateChange = (nextEnd: string) => {
+    setEndDate(nextEnd);
+    if (!nextEnd) {
+      showNotice('Vui lòng chọn ngày kết thúc.');
+    } else if (startDate && nextEnd < startDate) {
+      showNotice('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.');
+    } else if (toastMessage) {
+      setToastMessage('');
+    }
+  };
+
   const handleScreeningsPerDayChange = (rawValue: string) => {
     setScreeningsPerDay(rawValue);
     const parsed = Number(rawValue);
-    if (Number.isInteger(parsed) && parsed >= 1) {
-      const capped = Math.min(20, parsed);
-      setPreferredTimes((prev) => (prev.length > capped ? prev.slice(0, capped) : prev));
+    if (!rawValue.trim() || !Number.isInteger(parsed) || parsed < 1 || parsed > 20) {
+      showNotice('Số suất chiếu mỗi ngày phải là số nguyên từ 1 đến 20.');
+      return;
     }
+    if (preferredTimes.length > parsed) {
+      setPreferredTimes((prev) => prev.slice(0, parsed));
+      showNotice(
+        `Đã tự động giới hạn khung giờ còn ${parsed} suất theo số suất/ngày mới.`,
+        'warning',
+      );
+      return;
+    }
+    if (toastMessage) setToastMessage('');
   };
 
   const togglePresetTime = (time: string) => {
     setPreferredTimes((prev) => {
       if (prev.includes(time)) {
+        if (toastMessage) setToastMessage('');
         return prev.filter((item) => item !== time);
       }
       if (prev.length >= maxSlots) {
-        setError(
+        showNotice(
           `Số suất mỗi ngày là ${maxSlots}, bạn chỉ có thể chọn tối đa ${maxSlots} khung giờ.`,
         );
         return prev;
       }
-      setError('');
+      if (toastMessage) setToastMessage('');
       return [...prev, time].sort();
     });
   };
@@ -131,47 +229,34 @@ export function ShowtimeRequestPage() {
   const addCustomTime = () => {
     const trimmed = customTime.trim();
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trimmed)) {
-      setError('Vui lòng nhập khung giờ hợp lệ theo định dạng HH:mm (ví dụ 18:30).');
+      showNotice('Vui lòng nhập khung giờ hợp lệ theo định dạng HH:mm (ví dụ 18:30).');
       return;
     }
     setAvailableTimes((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed].sort()));
     if (!preferredTimes.includes(trimmed) && preferredTimes.length >= maxSlots) {
-      setError(
+      showNotice(
         `Đã thêm khung giờ ${trimmed} vào danh sách. Số suất mỗi ngày là ${maxSlots}, hãy bỏ chọn 1 khung giờ khác nếu muốn chọn ${trimmed}.`,
+        'warning',
       );
       setCustomTime('');
       return;
     }
-    setError('');
+    if (toastMessage) setToastMessage('');
     setPreferredTimes((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed].sort()));
     setCustomTime('');
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setError('');
-
-    if (!movieId) {
-      setError('Vui lòng chọn phim đã được duyệt.');
-      return;
-    }
-    if (!startDate || !endDate) {
-      setError('Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.');
-      return;
-    }
-    if (endDate < startDate) {
-      setError('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.');
-      return;
-    }
-    const perDay = Number(screeningsPerDay);
-    if (!Number.isInteger(perDay) || perDay < 1 || perDay > 20) {
-      setError('Số suất chiếu mỗi ngày phải là số nguyên từ 1 đến 20.');
-      return;
-    }
-    if (preferredTimes.length > perDay) {
-      setError(
-        `Số khung giờ mong muốn (${preferredTimes.length}) không được vượt quá số suất/ngày (${perDay}).`,
-      );
+    const firstError =
+      fieldErrors.movieId ??
+      fieldErrors.startDate ??
+      fieldErrors.endDate ??
+      fieldErrors.screeningsPerDay ??
+      fieldErrors.preferredTimes ??
+      fieldErrors.notes;
+    if (firstError) {
+      showNotice(firstError);
       return;
     }
 
@@ -182,7 +267,7 @@ export function ShowtimeRequestPage() {
         preferredStartDate: startDate,
         preferredEndDate: endDate,
         preferredTimes,
-        screeningsPerDay: perDay,
+        screeningsPerDay: Number(screeningsPerDay),
         notes: notes.trim() || null,
       });
       navigate(
@@ -198,7 +283,7 @@ export function ShowtimeRequestPage() {
         );
         return;
       }
-      setError(
+      showNotice(
         extractDistributorErrorMessage(err, 'Không thể gửi yêu cầu suất chiếu. Vui lòng thử lại.'),
       );
     } finally {
@@ -272,22 +357,16 @@ export function ShowtimeRequestPage() {
 
         {!loading && !loadError && approvedMovies.length > 0 && (
           <form className="distributor-film-form" onSubmit={handleSubmit} noValidate>
-            {error && (
-              <div className="distributor-error-box" role="alert">
-                <span aria-hidden="true">(!) </span>
-                {error}
-              </div>
-            )}
-
             <div className="distributor-fields-col">
               <div className="field">
                 <label htmlFor={movieSelectId}>Phim đã duyệt</label>
                 <select
                   id={movieSelectId}
-                  className="distributor-select"
+                  className={`distributor-select ${fieldErrors.movieId ? 'is-invalid' : ''}`}
                   value={movieId}
                   onChange={(e) => setMovieId(e.target.value)}
                   disabled={submitting}
+                  aria-invalid={Boolean(fieldErrors.movieId)}
                   required
                 >
                   {approvedMovies.map((m) => (
@@ -296,6 +375,12 @@ export function ShowtimeRequestPage() {
                     </option>
                   ))}
                 </select>
+                {fieldErrors.movieId && (
+                  <p className="field-error" role="alert">
+                    <span aria-hidden="true">(!) </span>
+                    {fieldErrors.movieId}
+                  </p>
+                )}
               </div>
 
               <div className="sr-schedule-row">
@@ -303,32 +388,50 @@ export function ShowtimeRequestPage() {
                   <label htmlFor={startDateId}>Từ ngày</label>
                   <input
                     id={startDateId}
-                    className="distributor-select"
+                    className={`distributor-select ${fieldErrors.startDate ? 'is-invalid' : ''}`}
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => handleStartDateChange(e.target.value)}
                     disabled={submitting}
+                    aria-invalid={Boolean(fieldErrors.startDate)}
+                    aria-describedby={fieldErrors.startDate ? `${startDateId}-err` : undefined}
                     required
                   />
+                  {fieldErrors.startDate && (
+                    <p id={`${startDateId}-err`} className="field-error" role="alert">
+                      <span aria-hidden="true">(!) </span>
+                      {fieldErrors.startDate}
+                    </p>
+                  )}
                 </div>
+
                 <div className="field">
                   <label htmlFor={endDateId}>Đến ngày</label>
                   <input
                     id={endDateId}
-                    className="distributor-select"
+                    className={`distributor-select ${fieldErrors.endDate ? 'is-invalid' : ''}`}
                     type="date"
                     value={endDate}
                     min={startDate}
-                    onChange={(e) => setEndDate(e.target.value)}
+                    onChange={(e) => handleEndDateChange(e.target.value)}
                     disabled={submitting}
+                    aria-invalid={Boolean(fieldErrors.endDate)}
+                    aria-describedby={fieldErrors.endDate ? `${endDateId}-err` : undefined}
                     required
                   />
+                  {fieldErrors.endDate && (
+                    <p id={`${endDateId}-err`} className="field-error" role="alert">
+                      <span aria-hidden="true">(!) </span>
+                      {fieldErrors.endDate}
+                    </p>
+                  )}
                 </div>
+
                 <div className="field">
                   <label htmlFor={perDayId}>Số suất / ngày</label>
                   <input
                     id={perDayId}
-                    className="distributor-select"
+                    className={`distributor-select ${fieldErrors.screeningsPerDay ? 'is-invalid' : ''}`}
                     type="number"
                     min={1}
                     max={20}
@@ -336,8 +439,16 @@ export function ShowtimeRequestPage() {
                     value={screeningsPerDay}
                     onChange={(e) => handleScreeningsPerDayChange(e.target.value)}
                     disabled={submitting}
+                    aria-invalid={Boolean(fieldErrors.screeningsPerDay)}
+                    aria-describedby={fieldErrors.screeningsPerDay ? `${perDayId}-err` : undefined}
                     required
                   />
+                  {fieldErrors.screeningsPerDay && (
+                    <p id={`${perDayId}-err`} className="field-error" role="alert">
+                      <span aria-hidden="true">(!) </span>
+                      {fieldErrors.screeningsPerDay}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -396,20 +507,36 @@ export function ShowtimeRequestPage() {
                     + Thêm giờ
                   </button>
                 </div>
+                {fieldErrors.preferredTimes && (
+                  <p className="field-error" role="alert">
+                    <span aria-hidden="true">(!) </span>
+                    {fieldErrors.preferredTimes}
+                  </p>
+                )}
               </div>
 
               <div className="field">
-                <label htmlFor={notesId}>Ghi chú cho Quản trị viên (không bắt buộc)</label>
+                <label htmlFor={notesId}>
+                  Ghi chú cho Quản trị viên (không bắt buộc){' '}
+                  <span className="sr-slot-counter sr-tabular">({notes.length}/1000)</span>
+                </label>
                 <textarea
                   id={notesId}
-                  className="distributor-textarea"
+                  className={`distributor-textarea ${fieldErrors.notes ? 'is-invalid' : ''}`}
                   rows={3}
                   maxLength={1000}
                   placeholder="Ví dụ: Ưu tiên phòng chiếu lớn hoặc suất tối cuối tuần…"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   disabled={submitting}
+                  aria-invalid={Boolean(fieldErrors.notes)}
                 />
+                {fieldErrors.notes && (
+                  <p className="field-error" role="alert">
+                    <span aria-hidden="true">(!) </span>
+                    {fieldErrors.notes}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -422,7 +549,7 @@ export function ShowtimeRequestPage() {
               >
                 Hủy
               </Button>
-              <Button type="submit" variant="primary" disabled={submitting}>
+              <Button type="submit" variant="primary" disabled={submitting || hasValidationErrors}>
                 {submitting ? 'Đang gửi…' : 'Gửi yêu cầu suất chiếu'}
               </Button>
             </div>
@@ -430,7 +557,13 @@ export function ShowtimeRequestPage() {
         )}
       </div>
 
-      {error && <Toast variant="error" message={error} onDismiss={() => setError('')} />}
+      {toastMessage && (
+        <Toast
+          variant={toastVariant}
+          message={toastMessage}
+          onDismiss={() => setToastMessage('')}
+        />
+      )}
     </section>
   );
 }

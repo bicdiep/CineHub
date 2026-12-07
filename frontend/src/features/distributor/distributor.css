@@ -985,3 +985,9 @@
   outline: 2.5px solid var(--color-primary-cobalt);
   outline-offset: 2px;
 }
+
+.distributor-select.is-invalid,
+.distributor-textarea.is-invalid {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+}
