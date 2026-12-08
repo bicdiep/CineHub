@@ -75,6 +75,10 @@ practice edits or historical bulk logs are copied into this task. After PR #33
 merges, the identical scaffold should already exist and the UC01 addition remains
 independent. Do not mark SCRUM-142 Done until review and merge are complete.
 
+The root ESLint configuration also preserves CH-106's narrow ignore for
+`tests/katalon/Test Suites/**/*.ts`: Katalon uses this suffix for XML suite metadata.
+Application TypeScript remains linted normally.
+
 ## References
 
 - Jira SCRUM-142 / CH-124 and dependency SCRUM-124 / CH-106.

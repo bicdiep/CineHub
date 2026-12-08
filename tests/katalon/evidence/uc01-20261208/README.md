@@ -43,3 +43,8 @@ and tester, with no account password.
 Application code and the build-1 tag remain unchanged. These results do not claim
 execution against newer UI/DB changes or integrated main. Diệp review, PR merge and
 SCRUM-142 Done remain pending at evidence creation.
+
+The initial GitHub CI attempt stopped at ESLint because Katalon's XML suite has a
+`.ts` suffix. Preserving CH-106's narrow suite-metadata ignore fixes that parser
+configuration; it does not change Katalon scenario behavior or disable application
+TypeScript linting. This CI attempt is separate from the successful Studio runs.
