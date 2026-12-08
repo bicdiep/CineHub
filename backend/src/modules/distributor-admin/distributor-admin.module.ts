@@ -10,6 +10,8 @@ import { approvalErrorHandler, createApprovalRouter } from './approval.routes.js
 import type { ApprovalAuthGuards } from './approval.routes.js';
 import { ApprovalService } from './approval.service.js';
 import type { IAccountsDistributorAdmin } from './approval.types.js';
+import { PgSchedulingReadGateway } from './scheduling-gateway.js';
+import type { IApprovalSchedulingGateway } from './scheduling-gateway.js';
 import { PgFilmSubmissionRepository } from './film-submission.repository.js';
 import {
   createFilmSubmissionRouter,
@@ -36,12 +38,14 @@ export interface DistributorAdminModuleDeps {
   posterDir?: string;
   /** Takes precedence over posterDir. */
   posterStore?: FileStore;
+  schedulingGateway?: IApprovalSchedulingGateway;
 }
 
 export interface DistributorAdminModule {
   router: Router;
   approvalController: ApprovalController;
   approvalService: ApprovalService;
+  schedulingGateway: IApprovalSchedulingGateway;
   filmSubmissionService: FilmSubmissionService;
   showtimeRequestService: ShowtimeRequestService;
   errorHandler: ErrorRequestHandler;
@@ -52,11 +56,15 @@ export function createDistributorAdminModule(
 ): DistributorAdminModule {
   const approvalPolicy = new ApprovalPolicy();
   const approvalRepository = new PgApprovalRepository();
+  const schedulingGateway =
+    deps.schedulingGateway ??
+    new PgSchedulingReadGateway(deps.pool, approvalRepository, approvalPolicy);
   const approvalService = new ApprovalService(
     deps.pool,
     approvalRepository,
     deps.accounts.distributorStatusService,
     approvalPolicy,
+    schedulingGateway,
   );
   const approvalController = new ApprovalController(approvalService);
   const approvalRouter = createApprovalRouter(approvalController, deps.accounts);
@@ -102,6 +110,7 @@ export function createDistributorAdminModule(
     router,
     approvalController,
     approvalService,
+    schedulingGateway,
     filmSubmissionService,
     showtimeRequestService,
     errorHandler,

@@ -31,6 +31,19 @@ export function createApprovalRouter(
   router.get('/admin/movies/:id', ...adminRead, controller.getMovie);
   router.patch('/admin/movies/:id/review', ...adminWrite, controller.reviewMovie);
 
+  router.get('/admin/showtime-requests', ...adminRead, controller.listShowtimeRequests);
+  router.get('/admin/showtime-requests/:id', ...adminRead, controller.getShowtimeRequest);
+  router.get(
+    '/admin/showtime-requests/:id/handoff',
+    ...adminRead,
+    controller.handoffAcceptedRequest,
+  );
+  router.patch(
+    '/admin/showtime-requests/:id/review',
+    ...adminWrite,
+    controller.reviewShowtimeRequest,
+  );
+
   return router;
 }
 

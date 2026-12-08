@@ -1,13 +1,16 @@
 import { useId } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../shared/components/Button/Button.js';
-import type { ReviewAction } from './adminApi.js';
+import type { ReviewAction, ShowtimeRequestReviewAction } from './adminApi.js';
 
 interface Props {
-  submittingAction: ReviewAction | null;
+  submittingAction: ReviewAction | ShowtimeRequestReviewAction | null;
   rejectMode: boolean;
   reason: string;
   reasonError: string;
+  approveLabel?: string;
+  approveDisabled?: boolean;
+  rejectPlaceholder?: string;
   onOpenReject: () => void;
   onCancelReject: () => void;
   onReasonChange: (value: string) => void;
@@ -20,6 +23,9 @@ export function ReviewDecisionActions({
   rejectMode,
   reason,
   reasonError,
+  approveLabel = 'Phê duyệt',
+  approveDisabled = false,
+  rejectPlaceholder = 'Nhập lý do từ chối hồ sơ để gửi thông báo…',
   onOpenReject,
   onCancelReject,
   onReasonChange,
@@ -29,6 +35,8 @@ export function ReviewDecisionActions({
   const reasonId = useId();
   const reasonErrId = `${reasonId}-err`;
   const busy = submittingAction !== null;
+  const isApproving = submittingAction === 'APPROVE' || submittingAction === 'ACCEPT';
+  const isRejecting = submittingAction === 'REJECT';
 
   function handleFormSubmit(event: FormEvent) {
     event.preventDefault();
@@ -41,11 +49,11 @@ export function ReviewDecisionActions({
         <Button
           type="button"
           variant="primary"
-          loading={submittingAction === 'APPROVE'}
-          disabled={busy}
+          loading={isApproving}
+          disabled={busy || approveDisabled}
           onClick={onApprove}
         >
-          Phê duyệt
+          {approveLabel}
         </Button>
         {!rejectMode && (
           <Button type="button" variant="outline" disabled={busy} onClick={onOpenReject}>
@@ -65,7 +73,7 @@ export function ReviewDecisionActions({
               maxLength={2000}
               value={reason}
               disabled={busy}
-              placeholder="Nhập lý do từ chối hồ sơ để gửi thông báo…"
+              placeholder={rejectPlaceholder}
               aria-invalid={reasonError ? true : undefined}
               aria-describedby={reasonError ? reasonErrId : undefined}
               onChange={(event) => onReasonChange(event.target.value)}
@@ -78,12 +86,7 @@ export function ReviewDecisionActions({
             )}
           </div>
           <div className="admin-actions">
-            <Button
-              type="submit"
-              variant="primary"
-              loading={submittingAction === 'REJECT'}
-              disabled={busy}
-            >
+            <Button type="submit" variant="primary" loading={isRejecting} disabled={busy}>
               Xác nhận từ chối
             </Button>
             <Button type="button" variant="outline" disabled={busy} onClick={onCancelReject}>

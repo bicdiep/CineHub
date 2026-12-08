@@ -1,12 +1,21 @@
 import type { Pool, PoolClient } from 'pg';
 import { CINEMA_TIME_ZONE } from '../movie-catalog/catalog.types.js';
+import { parsePreferredTimes } from './approval.policy.js';
 import type {
   AdminDistributorItem,
   AdminMovieItem,
+  AdminShowtimeRequestItem,
   DistributorApprovalStatus,
   DistributorStatusCounts,
   FilmApprovalStatus,
+  LinkedShowtimeItem,
+  LinkedShowtimeStatus,
+  MovieAllStatus,
   MovieStatusCounts,
+  RoomScreenType,
+  ShowtimeRequestStatus,
+  ShowtimeRequestStatusCounts,
+  UserAccountStatus,
 } from './approval.types.js';
 
 export type DbClient = Pool | PoolClient;
@@ -23,6 +32,19 @@ export interface LockedMovieRow {
   title: string;
   status: 'DRAFT' | FilmApprovalStatus;
   distributor_status: DistributorApprovalStatus | null;
+}
+
+export interface LockedShowtimeRequestRow {
+  id: string;
+  movie_id: string;
+  movie_title: string;
+  movie_status: MovieAllStatus;
+  distributor_id: string;
+  distributor_status: DistributorApprovalStatus | null;
+  distributor_account_status: UserAccountStatus;
+  date_from: string;
+  date_to: string;
+  status: ShowtimeRequestStatus;
 }
 
 export interface AuditLogEntry {
@@ -67,6 +89,28 @@ export interface IApprovalRepository {
     rejectionReason: string | null,
     reviewedBy: string,
   ): Promise<{ reviewedAt: Date } | undefined>;
+  listShowtimeRequests(
+    db: DbClient,
+    status: ShowtimeRequestStatus,
+    size: number,
+    offset: number,
+  ): Promise<{ items: AdminShowtimeRequestItem[]; counts: ShowtimeRequestStatusCounts }>;
+  findShowtimeRequestById(
+    db: DbClient,
+    requestId: string,
+  ): Promise<AdminShowtimeRequestItem | null>;
+  findLinkedShowtimesByRequestId(db: DbClient, requestId: string): Promise<LinkedShowtimeItem[]>;
+  lockShowtimeRequestForReview(
+    tx: PoolClient,
+    requestId: string,
+  ): Promise<LockedShowtimeRequestRow | null>;
+  updateShowtimeRequestDecision(
+    tx: PoolClient,
+    requestId: string,
+    status: Extract<ShowtimeRequestStatus, 'ACCEPTED' | 'REJECTED'>,
+    rejectionReason: string | null,
+    reviewedBy: string,
+  ): Promise<{ reviewedAt: Date } | undefined>;
   insertAuditLog(tx: PoolClient, entry: AuditLogEntry): Promise<void>;
   insertNotification(tx: PoolClient, entry: NotificationEntry): Promise<void>;
 }
@@ -105,6 +149,43 @@ interface MovieDbRow {
   reviewed_at: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;
+}
+
+interface ShowtimeRequestDbRow {
+  id: string;
+  movie_id: string;
+  movie_title: string;
+  movie_duration_min: number;
+  movie_poster_path: string | null;
+  movie_status: MovieAllStatus;
+  distributor_id: string;
+  distributor_name: string;
+  distributor_email: string;
+  distributor_status: DistributorApprovalStatus | null;
+  distributor_account_status: UserAccountStatus;
+  date_from: string;
+  date_to: string;
+  preferred_times: string | null;
+  showings_per_day: number;
+  notes: string | null;
+  status: ShowtimeRequestStatus;
+  reject_reason: string | null;
+  reviewed_by: string | null;
+  reviewed_by_name: string | null;
+  reviewed_at: Date | string | null;
+  created_at: Date | string;
+  scheduled_showtime_count: number | string;
+}
+
+interface LinkedShowtimeDbRow {
+  id: string;
+  room_id: string;
+  room_name: string;
+  screen_type: RoomScreenType;
+  start_time: Date | string;
+  end_time: Date | string;
+  cleaning_minutes: number;
+  status: LinkedShowtimeStatus;
 }
 
 const vietnamTimestampFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -207,6 +288,50 @@ function mapMovieRow(row: MovieDbRow): AdminMovieItem {
   };
 }
 
+function mapShowtimeRequestRow(row: ShowtimeRequestDbRow): AdminShowtimeRequestItem {
+  const distributorActive =
+    row.distributor_account_status === 'ACTIVE' && row.distributor_status === 'ACTIVE';
+  return {
+    id: row.id,
+    movieId: row.movie_id,
+    movieTitle: row.movie_title,
+    movieDurationMin: row.movie_duration_min,
+    moviePosterUrl: safePosterUrl(row.movie_poster_path),
+    movieStatus: row.movie_status,
+    distributorId: row.distributor_id,
+    distributorName: row.distributor_name,
+    distributorEmail: row.distributor_email,
+    distributorStatus: row.distributor_status,
+    distributorAccountStatus: row.distributor_account_status,
+    distributorActive,
+    dateFrom: row.date_from,
+    dateTo: row.date_to,
+    preferredTimes: parsePreferredTimes(row.preferred_times),
+    screeningsPerDay: row.showings_per_day,
+    notes: row.notes,
+    status: row.status,
+    rejectionReason: row.reject_reason,
+    reviewedBy: row.reviewed_by,
+    reviewedByName: row.reviewed_by_name,
+    reviewedAt: toNullableVietnamIso(row.reviewed_at),
+    createdAt: formatVietnamIso(row.created_at),
+    scheduledShowtimeCount: Number(row.scheduled_showtime_count ?? 0),
+  };
+}
+
+function mapLinkedShowtimeRow(row: LinkedShowtimeDbRow): LinkedShowtimeItem {
+  return {
+    id: row.id,
+    roomId: row.room_id,
+    roomName: row.room_name,
+    screenType: row.screen_type,
+    startTime: formatVietnamIso(row.start_time),
+    endTime: formatVietnamIso(row.end_time),
+    cleaningMinutes: row.cleaning_minutes,
+    status: row.status,
+  };
+}
+
 const DISTRIBUTOR_SELECT = `
   SELECT
     dp.user_id::text AS user_id,
@@ -256,10 +381,45 @@ const MOVIE_SELECT = `
   JOIN distributor_profiles dp ON dp.user_id = m.distributor_id
   LEFT JOIN users rv ON rv.id = m.reviewed_by`;
 
+const SHOWTIME_REQUEST_SELECT = `
+  SELECT
+    sr.id::text AS id,
+    sr.movie_id::text AS movie_id,
+    m.title AS movie_title,
+    m.duration_min AS movie_duration_min,
+    m.poster_path AS movie_poster_path,
+    m.status AS movie_status,
+    m.distributor_id::text AS distributor_id,
+    COALESCE(dp.company_name, u.full_name) AS distributor_name,
+    u.email AS distributor_email,
+    dp.approval_status AS distributor_status,
+    u.status AS distributor_account_status,
+    sr.date_from::text AS date_from,
+    sr.date_to::text AS date_to,
+    sr.preferred_times,
+    sr.showings_per_day,
+    sr.notes,
+    sr.status,
+    sr.reject_reason,
+    sr.reviewed_by::text AS reviewed_by,
+    rv.full_name AS reviewed_by_name,
+    sr.reviewed_at,
+    sr.created_at,
+    (SELECT count(*)::int
+       FROM showtimes sh
+      WHERE sh.request_id = sr.id
+        AND sh.status = 'SCHEDULED') AS scheduled_showtime_count
+  FROM showtime_requests sr
+  JOIN movies m ON m.id = sr.movie_id
+  JOIN users u ON u.id = m.distributor_id
+  LEFT JOIN distributor_profiles dp ON dp.user_id = m.distributor_id
+  LEFT JOIN users rv ON rv.id = sr.reviewed_by`;
+
 /**
- * SAD v1.1 §4.4.2: SQL persistence for UC15–UC16 reviews.
+ * SAD v1.1 §4.4.2: SQL persistence for UC15, UC16, and UC19 reviews.
  * Note: Accounts & Permissions owns `distributor_profiles`; UC15 status updates are delegated
  * through `IAccountsDistributorAdmin` (`DistributorStatusService.setDistributorStatus`), never here.
+ * Scheduling & Conflict Check owns `showtimes`; UC19 never writes `showtimes` rows here.
  */
 export class PgApprovalRepository implements IApprovalRepository {
   async listDistributors(
@@ -422,6 +582,139 @@ export class PgApprovalRepository implements IApprovalRepository {
          WHERE id = $1 AND status = 'PENDING'
          RETURNING reviewed_at`,
         [movieId, status, rejectionReason, reviewedBy],
+      )
+    ).rows[0];
+    return row ? { reviewedAt: row.reviewed_at } : undefined;
+  }
+
+  /**
+   * UC19 (incl. A3): Lists requests across all movies and distributors without hiding requests
+   * whose movie is no longer APPROVED or whose distributor became inactive, so Admin can inspect
+   * the A3 warning and cleanly reject stuck PENDING requests.
+   */
+  async listShowtimeRequests(
+    db: DbClient,
+    status: ShowtimeRequestStatus,
+    size: number,
+    offset: number,
+  ): Promise<{ items: AdminShowtimeRequestItem[]; counts: ShowtimeRequestStatusCounts }> {
+    const orderClause =
+      status === 'PENDING'
+        ? 'sr.created_at ASC, sr.id ASC'
+        : 'sr.reviewed_at DESC NULLS LAST, sr.created_at DESC, sr.id DESC';
+
+    const [pageRes, countsRes] = await Promise.all([
+      db.query<ShowtimeRequestDbRow>(
+        `${SHOWTIME_REQUEST_SELECT}
+         WHERE sr.status = $1
+         ORDER BY ${orderClause}
+         LIMIT $2 OFFSET $3`,
+        [status, size, offset],
+      ),
+      db.query<{ pending: string; accepted: string; scheduled: string; rejected: string }>(
+        `SELECT
+           count(*) FILTER (WHERE sr.status = 'PENDING')::text AS pending,
+           count(*) FILTER (WHERE sr.status = 'ACCEPTED')::text AS accepted,
+           count(*) FILTER (WHERE sr.status = 'SCHEDULED')::text AS scheduled,
+           count(*) FILTER (WHERE sr.status = 'REJECTED')::text AS rejected
+         FROM showtime_requests sr
+         JOIN movies m ON m.id = sr.movie_id
+         JOIN users u ON u.id = m.distributor_id`,
+      ),
+    ]);
+
+    const rawCounts = countsRes.rows[0];
+    return {
+      items: pageRes.rows.map(mapShowtimeRequestRow),
+      counts: {
+        PENDING: Number(rawCounts?.pending ?? 0),
+        ACCEPTED: Number(rawCounts?.accepted ?? 0),
+        SCHEDULED: Number(rawCounts?.scheduled ?? 0),
+        REJECTED: Number(rawCounts?.rejected ?? 0),
+      },
+    };
+  }
+
+  async findShowtimeRequestById(
+    db: DbClient,
+    requestId: string,
+  ): Promise<AdminShowtimeRequestItem | null> {
+    const { rows } = await db.query<ShowtimeRequestDbRow>(
+      `${SHOWTIME_REQUEST_SELECT}
+       WHERE sr.id = $1`,
+      [requestId],
+    );
+    return rows[0] ? mapShowtimeRequestRow(rows[0]) : null;
+  }
+
+  async findLinkedShowtimesByRequestId(
+    db: DbClient,
+    requestId: string,
+  ): Promise<LinkedShowtimeItem[]> {
+    const { rows } = await db.query<LinkedShowtimeDbRow>(
+      `SELECT
+         sh.id::text AS id,
+         sh.room_id::text AS room_id,
+         r.name AS room_name,
+         r.screen_type,
+         sh.start_time,
+         sh.end_time,
+         sh.cleaning_minutes,
+         sh.status
+       FROM showtimes sh
+       JOIN rooms r ON r.id = sh.room_id
+       WHERE sh.request_id = $1
+       ORDER BY sh.start_time ASC, sh.id ASC`,
+      [requestId],
+    );
+    return rows.map(mapLinkedShowtimeRow);
+  }
+
+  async lockShowtimeRequestForReview(
+    tx: PoolClient,
+    requestId: string,
+  ): Promise<LockedShowtimeRequestRow | null> {
+    // Lock sr FOR UPDATE and inner-joined m, u FOR SHARE; never lock outer-joined dp (PG 0A000).
+    const { rows } = await tx.query<LockedShowtimeRequestRow>(
+      `SELECT
+         sr.id::text AS id,
+         sr.movie_id::text AS movie_id,
+         m.title AS movie_title,
+         m.status AS movie_status,
+         m.distributor_id::text AS distributor_id,
+         dp.approval_status AS distributor_status,
+         u.status AS distributor_account_status,
+         sr.date_from::text AS date_from,
+         sr.date_to::text AS date_to,
+         sr.status
+       FROM showtime_requests sr
+       JOIN movies m ON m.id = sr.movie_id
+       JOIN users u ON u.id = m.distributor_id
+       LEFT JOIN distributor_profiles dp ON dp.user_id = m.distributor_id
+       WHERE sr.id = $1
+       FOR UPDATE OF sr FOR SHARE OF m, u`,
+      [requestId],
+    );
+    return rows[0] ?? null;
+  }
+
+  async updateShowtimeRequestDecision(
+    tx: PoolClient,
+    requestId: string,
+    status: Extract<ShowtimeRequestStatus, 'ACCEPTED' | 'REJECTED'>,
+    rejectionReason: string | null,
+    reviewedBy: string,
+  ): Promise<{ reviewedAt: Date } | undefined> {
+    const row = (
+      await tx.query<{ reviewed_at: Date }>(
+        `UPDATE showtime_requests
+         SET status = $2,
+             reject_reason = $3,
+             reviewed_by = $4,
+             reviewed_at = clock_timestamp()
+         WHERE id = $1 AND status = 'PENDING'
+         RETURNING reviewed_at`,
+        [requestId, status, rejectionReason, reviewedBy],
       )
     ).rows[0];
     return row ? { reviewedAt: row.reviewed_at } : undefined;
