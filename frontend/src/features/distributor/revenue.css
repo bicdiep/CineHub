@@ -1,0 +1,331 @@
+/* UC14 View Film Revenue (design_rules.md tokens only) */
+
+.revenue-panel {
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.revenue-panel h2 {
+  text-wrap: balance;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-title-section);
+  color: var(--color-text-deep);
+}
+
+.revenue-filters {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.revenue-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.revenue-fields label {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-muted);
+}
+
+.revenue-fields input,
+.revenue-fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-body);
+  color: var(--color-text-deep);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+.revenue-fields input[aria-invalid='true'] {
+  border-color: var(--color-error-border);
+}
+
+.revenue-period {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+}
+
+.revenue-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.revenue-totals .revenue-panel {
+  background: var(--color-glass-surface);
+  border-color: var(--color-glass-border);
+}
+
+.revenue-totals dt {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-muted);
+}
+
+.revenue-totals dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-title-page);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-deep);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.revenue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.revenue-share {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+}
+
+.revenue-share svg,
+.revenue-bars {
+  width: var(--chart-size);
+  height: var(--chart-size);
+  flex-shrink: 0;
+}
+
+.revenue-share circle {
+  fill: none;
+  stroke: var(--chart-color);
+  stroke-width: 8;
+}
+
+.revenue-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.revenue-bars span {
+  flex: 1;
+  max-width: 40px;
+  background: var(--chart-color);
+  border-radius: var(--space-1) var(--space-1) 0 0;
+}
+
+.revenue-readout {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-body);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.revenue-readout strong {
+  color: var(--color-text-deep);
+}
+
+.revenue-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+  font-size: var(--font-size-micro);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.revenue-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--chart-height);
+  text-align: right;
+}
+
+.revenue-plot {
+  position: relative;
+  display: flex;
+  height: var(--chart-height);
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: linear-gradient(var(--color-border-subtle), var(--color-border-subtle)) center / 100%
+    1px no-repeat;
+}
+
+.revenue-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.revenue-plot polyline {
+  fill: none;
+  stroke: var(--color-primary-dark);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.revenue-slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 1px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.revenue-slot:hover,
+.revenue-slot:focus-visible {
+  background: var(--color-primary-soft);
+}
+
+.revenue-column {
+  width: 100%;
+  max-width: 32px;
+  background: var(--color-primary-dark);
+  border-radius: var(--space-1) var(--space-1) 0 0;
+}
+
+.revenue-dot {
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  background: var(--color-primary-dark);
+  border: 1px solid var(--color-bg-surface);
+  border-radius: var(--radius-full);
+  transform: translate(-50%, 50%);
+}
+
+.revenue-xlabels {
+  display: flex;
+  grid-column: 2;
+  margin-top: var(--space-1);
+}
+
+.revenue-xlabels span {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.revenue-legend {
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.revenue-legend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: baseline;
+  font-size: var(--font-size-body);
+  color: var(--color-text-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.revenue-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--chart-color);
+}
+
+.revenue-legend-amount {
+  grid-column: 2;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+/* Categorical chart colours, checked for colour-blind separation; 0 is "others". */
+.is-color-0 {
+  --chart-color: var(--color-text-subtle);
+}
+
+.is-color-1 {
+  --chart-color: var(--chart-series-1);
+}
+
+.is-color-2 {
+  --chart-color: var(--chart-series-2);
+}
+
+.is-color-3 {
+  --chart-color: var(--chart-series-3);
+}
+
+.is-color-4 {
+  --chart-color: var(--chart-series-4);
+}
+
+.is-color-5 {
+  --chart-color: var(--chart-series-5);
+}
+
+.revenue-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.revenue-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-body);
+}
+
+.revenue-table th,
+.revenue-table td {
+  padding: var(--space-2);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.revenue-table thead th {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  background: var(--color-bg-subtle);
+}
+
+.revenue-table tbody th {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-deep);
+}
+
+.revenue-table .is-number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

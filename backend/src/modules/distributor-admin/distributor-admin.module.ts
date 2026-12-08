@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { ErrorRequestHandler } from 'express';
 import path from 'node:path';
 import type { Pool } from 'pg';
+import { PgBookingSalesRead } from '../booking-ticketing/booking-sales.read.js';
 import { ApprovalController } from './approval.controller.js';
 import { ApprovalPolicy } from './approval.policy.js';
 import { PgApprovalRepository } from './approval.repository.js';
@@ -17,6 +18,7 @@ import {
 import { FilmSubmissionService } from './film-submission.service.js';
 import type { FileStore } from '../../storage/file-store.js';
 import { PosterStorage } from './poster.storage.js';
+import { createRevenueRouter } from './revenue.routes.js';
 
 export type ApprovalAccountsDeps = ApprovalAuthGuards & {
   distributorStatusService: IAccountsDistributorAdmin;
@@ -66,6 +68,7 @@ export function createDistributorAdminModule(
   const router = Router();
   router.use(approvalRouter);
   router.use(filmSubmissionRouter);
+  router.use(createRevenueRouter(new PgBookingSalesRead(deps.pool), deps.accounts));
 
   const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     approvalErrorHandler(error, req, res, (nextError?: unknown) => {
