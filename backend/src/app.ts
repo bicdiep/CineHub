@@ -1,6 +1,7 @@
 import express from 'express';
 
 import { env } from './config/env.js';
+import { createSchedulingModule } from './modules/scheduling/scheduling.module.js';
 import { pool } from './database/pool.js';
 import { accountsConfigFromEnv } from './modules/accounts-permissions/accounts.config.js';
 import { createAccountsModule } from './modules/accounts-permissions/accounts.module.js';
@@ -84,6 +85,7 @@ const distributorAdmin = createDistributorAdminModule({
 });
 export const roomAdmin = createRoomAdminModule({ pool, accounts });
 export const pricingAdmin = createPricingModule({ pool, accounts });
+export const scheduling = createSchedulingModule({ pool, accounts });
 
 export const app = express();
 
@@ -99,6 +101,7 @@ app.use('/api/v1', aiAssistant.router);
 app.use('/api/v1', aiSuggestions.router);
 app.use('/api/v1', roomAdmin.router);
 app.use('/api/v1', pricingAdmin.router);
+app.use('/api/v1', scheduling.router);
 app.use('/api/v1', seatHoldRouter);
 app.use('/api', seatHoldRouter);
 app.use('/api/v1', distributorAdmin.router);
@@ -110,6 +113,7 @@ app.use((_request, response) => {
 app.use(accounts.errorHandler);
 app.use(roomAdmin.errorHandler);
 app.use(pricingAdmin.errorHandler);
+app.use(scheduling.errorHandler);
 app.use(checkoutErrorHandler);
 app.use(aiErrorHandler);
 app.use(distributorAdmin.errorHandler);

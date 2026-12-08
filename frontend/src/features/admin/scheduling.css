@@ -1,0 +1,157 @@
+.schedule-page {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.schedule-page .btn {
+  max-width: 100%;
+  white-space: normal;
+  padding-block: var(--space-2);
+}
+.schedule-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-6);
+}
+.schedule-card {
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--color-glass-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.schedule-fields {
+  display: grid;
+  gap: var(--space-4);
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.schedule-fields label {
+  display: grid;
+  gap: var(--space-2);
+}
+.schedule-fields input,
+.schedule-fields select {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--btn-height-md);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-main);
+  font: inherit;
+}
+.schedule-fields input[aria-invalid='true'] {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+}
+.schedule-fields .schedule-repeat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+}
+.schedule-repeat input {
+  width: auto;
+  min-height: auto;
+}
+.schedule-draft-end {
+  display: block;
+  color: var(--color-text-secondary);
+}
+.schedule-times {
+  display: grid;
+  gap: var(--space-3);
+}
+.schedule-time-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+.schedule-time-row > .schedule-editable-field {
+  flex: 1 1 60%;
+  min-width: 0;
+}
+.schedule-editable-field {
+  display: grid;
+  gap: var(--space-2);
+}
+.schedule-editable-control {
+  position: relative;
+  min-width: 0;
+}
+.schedule-editable-control > input[type='text'] {
+  padding-right: var(--btn-height-md);
+  caret-color: var(--color-text-deep);
+}
+.schedule-editable-control > input[type='text']::selection {
+  background: var(--color-primary-cobalt);
+  color: var(--color-text-inverse);
+}
+.schedule-picker-button {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  height: 100%;
+  width: var(--btn-height-md);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--color-text-main);
+  cursor: pointer;
+  z-index: 1;
+}
+.schedule-picker-button svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.schedule-fields input.schedule-native-picker {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  width: var(--btn-height-md);
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.schedule-time-row button {
+  flex-shrink: 0;
+}
+.schedule-table-wrap {
+  overflow-x: auto;
+}
+.schedule-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.schedule-table-wrap th,
+.schedule-table-wrap td {
+  text-align: left;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.schedule-drafts li {
+  padding: var(--space-2);
+}
+.schedule-drafts button {
+  display: flex;
+  margin-block: var(--space-2);
+}
+@media (max-width: 768px) {
+  .schedule-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
