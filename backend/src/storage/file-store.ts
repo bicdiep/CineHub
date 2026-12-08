@@ -108,8 +108,12 @@ export class SupabaseFileStore implements FileStore {
     return Buffer.from(await response.arrayBuffer());
   }
 
+  /** HEAD only: the file itself is not downloaded. */
   async exists(name: string): Promise<boolean> {
-    return (await this.get(name)) !== null;
+    const response = await this.request(this.objectUrl(name), { method: 'HEAD' });
+    if (response.status === 400 || response.status === 404) return false;
+    if (!response.ok) throw new Error(`Supabase Storage check failed (${response.status})`);
+    return true;
   }
 
   async remove(name: string): Promise<void> {

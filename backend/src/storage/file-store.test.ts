@@ -36,10 +36,11 @@ function fakeSupabase() {
       objects.set(key, { data: body, type: req.headers['content-type']! });
       return void res.writeHead(200).end('{}');
     }
-    if (req.method === 'GET') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
       const object = objects.get(key);
       if (!object) return void res.writeHead(400).end('{"error":"not_found"}');
-      return void res.writeHead(200, { 'content-type': object.type }).end(object.data);
+      res.writeHead(200, { 'content-type': object.type, 'content-length': object.data.length });
+      return void res.end(req.method === 'GET' ? object.data : undefined);
     }
     if (req.method === 'DELETE') {
       for (const prefix of JSON.parse(body.toString()).prefixes as string[])
@@ -85,6 +86,17 @@ describe('Supabase Storage file store', () => {
     assert.deepEqual(await store.get('8-x.jpg'), Buffer.from('a'));
     assert.ok(
       fake.seen.every((r) => r.auth === 'Bearer service-key' && r.apikey === 'service-key'),
+    );
+  });
+
+  test('checks existence with HEAD, without downloading the file', async () => {
+    await store.put('9-h.png', Buffer.from('png'), 'image/png');
+    const before = fake.seen.length;
+    assert.equal(await store.exists('9-h.png'), true);
+    assert.equal(await store.exists('9-missing.png'), false);
+    assert.deepEqual(
+      fake.seen.slice(before).map((r) => r.method),
+      ['HEAD', 'HEAD'],
     );
   });
 
