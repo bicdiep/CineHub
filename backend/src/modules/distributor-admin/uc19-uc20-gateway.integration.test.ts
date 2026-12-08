@@ -383,7 +383,10 @@ if (!url) {
         ).rows[0]!.id;
 
         // Movie becomes REJECTED -> 422 MOVIE_NOT_APPROVED
-        await pool.query(`UPDATE movies SET status = 'REJECTED' WHERE id = $1`, [movieId]);
+        await pool.query(
+          `UPDATE movies SET status = 'REJECTED', rejection_reason = 'Thu hồi duyệt phim kiểm thử' WHERE id = $1`,
+          [movieId],
+        );
         const badMovie = await call('GET', `/api/v1/admin/showtime-requests/${reqId}/handoff`, {
           cookie: adminSession.cookie,
           origin: null,
@@ -392,7 +395,10 @@ if (!url) {
         assert.equal(badMovie.body.error.code, 'MOVIE_NOT_APPROVED');
 
         // Restore movie, delete distributor_profiles -> 403 DISTRIBUTOR_NOT_ACTIVE (not 422!)
-        await pool.query(`UPDATE movies SET status = 'APPROVED' WHERE id = $1`, [movieId]);
+        await pool.query(
+          `UPDATE movies SET status = 'APPROVED', rejection_reason = NULL WHERE id = $1`,
+          [movieId],
+        );
         await pool.query(`DELETE FROM distributor_profiles WHERE user_id = $1`, [distributorId]);
         const noProfile = await call('GET', `/api/v1/admin/showtime-requests/${reqId}/handoff`, {
           cookie: adminSession.cookie,
