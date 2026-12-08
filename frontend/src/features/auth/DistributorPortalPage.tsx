@@ -389,17 +389,36 @@ export function DistributorPortalPage() {
   return (
     <div className="distributor-portal">
       <header className="portal-header">
-        <div className="portal-command-title">
-          <h1 className="page-title">Cổng Nhà phân phối</h1>
-          <p className="page-tagline">
-            Quản lý hồ sơ phim, yêu cầu suất chiếu và theo dõi trạng thái phê duyệt.
-          </p>
+        <div className="portal-command-bar">
+          <div className="portal-command-title">
+            <h1 className="page-title">Cổng Nhà phân phối</h1>
+            <p className="page-tagline">
+              Quản lý hồ sơ phim, yêu cầu suất chiếu và theo dõi trạng thái phê duyệt.
+            </p>
+          </div>
+          {!locked && (
+            <div className="portal-command-actions">
+              <Link to="/distributor/revenue" className="btn btn-outline portal-revenue-link">
+                <svg
+                  className="portal-btn-svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 3v18h18" />
+                  <path d="M18 17V9" />
+                  <path d="M13 17V5" />
+                  <path d="M8 17v-3" />
+                </svg>
+                <span>Doanh thu</span>
+              </Link>
+            </div>
+          )}
         </div>
-        {!locked && (
-          <Link to="/distributor/revenue" className="btn btn-outline">
-            Doanh thu
-          </Link>
-        )}
       </header>
 
       {status && status !== 'ACTIVE' && <DistributorStatusNotice status={status} />}
