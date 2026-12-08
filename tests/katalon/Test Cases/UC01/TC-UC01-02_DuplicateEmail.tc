@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+  <description>Create own account, reject duplicate email, preserve original credentials and Customer role.</description><name>TC-UC01-02_DuplicateEmail</name><tag>UC01,CH-124,SCRUM-142</tag>
+  <comment>Independent unique QA data; closes its own browser in finally.</comment>
+  <testCaseGuid>471fa515-ce2d-4a0b-89dd-7dc6f44024c8</testCaseGuid>
+</TestCaseEntity>
