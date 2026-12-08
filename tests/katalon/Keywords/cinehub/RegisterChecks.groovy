@@ -41,10 +41,26 @@ class RegisterChecks {
 
     static void preflight() {
         File root = new File(value('autRoot'))
-        WebUI.verifyEqual(git(root, 'rev-parse', 'build-1^{commit}'), BUILD1)
-        WebUI.verifyEqual(git(root, 'rev-parse', 'HEAD'), BUILD1)
+        String expected = System.getenv('CINEHUB_EXPECTED_AUT_COMMIT')?.trim()
+        if (!expected) {
+            try { expected = GlobalVariable."expectedAutCommit"?.toString()?.trim() }
+            catch (MissingPropertyException ignored) { /* Existing build-1 profiles remain valid. */ }
+        }
+        // A private AUT-side baseline also works when Studio caches the generated globals class.
+        File baseline = new File(root, '.env.katalon')
+        if (!expected && baseline.isFile()) {
+            String line = baseline.readLines('UTF-8').find { it.startsWith('EXPECTED_AUT_COMMIT=') }
+            expected = line?.substring('EXPECTED_AUT_COMMIT='.length())?.trim()
+        }
+        if (expected && !(expected ==~ /[a-f0-9]{40}/))
+            KeywordUtil.markFailedAndStop('expectedAutCommit must be the full recorded application commit.')
+        if (!expected) {
+            expected = BUILD1
+            WebUI.verifyEqual(git(root, 'rev-parse', 'build-1^{commit}'), BUILD1)
+        }
+        WebUI.verifyEqual(git(root, 'rev-parse', 'HEAD'), expected)
         WebUI.verifyEqual(git(root, 'status', '--porcelain', '--untracked-files=no'), '')
-        WebUI.comment('SCRUM-142 AUT build-1 / ' + BUILD1 + '; origin: ' + baseUrl())
+        WebUI.comment('SCRUM-142 AUT commit: ' + expected + '; origin: ' + baseUrl())
         WebUI.comment('Tester: ' + value('tester') + '; execution: ' + java.time.OffsetDateTime.now())
         WebUI.comment('Run against a dedicated QA database; verify both AUT processes start from autRoot.')
     }

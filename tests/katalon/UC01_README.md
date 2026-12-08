@@ -1,7 +1,9 @@
 # UC01 Register Account — SCRUM-142 / CH-124
 
-Reviewer: Dương Thị Bích Diệp. Application baseline: immutable `build-1`, commit
-`c9af18f676216def880517230edc6ae239602d9f`. This extends the CH-106 Katalon project
+Reviewer: Dương Thị Bích Diệp. Default application baseline: immutable `build-1`, commit
+`c9af18f676216def880517230edc6ae239602d9f`. A separately recorded rerun uses main
+`d9e2144b0687ca0b53d7bfd27520da273d16cc68` with a private Supabase project.
+This extends the CH-106 Katalon project
 at `tests/katalon`; it does not modify application code or move the release tag.
 
 ## Scenarios
@@ -43,7 +45,13 @@ The duplicate case never depends on the successful-registration case.
    test-source worktree. No existing account password is needed.
 5. Run each `Test Cases/UC01/TC-UC01-*` separately using Chrome, then run
    `Test Suites/UC01_Build1`. The suite has no driver reuse and no automatic retries.
-   Preflight rejects a checkout with a different HEAD, moved tag, or tracked edits.
+   By default, preflight rejects a different HEAD, moved build-1 tag, or tracked edits.
+   For an explicitly recorded alternative baseline, set the full 40-character
+   commit through `CINEHUB_EXPECTED_AUT_COMMIT`, a private profile's
+   `expectedAutCommit`, or `EXPECTED_AUT_COMMIT=` in the AUT checkout's ignored
+   `.env.katalon` file (useful when Studio caches generated global variables).
+   Exact HEAD and clean tracked files remain mandatory. Record alternative runs
+   separately; the historical suite name `UC01_Build1` does not identify the AUT.
    Also record process startup origins: checking Git alone cannot attest which
    server is serving an arbitrary URL.
 
@@ -78,6 +86,20 @@ independent. Do not mark SCRUM-142 Done until review and merge are complete.
 The root ESLint configuration also preserves CH-106's narrow ignore for
 `tests/katalon/Test Suites/**/*.ts`: Katalon uses this suffix for XML suite metadata.
 Application TypeScript remains linted normally.
+
+## Private Supabase rerun
+
+Follow the group's `docs/supabase-setup.md` in the recorded main checkout to create
+a separate QA project, apply `db/migrations/schema.sql`, and run the existing full
+demo seed. Keep database passwords, demo passwords, service-role keys, and local
+profiles in ignored files. Point `autRoot` at that clean application checkout,
+record its exact commit as above, and start both servers from it. Do not change
+the default build-1 profile to silently point at main.
+
+The 8 December rerun passed all three scenarios in 43.125 seconds on main with
+the private Supabase seed. Two prior baseline setup failures are disclosed in
+`evidence/uc01-supabase-20261208`; they did not execute business assertions.
+Original build-1 evidence stays in `evidence/uc01-20261208`.
 
 ## References
 
