@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="UC01_Build1" time="40.968" tests="3" passed="3" failures="0" errors="0" incompleted="0" skipped="0">
+   <testsuite name="UC01_Build1" tests="3" passed="3" failures="0" errors="0" incompleted="0" skipped="0" time="40.968" timestamp="2026-12-08T14:17:37.456Z" hostname="Admin - DESKTOP-HVVS59B" id="Test Suites/UC01_Build1" status="PASSED">
+      <testcase name="Test Cases/UC01/TC-UC01-01_CustomerRegistration" time="14.129" classname="Test Cases/UC01/TC-UC01-01_CustomerRegistration" status="PASSED" tag="UC01,CH-124,SCRUM-142">
+      </testcase>
+      <testcase name="Test Cases/UC01/TC-UC01-02_DuplicateEmail" time="15.511" classname="Test Cases/UC01/TC-UC01-02_DuplicateEmail" status="PASSED" tag="UC01,CH-124,SCRUM-142">
+      </testcase>
+      <testcase name="Test Cases/UC01/TC-UC01-03_PasswordMismatch" time="11.144" classname="Test Cases/UC01/TC-UC01-03_PasswordMismatch" status="PASSED" tag="UC01,CH-124,SCRUM-142">
+      </testcase>
+   </testsuite>
+</testsuites>
