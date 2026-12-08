@@ -19,12 +19,12 @@ replace failed drafts before confirming again.
 - The route has the existing Admin session guard; backend authentication, role and CSRF checks are
   enforced independently.
 
-SCRUM-137 is not merged into the base `main` used here. This PR provides its own accepted-context
-read endpoint and a structurally compatible three-operation read gateway on `SchedulingService`:
-`findRoomAvailability`, `findAllActiveRoomsAvailability`, `handoffAcceptedRequest`. At integration,
-pass `scheduling.service` to `createDistributorAdminModule({ pool, accounts, schedulingGateway })`
-once that dependency-injection option lands. Its existing UC19 `/handoff` endpoint can continue
-to use the same service; do not register a duplicate UC19 route.
+`backend/src/app.ts` wires `scheduling.service` directly as `schedulingGateway` into
+`createDistributorAdminModule({ pool, accounts, posterStore, schedulingGateway: scheduling.service })`,
+realizing `findRoomAvailability`, `findAllActiveRoomsAvailability`, and `handoffAcceptedRequest`
+without exposing any `PoolClient` / `tx` across the component boundary. Both the UC19
+`/admin/showtime-requests/:id/handoff` route and the UC20 `/admin/scheduling/requests/:id` route
+delegate to `scheduling.service.handoffAcceptedRequest`.
 
 UC19 owns `PENDING -> ACCEPTED | REJECTED`. UC20 owns `ACCEPTED -> SCHEDULED`: each linked draft must
 match the request's movie and Vietnam date range. Count active linked screenings **per calendar

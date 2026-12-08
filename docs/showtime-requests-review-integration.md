@@ -17,9 +17,11 @@ with `SAD v1.1` (§4.0 Shared Types, §4.1.2 `Distributor.canUsePortal()`, §4.4
     (owned by Scheduling & Conflict Check, `SCRUM-127` / UC20).
   - Room availability (UC19 Step 5) and accepted-request handoff context (UC19 Step 8 / A4) are
     accessed through `IApprovalSchedulingGateway` (`scheduling-gateway.ts`), exposing **zero**
-    `PoolClient` / `tx` parameters across the component boundary. Until `SCRUM-127` merges,
-    `PgSchedulingReadGateway` supplies a read-only PostgreSQL realization; once `SchedulingService`
-    lands, pass it via `createDistributorAdminModule({ pool, accounts, schedulingGateway })`.
+    `PoolClient` / `tx` parameters across the component boundary. `backend/src/app.ts` injects
+    `scheduling.service` (`SchedulingService`) via
+    `createDistributorAdminModule({ pool, accounts, posterStore, schedulingGateway: scheduling.service })`;
+    `PgSchedulingReadGateway` remains available as the module default when `schedulingGateway` is
+    omitted in standalone tests.
 
 ## HTTP API (mounted under `/api/v1`, `ADMIN` session cookie, CSRF on `PATCH`)
 
@@ -81,9 +83,10 @@ also enforces `requireCsrf` and global `originGuard`.
   Until `SCRUM-127` claims `/admin/showtimes` in `frontend/src/app/App.tsx`, `AdminPortalPage`
   renders `ShowtimeScheduleHandoffPanel` on both `/admin/showtimes` and `/admin/schedule`, calling
   `GET /api/v1/admin/showtime-requests/:id/handoff`.
-- **Backend gateway swap**: Implement `IApprovalSchedulingGateway` (`findRoomAvailability`,
-  `findAllActiveRoomsAvailability`, `handoffAcceptedRequest`) on `SchedulingService` and inject it
-  into `createDistributorAdminModule({ pool, accounts, schedulingGateway })` in `backend/src/app.ts`.
+- **Backend gateway swap (wired)**: `SchedulingService` realizes `IApprovalSchedulingGateway`
+  (`findRoomAvailability`, `findAllActiveRoomsAvailability`, `handoffAcceptedRequest`) and is
+  injected into `createDistributorAdminModule({ pool, accounts, posterStore, schedulingGateway: scheduling.service })`
+  in `backend/src/app.ts`.
 - **State transition ownership**: UC20 (`createShowtimeBatch`) owns creating `showtimes` rows with
   `request_id = :requestId` and transitioning `showtime_requests.status` from `ACCEPTED` to
   `SCHEDULED` once scheduled.
