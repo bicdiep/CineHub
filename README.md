@@ -31,7 +31,7 @@ CineHub supports end-to-end cinema workflows, from film submission and showtime 
 | :------------------------------- | :---------------------------------------------------------------- |
 | Front-end                        | React 19 + TypeScript + Vite                                      |
 | Back-end                         | Node.js 24 LTS + Express 5 + TypeScript                           |
-| Database                         | PostgreSQL (shared on Supabase) + node-postgres + SQL migrations  |
+| Database                         | PostgreSQL (Supabase) + node-postgres + SQL migrations            |
 | AI Service                       | Google Gemini API (called server-side via the AIProvider adapter) |
 | Project Management               | JIRA                                                              |
 | Source Control and Collaboration | Git and GitHub                                                    |
@@ -46,8 +46,8 @@ cd CineHub
 # 2. Create the local environment file from the template
 cp .env.example .env
 
-# 3. Set DATABASE_URL in .env to the team's shared Supabase connection string
-#    (ask the project owner; see docs/supabase-setup.md)
+# 3. Create your own Supabase project, then set DATABASE_URL, SUPABASE_URL and
+#    SUPABASE_SERVICE_ROLE_KEY in .env (see docs/supabase-setup.md)
 
 # 4. Install dependencies using the locked versions
 npm ci
@@ -63,9 +63,50 @@ Open `http://localhost:5173`. The front-end proxies `/api` requests to the back-
 
 ### Database
 
-The team shares a single PostgreSQL database on **Supabase**. Use the **Session pooler** connection string and keep `?uselibpqcompat=true&sslmode=require` at the end. Instructions for creating a new Supabase project, applying the schema, loading demo seed data, and troubleshooting are documented in [docs/supabase-setup.md](docs/supabase-setup.md).
+Each team member runs the app against **their own Supabase project**; no database is shared. The same project holds the PostgreSQL database and the Storage buckets for avatars and posters. More detail is in [docs/supabase-setup.md](docs/supabase-setup.md).
 
-To work offline against a local database, run `docker compose up -d db`, set `DATABASE_URL=postgres://cinehub:cinehub_dev@localhost:5432/cinehub` in `.env`, and apply `db/migrations/schema.sql` (see [db/migrations/README.md](db/migrations/README.md)). Integration tests always use a separate `TEST_DATABASE_URL`; never point it at the shared Supabase database.
+#### Set up your Supabase database
+
+1. **Create a project.** On [supabase.com](https://supabase.com) choose **New project**, set a **Database password** and keep it, and pick the nearest region. The Free plan is enough.
+2. **Copy the connection string.** Click **Connect**, choose **Session pooler**, copy the string, put your database password in place of `[YOUR-PASSWORD]`, and add `?uselibpqcompat=true&sslmode=require` at the end. URL-encode special characters in the password (`@` → `%40`, `#` → `%23`, `/` → `%2F`).
+3. **Create the tables.** In **SQL Editor**, paste all of `db/migrations/schema.sql` and click **Run**. Then turn on Row Level Security for every table, so the Data API cannot read them:
+
+   ```sql
+   DO $$ DECLARE t text; BEGIN
+     FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+       EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+     END LOOP; END $$;
+   ```
+
+4. **Create the buckets.** In **Storage**, create `avatars` (not public) and `posters` (public).
+5. **Copy the keys.** In **Project Settings → API Keys → Legacy API Keys**, copy the **service_role** key. The Project URL is `https://<project-id>.supabase.co`; the project ID is in **Project Settings → General**.
+6. **Fill in `.env`:**
+
+   ```dotenv
+   DATABASE_URL=<connection string from step 2>
+   SUPABASE_URL=https://<project-id>.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=<service_role key>
+   CINEHUB_ALLOW_DEMO_SEED=1
+   CINEHUB_DEMO_PASSWORD=<password for every seeded account, 8 characters or more>
+   ```
+
+7. **Load the data.** At the repository root:
+
+   ```bash
+   npm ci
+   node --env-file=.env database/seeds/demo.mjs --admin-only   # only the admin account
+   node --env-file=.env database/seeds/demo.mjs                # full demo data
+   ```
+
+   The full run copies the film posters to the `posters` bucket on its first run. Running it again creates no duplicates.
+
+8. **Run the app** with `npm run dev:api` and `npm run dev:web`, and sign in as `admin@scrum84.example.test`, `customer-a@scrum84.example.test` or `distributor@scrum84.example.test` with `CINEHUB_DEMO_PASSWORD`. The other seeded accounts are listed in [database/seeds/README.md](database/seeds/README.md).
+
+To start again from an empty database, run `DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO postgres, anon, authenticated, service_role;` in the SQL Editor, then repeat steps 3 and 7. Common errors and their fixes are in [docs/supabase-setup.md](docs/supabase-setup.md).
+
+Keep the `service_role` key in `.env` only: it bypasses Row Level Security, so never commit it, share it, or put it in a `VITE_` variable.
+
+To work offline against a local database, run `docker compose up -d db`, set `DATABASE_URL=postgres://cinehub:cinehub_dev@localhost:5432/cinehub` in `.env`, and apply `db/migrations/schema.sql` (see [db/migrations/README.md](db/migrations/README.md)). Integration tests always use a separate `TEST_DATABASE_URL`; never point it at the database in `DATABASE_URL`, because the tests truncate its tables.
 
 To run the full local containerized stack with Nginx, execute `docker compose up` and open `http://localhost:8080`.
 

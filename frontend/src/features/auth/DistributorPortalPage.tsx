@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
@@ -176,37 +177,44 @@ export function DistributorPortalPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="portal-submit-btn"
-          disabled={locked}
-          aria-disabled={locked}
-          onClick={() => {
-            if (!locked) navigate('/distributor/movies/new');
-          }}
-        >
-          <svg className="portal-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
-            <line
-              x1="12"
-              y1="5"
-              x2="12"
-              y2="19"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <line
-              x1="5"
-              y1="12"
-              x2="19"
-              y2="12"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>Gửi hồ sơ phim</span>
-        </button>
+        <div className="portal-command-actions">
+          {!locked && (
+            <Link to="/distributor/revenue" className="btn btn-outline">
+              Doanh thu
+            </Link>
+          )}
+          <button
+            type="button"
+            className="portal-submit-btn"
+            disabled={locked}
+            aria-disabled={locked}
+            onClick={() => {
+              if (!locked) navigate('/distributor/movies/new');
+            }}
+          >
+            <svg className="portal-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <line
+                x1="12"
+                y1="5"
+                x2="12"
+                y2="19"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <line
+                x1="5"
+                y1="12"
+                x2="19"
+                y2="12"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>Gửi hồ sơ phim</span>
+          </button>
+        </div>
       </header>
 
       {status && status !== 'ACTIVE' && <DistributorStatusNotice status={status} />}

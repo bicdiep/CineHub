@@ -10,12 +10,12 @@ export type FilmSubmissionAuthGuards = Pick<
   'authenticate' | 'requireCsrf' | 'requireRole'
 >;
 
-const noStore: RequestHandler = (_req: Request, res: Response, next) => {
+export const noStore: RequestHandler = (_req: Request, res: Response, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 };
 
-const requireActiveDistributor: RequestHandler = (req: Request, _res: Response, next) => {
+export const requireActiveDistributor: RequestHandler = (req: Request, _res: Response, next) => {
   if (!req.auth || req.auth.role !== 'DISTRIBUTOR' || req.auth.distributorStatus !== 'ACTIVE') {
     next(
       new FilmSubmissionError(

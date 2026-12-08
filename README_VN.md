@@ -27,14 +27,14 @@ CineHub hỗ trợ quy trình rạp chiếu phim xuyên suốt (end-to-end), t�
 
 ## Công nghệ sử dụng
 
-| Thành phần                   | Công nghệ                                                              |
-| :--------------------------- | :--------------------------------------------------------------------- |
-| Front-end                    | React 19 + TypeScript + Vite                                           |
-| Back-end                     | Node.js 24 LTS + Express 5 + TypeScript                                |
-| Database                     | PostgreSQL (dùng chung trên Supabase) + node-postgres + SQL migrations |
-| Dịch vụ AI                   | Google Gemini API (gọi phía server qua adapter AIProvider)             |
-| Quản lý dự án                | JIRA                                                                   |
-| Quản lý mã nguồn và cộng tác | Git và GitHub                                                          |
+| Thành phần                   | Công nghệ                                                  |
+| :--------------------------- | :--------------------------------------------------------- |
+| Front-end                    | React 19 + TypeScript + Vite                               |
+| Back-end                     | Node.js 24 LTS + Express 5 + TypeScript                    |
+| Database                     | PostgreSQL (Supabase) + node-postgres + SQL migrations     |
+| Dịch vụ AI                   | Google Gemini API (gọi phía server qua adapter AIProvider) |
+| Quản lý dự án                | JIRA                                                       |
+| Quản lý mã nguồn và cộng tác | Git và GitHub                                              |
 
 ## Bắt đầu
 
@@ -46,8 +46,8 @@ cd CineHub
 # 2. Tạo file môi trường local từ file mẫu
 cp .env.example .env
 
-# 3. Đặt DATABASE_URL trong .env bằng connection string Supabase dùng chung của nhóm
-#    (hỏi chủ project; xem docs/supabase-setup.md)
+# 3. Tạo project Supabase của riêng bạn, rồi đặt DATABASE_URL, SUPABASE_URL và
+#    SUPABASE_SERVICE_ROLE_KEY trong .env (xem docs/supabase-setup.md)
 
 # 4. Cài các dependency theo đúng phiên bản đã khoá
 npm ci
@@ -63,9 +63,50 @@ Mở `http://localhost:5173`. Front-end chuyển tiếp (proxy) các request `/a
 
 ### Database
 
-Cả nhóm dùng chung một database PostgreSQL trên **Supabase**. Hãy dùng connection string loại **Session pooler** và giữ `?uselibpqcompat=true&sslmode=require` ở cuối chuỗi. Cách tạo project Supabase mới, tạo schema, nạp dữ liệu demo và xử lý lỗi được hướng dẫn trong [docs/supabase-setup.md](docs/supabase-setup.md).
+Mỗi thành viên chạy app trên **project Supabase của riêng mình**, nhóm không dùng chung database. Cùng một project chứa cả database PostgreSQL và các bucket Storage lưu ảnh đại diện, poster. Chi tiết hơn có trong [docs/supabase-setup.md](docs/supabase-setup.md).
 
-Nếu muốn làm việc offline với database local, chạy `docker compose up -d db`, đặt `DATABASE_URL=postgres://cinehub:cinehub_dev@localhost:5432/cinehub` trong `.env` và áp dụng `db/migrations/schema.sql` (xem [db/migrations/README.md](db/migrations/README.md)). Integration test luôn dùng biến riêng `TEST_DATABASE_URL`; tuyệt đối không trỏ biến này vào database Supabase dùng chung.
+#### Thiết lập database trên Supabase
+
+1. **Tạo project.** Trên [supabase.com](https://supabase.com), bấm **New project**, đặt **Database password** và ghi lại, chọn region gần nhất. Gói Free là đủ.
+2. **Lấy connection string.** Bấm **Connect**, chọn **Session pooler**, copy chuỗi, thay `[YOUR-PASSWORD]` bằng mật khẩu database, rồi thêm `?uselibpqcompat=true&sslmode=require` vào cuối. Mật khẩu có ký tự đặc biệt thì phải mã hoá (`@` → `%40`, `#` → `%23`, `/` → `%2F`).
+3. **Tạo bảng.** Vào **SQL Editor**, dán toàn bộ file `db/migrations/schema.sql` rồi bấm **Run**. Sau đó bật Row Level Security cho mọi bảng để Data API không đọc được dữ liệu:
+
+   ```sql
+   DO $$ DECLARE t text; BEGIN
+     FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+       EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+     END LOOP; END $$;
+   ```
+
+4. **Tạo bucket.** Vào **Storage**, tạo `avatars` (không bật Public) và `posters` (bật Public).
+5. **Lấy key.** Vào **Project Settings → API Keys → Legacy API Keys**, copy key **service_role**. Project URL có dạng `https://<project-id>.supabase.co`, Project ID xem ở **Project Settings → General**.
+6. **Điền `.env`:**
+
+   ```dotenv
+   DATABASE_URL=<connection string ở bước 2>
+   SUPABASE_URL=https://<project-id>.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=<key service_role>
+   CINEHUB_ALLOW_DEMO_SEED=1
+   CINEHUB_DEMO_PASSWORD=<mật khẩu chung của các tài khoản seed, từ 8 ký tự>
+   ```
+
+7. **Nạp dữ liệu.** Tại thư mục gốc repo:
+
+   ```bash
+   npm ci
+   node --env-file=.env database/seeds/demo.mjs --admin-only   # chỉ tài khoản admin
+   node --env-file=.env database/seeds/demo.mjs                # đầy đủ dữ liệu demo
+   ```
+
+   Lần chạy đầy đủ đầu tiên sẽ chép poster phim vào bucket `posters`. Chạy lại không tạo dữ liệu trùng.
+
+8. **Chạy app** bằng `npm run dev:api` và `npm run dev:web`, rồi đăng nhập bằng `admin@scrum84.example.test`, `customer-a@scrum84.example.test` hoặc `distributor@scrum84.example.test` với mật khẩu `CINEHUB_DEMO_PASSWORD`. Các tài khoản seed khác có trong [database/seeds/README.md](database/seeds/README.md).
+
+Muốn làm lại từ database trống: chạy `DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO postgres, anon, authenticated, service_role;` trong SQL Editor, rồi làm lại bước 3 và bước 7. Các lỗi thường gặp và cách sửa có trong [docs/supabase-setup.md](docs/supabase-setup.md).
+
+Key `service_role` chỉ đặt trong `.env`: key này bỏ qua Row Level Security, nên không commit, không gửi cho ai và không đặt vào biến `VITE_`.
+
+Nếu muốn làm việc offline với database local, chạy `docker compose up -d db`, đặt `DATABASE_URL=postgres://cinehub:cinehub_dev@localhost:5432/cinehub` trong `.env` và áp dụng `db/migrations/schema.sql` (xem [db/migrations/README.md](db/migrations/README.md)). Integration test luôn dùng biến riêng `TEST_DATABASE_URL`; tuyệt đối không trỏ biến này vào database trong `DATABASE_URL`, vì test sẽ TRUNCATE các bảng.
 
 Để chạy toàn bộ môi trường local bằng container kèm Nginx, dùng `docker compose up` rồi mở `http://localhost:8080`.
 

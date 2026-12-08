@@ -42,16 +42,19 @@ approval status only restricts the Distributor Portal (UC11-UC14).
   step 4; exactly 5 MB is refused). The type is decided from the first bytes (magic numbers), not from the header or the
   file name.
 - The header shows the avatar (or the initial) and the name, and links to the profile. If the file
-  is missing on this server (a shared database, files kept per machine), the initial is shown.
+  is missing (for example, saved under `uploads/` on another machine), the initial is shown.
 - A change of the avatar alone does not send or validate the text fields.
 - On the page the avatar is chosen (preview) or removed and is **saved together with the other
   fields by "Lưu thay đổi"**: the text fields are sent first, then the avatar. If the avatar is
   rejected (UC03 A1) the previous avatar is kept and the message is shown.
-- Stored in `AVATAR_DIR` (default `<repo>/uploads/avatars`, git-ignored) as `<userId>-<uuid>.<ext>`;
-  only that file name is kept in `users.avatar_path`. Replacing or removing deletes the old file.
+- Stored as `<userId>-<uuid>.<ext>` in the private Supabase Storage bucket `SUPABASE_AVATAR_BUCKET`
+  (default `avatars`) when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set, so the file stays
+  with the project, not the machine. Without them the file is kept in `AVATAR_DIR`
+  (default `<repo>/uploads/avatars`, git-ignored). Only the file name is kept in
+  `users.avatar_path`. Replacing or removing deletes the old file.
 - Served only to its owner through `GET /avatar` with `nosniff` and a sandbox CSP. The client adds
   `?v=<avatarVersion>`, which changes on every upload, so the browser cache never shows a stale image.
-- Production: point `AVATAR_DIR` at a persistent volume. nginx allows 6 MB bodies on `/api/`.
+- Production: use Supabase Storage, or point `AVATAR_DIR` at a persistent volume. nginx allows 6 MB bodies on `/api/`.
 
 ### Change password
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { access, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { LocalFileStore } from '../../storage/file-store.js';
+import type { FileStore } from '../../storage/file-store.js';
 
 /** UC11 Special Requirement: JPG or PNG only, up to 5 MB. */
 export const POSTER_MAX_BYTES = 5 * 1024 * 1024;
@@ -49,59 +49,44 @@ export function isPosterOwnedByDistributor(
   return match !== null && match[1] === distributorId;
 }
 
-/** Posters are stored on the CineHub server; `movies.poster_path` keeps `/api/v1/posters/<name>`. */
+/**
+ * Posters live in one file store (a local folder, or a Supabase Storage bucket);
+ * `movies.poster_path` keeps `/api/v1/posters/<name>`, which the API serves from that store.
+ */
 export class PosterStorage {
-  private readonly dir: string;
+  private readonly store: FileStore;
 
-  constructor(dir: string) {
-    this.dir = path.resolve(dir);
+  /** A string is a local folder. */
+  constructor(store: FileStore | string) {
+    this.store = typeof store === 'string' ? new LocalFileStore(store) : store;
   }
 
-  /** Atomic write via temp file + rename so readers never observe partial files. */
   async save(
     distributorId: string,
     buffer: Buffer,
     kind: PosterKind,
   ): Promise<{ fileName: string; posterUrl: string }> {
     const fileName = `${distributorId}-${randomUUID()}.${kind}`;
-    await mkdir(this.dir, { recursive: true });
-    const temporary = path.join(this.dir, `.${fileName}.tmp`);
-    try {
-      await writeFile(temporary, buffer, { flag: 'wx' });
-      await rename(temporary, path.join(this.dir, fileName));
-    } catch (error) {
-      await unlink(temporary).catch(() => undefined);
-      throw error;
-    }
+    await this.store.put(fileName, buffer, MIME_BY_KIND[kind]);
     return { fileName, posterUrl: `${POSTER_URL_PREFIX}${fileName}` };
   }
 
   async exists(posterUrl: string): Promise<boolean> {
     const fileName = extractStoredPosterName(posterUrl);
-    if (!fileName) return false;
-    try {
-      await access(path.join(this.dir, fileName));
-      return true;
-    } catch {
-      return false;
-    }
+    return fileName ? this.store.exists(fileName).catch(() => false) : false;
   }
 
   async read(fileName: string): Promise<{ data: Buffer; mimeType: string } | null> {
     const match = STORED_POSTER_NAME.exec(fileName);
     if (!match) return null;
-    try {
-      const data = await readFile(path.join(this.dir, fileName));
-      return { data, mimeType: MIME_BY_KIND[match[2] as PosterKind] };
-    } catch {
-      return null;
-    }
+    const data = await this.store.get(fileName).catch(() => null);
+    return data ? { data, mimeType: MIME_BY_KIND[match[2] as PosterKind] } : null;
   }
 
   /** Best-effort removal when a draft/rejected movie replaces its poster. */
   async removeByUrl(posterUrl: string | null | undefined): Promise<void> {
     const fileName = extractStoredPosterName(posterUrl);
     if (!fileName) return;
-    await unlink(path.join(this.dir, fileName)).catch(() => undefined);
+    await this.store.remove(fileName).catch(() => undefined);
   }
 }

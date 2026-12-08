@@ -24,6 +24,7 @@ import {
 import { createSeatHoldRouter } from './modules/booking-ticketing/seat-hold.routes.js';
 import { SeatHoldingService } from './modules/booking-ticketing/seat-hold.service.js';
 import { SeatHoldError } from './modules/booking-ticketing/seat-hold.types.js';
+import { createFileStore } from './storage/file-store.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { PgHealthRepository } from './modules/health/health.repository.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
@@ -33,6 +34,23 @@ const healthRepository = new PgHealthRepository(pool);
 const healthService = new HealthService(healthRepository);
 const healthController = new HealthController(healthService);
 
+// UC03 avatars and UC11 posters: Supabase Storage when configured, so every machine that shares
+// the database also sees the same files; otherwise the local folders.
+const supabaseStorage = {
+  supabaseUrl: env.SUPABASE_URL,
+  supabaseServiceKey: env.SUPABASE_SERVICE_ROLE_KEY,
+};
+const avatarStore = createFileStore({
+  ...supabaseStorage,
+  bucket: env.SUPABASE_AVATAR_BUCKET,
+  localDir: env.AVATAR_DIR,
+});
+const posterStore = createFileStore({
+  ...supabaseStorage,
+  bucket: env.SUPABASE_POSTER_BUCKET,
+  localDir: env.POSTER_DIR,
+});
+
 export const seatHoldingService = new SeatHoldingService(pool);
 
 export const accounts = createAccountsModule({
@@ -41,7 +59,7 @@ export const accounts = createAccountsModule({
   allowedOrigins: env.ALLOWED_ORIGINS,
   secureCookies: env.NODE_ENV === 'production',
   revocation: seatHoldingService,
-  avatarDir: env.AVATAR_DIR,
+  avatarStore,
 });
 
 // `simulate` (UC08 A1 demo hook) is honoured outside production only.
@@ -62,7 +80,7 @@ const seatHoldRouter = createSeatHoldRouter(seatHoldController, accounts);
 const distributorAdmin = createDistributorAdminModule({
   pool,
   accounts,
-  posterDir: env.POSTER_DIR,
+  posterStore,
 });
 export const roomAdmin = createRoomAdminModule({ pool, accounts });
 export const pricingAdmin = createPricingModule({ pool, accounts });

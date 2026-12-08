@@ -84,6 +84,7 @@ The canonical token system is declared at:
 | **Glass Shadow**      | `--shadow-card`             | `0 4px 24px rgba(0, 169, 255, 0.08), inset 0 1px 0 rgba(255,255,255,0.6)` | TopGo-inspired airy glass shadow for header and portal cards            |
 | **Hover Shadow**      | `--shadow-card-hover`       | `0 10px 28px rgba(0, 39, 232, 0.14)`                                      | Elevated cobalt-tinted shadow on interactive hover                      |
 | **Base Transition**   | `--transition-base`         | `0.2s cubic-bezier(0.4, 0, 0.2, 1)`                                       | Smooth micro-interaction timing for buttons, chips, and cards           |
+| **Chart Series**      | `--chart-series-1` … `-5`   | `#257DE0` `#F47230` `#00B894` `#F2A600` `#EE7FAC`                         | Revenue chart categories, in this order; always with a text legend      |
 
 ---
 
