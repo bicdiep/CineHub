@@ -2,6 +2,7 @@ import { ApiError, apiRequest } from '../../shared/api/http.js';
 
 export type AgeRating = 'P' | 'T13' | 'T16' | 'T18';
 export type DistributorMovieStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ShowtimeRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'SCHEDULED';
 
 export interface GenreOption {
   id: string;
@@ -34,6 +35,92 @@ export interface FilmSubmissionPayload {
   trailerUrl: string | null;
   posterUrl: string | null;
   isDraft: boolean;
+}
+
+export interface ScheduledShowtimeSlot {
+  id: string;
+  roomId: string;
+  roomName: string;
+  screenType: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface ShowtimeRequestItem {
+  id: string;
+  movieId: string;
+  movieTitle: string;
+  dateFrom: string;
+  dateTo: string;
+  preferredTimes: string[];
+  showingsPerDay: number;
+  notes: string | null;
+  status: ShowtimeRequestStatus;
+  rejectReason: string | null;
+  reviewedBy: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  scheduledShowtimes?: ScheduledShowtimeSlot[];
+}
+
+export interface ShowtimeRequestStatusCounts {
+  ALL: number;
+  PENDING: number;
+  ACCEPTED: number;
+  REJECTED: number;
+  SCHEDULED: number;
+}
+
+export interface ShowtimeRequestPage {
+  items: ShowtimeRequestItem[];
+  page: number;
+  size: number;
+  totalItems: number;
+  counts: ShowtimeRequestStatusCounts;
+}
+
+export interface FetchShowtimeRequestsParams {
+  page?: number;
+  size?: number;
+  status?: 'ALL' | ShowtimeRequestStatus;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface CreateShowtimeRequestPayload {
+  movieId: string;
+  preferredStartDate: string;
+  preferredEndDate: string;
+  preferredTimes: string[];
+  screeningsPerDay: number;
+  notes: string | null;
+}
+
+export function fetchOwnShowtimeRequests(
+  params: FetchShowtimeRequestsParams = {},
+): Promise<ShowtimeRequestPage> {
+  const qs = new URLSearchParams();
+  if (params.page !== undefined) qs.set('page', String(params.page));
+  if (params.size !== undefined) qs.set('size', String(params.size));
+  if (params.status && params.status !== 'ALL') qs.set('status', params.status);
+  if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
+  if (params.dateTo) qs.set('dateTo', params.dateTo);
+  const query = qs.toString();
+  return apiRequest<ShowtimeRequestPage>(
+    `/distributor/showtime-requests${query ? `?${query}` : ''}`,
+  );
+}
+
+export function createShowtimeRequest(
+  payload: CreateShowtimeRequestPayload,
+): Promise<{ requestId: string; status: ShowtimeRequestStatus; request: ShowtimeRequestItem }> {
+  return apiRequest<{
+    data: { requestId: string; status: ShowtimeRequestStatus; request: ShowtimeRequestItem };
+  }>('/distributor/showtime-requests', {
+    method: 'POST',
+    body: payload,
+  }).then((res) => res.data);
 }
 
 export function fetchDistributorGenres(): Promise<GenreOption[]> {
@@ -88,13 +175,19 @@ export function extractDistributorErrorMessage(error: unknown, fallback: string)
       return 'Không thể kết nối máy chủ. Vui lòng thử lại.';
     }
     if (error.code === 'DISTRIBUTOR_NOT_ACTIVE') {
-      return 'Tài khoản Nhà phát hành của bạn chưa ở trạng thái Đang hoạt động (Active).';
+      return 'Tài khoản Nhà phát hành của bạn chưa ở trạng thái Đang hoạt động.';
     }
     if (error.code === 'MOVIE_TITLE_DUPLICATE') {
       return 'Bạn đã có một bộ phim với tên này. Vui lòng chọn tên khác.';
     }
     if (error.code === 'CANNOT_EDIT_LOCKED_MOVIE') {
       return 'Không thể chỉnh sửa phim đang ở trạng thái Chờ duyệt hoặc Đã duyệt.';
+    }
+    if (error.code === 'MOVIE_NOT_APPROVED') {
+      return 'Chỉ được gửi yêu cầu suất chiếu cho phim đã được Quản trị viên phê duyệt.';
+    }
+    if (error.code === 'DUPLICATE_SHOWTIME_REQUEST') {
+      return 'Phim này đã có yêu cầu suất chiếu đang chờ duyệt trùng khoảng ngày.';
     }
     if (error.code === 'PAYLOAD_TOO_LARGE') {
       return 'Ảnh poster vượt quá dung lượng tối đa 5 MB.';
