@@ -1,68 +1,80 @@
-# CineHub Build 1 demo seed (SCRUM-84 / CH-67)
+# CineHub demo seed (SCRUM-84 / CH-67)
 
-Run from the repository root with Node.js 24 after `npm ci` and after applying the
-SCRUM-51 migrations to an isolated **demo or QA database**. The seed makes no
-schema changes and does not require the distributor or admin API.
+Run from the repository root with Node.js 24 after `npm ci`, on a database that already has the
+schema (`db/migrations/schema.sql`). The seed makes no schema changes and needs no running API.
 
-1. Set `DATABASE_URL` to your demo/QA database and `CINEHUB_ALLOW_DEMO_SEED=1`.
-2. Generate four bcrypt hashes (cost 10 or higher) for demo-only passwords using
-   the project’s password helper, or a local bcrypt tool such as `htpasswd -nBC 10 demo`
-   (enter the password when prompted and take the part after `demo:`). Supply
-   them in the environment as shown below. Keep the passwords and hashes outside Git.
-3. Run `node database/seeds/demo.mjs`.
+| Command                                                     | Result                         |
+| ----------------------------------------------------------- | ------------------------------ |
+| `node --env-file=.env database/seeds/demo.mjs --admin-only` | Only the Administrator account |
+| `node --env-file=.env database/seeds/demo.mjs`              | The full demo data set (below) |
 
-| Account                            | Environment variable            |
-| ---------------------------------- | ------------------------------- |
-| `admin@scrum84.example.test`       | `CINEHUB_DEMO_ADMIN_HASH`       |
-| `customer-a@scrum84.example.test`  | `CINEHUB_DEMO_CUSTOMER_A_HASH`  |
-| `customer-b@scrum84.example.test`  | `CINEHUB_DEMO_CUSTOMER_B_HASH`  |
-| `distributor@scrum84.example.test` | `CINEHUB_DEMO_DISTRIBUTOR_HASH` |
+Environment (in `.env` or the terminal):
 
-On a fresh database this creates one admin, two customers, one active distributor,
-three Now Showing and three Coming Soon approved films, and two rooms. Each room
-has 15 bookable units: A1–A6 Standard, B1–B6 VIP, C1–C3 Couple (each two columns wide).
-There is one screening per room on each of the seven calendar days starting
-tomorrow, in `Asia/Ho_Chi_Minh`. Coming Soon films have future release dates and no
-screenings, so the booking demo uses Now Showing films. Each new screening starts
-with 15 available inventory rows. The default demo prices are 90,000 / 120,000 /
-200,000; the seed preserves any current prices already set by the database.
+| Variable                                    | Meaning                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| `DATABASE_URL`                              | The database to fill                                                        |
+| `CINEHUB_ALLOW_DEMO_SEED=1`                 | Required; the seed also refuses `NODE_ENV=production`                       |
+| `CINEHUB_DEMO_PASSWORD`                     | Password of every seeded account, 8+ characters; stored only as bcrypt hash |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Optional; used to put the film posters in the Storage bucket (see below)    |
+| `SUPABASE_POSTER_BUCKET`                    | Optional, default `posters`                                                 |
 
-For SCRUM-69's booking checks, open the same future showtime in two independent
-customer sessions. Use A1 for the concurrent hold case and A1/A2 for the whole-set
-conflict case. Use a fresh, migrated QA database when a clean baseline is needed.
-Rerunning on the same date does not duplicate fixtures or reset existing passwords,
-seat ownership or bookings. A later run fills new calendar days and retains
-existing screenings, including history. If a planned slot conflicts with another
-screening, the database rejects the seed and the transaction rolls back.
+Keep the password outside Git and send it to the team privately. A rerun never changes the
+password of an account that already exists.
+
+## Accounts
+
+All in the domain `@scrum84.example.test`:
+
+| Account                     | Role        | State                                               |
+| --------------------------- | ----------- | --------------------------------------------------- |
+| `admin`                     | ADMIN       | Created by `--admin-only` and by the full run       |
+| `customer-a` … `customer-f` | CUSTOMER    | Have bought tickets; a and b have genre preferences |
+| `distributor`               | DISTRIBUTOR | ACTIVE, owns every film                             |
+| `distributor-pending`       | DISTRIBUTOR | PENDING_APPROVAL (to test UC15 approve)             |
+| `distributor-rejected`      | DISTRIBUTOR | REJECTED with a reason                              |
+
+## Films
+
+Twelve films from Rapchieuphim (`movies-source.json`: title, duration, genres, age rating, synopsis,
+trailer and source page). Films are matched by title, so a rerun updates rather than duplicates.
+
+| Status                | Films                                                                           |
+| --------------------- | ------------------------------------------------------------------------------- |
+| APPROVED, Now Showing | Ebenezer, Thám Tử Siêu Mông, Dune, Godzilla Trừ Không, Wildwood                 |
+| APPROVED, Coming Soon | Đấu Trường Sinh Tử, Amrum, Mẹ Mìn                                               |
+| PENDING               | Phi Vụ Bông Tuyết Vàng, Pororo (each sends a notification to the admin)         |
+| REJECTED              | Đơn Hàng Ma Ám (reason: missing trailer; the distributor can edit and resubmit) |
+| DRAFT                 | Kỷ Băng Hà: Điểm Bùng Nổ                                                        |
+
+Now Showing films get a release date at least eight days before the seed date and Coming Soon
+films at least eight days after it, so the catalogue groups them the same on any day.
+
+## Rooms, showtimes and bookings
+
+Two rooms, Demo R1 and Demo R2, each with 15 bookable units: A1–A6 Standard, B1–B6 VIP, C1–C3
+Couple (each two columns wide). Default prices are 90,000 / 120,000 / 200,000; current prices
+already set in the database are kept.
+
+There is one screening per room each day from **seven days before to seven days after** the seed
+date (R1 at 14:00, R2 at 18:30, `Asia/Ho_Chi_Minh`), rotating over the Now Showing films. A slot
+that would overlap an existing screening is skipped.
+
+Each new screening already has bookings, so revenue and booking history can be tested without
+buying tickets first: three bookings on a past screening, one or two on a future one, spread over
+the six customers, with one to three seats each. Each booking goes through the real chain: hold
+(converted), tickets with a QR code, seats SOLD, simulated payment SUCCESS. About one screening in
+seven has a booking that was cancelled in time, with its seats released and a refund COMPLETED.
+
+A rerun on the same day adds nothing. A rerun on a later day adds the new days and keeps history.
 
 ## Posters
 
-The posters of the six films are files in the public Supabase Storage bucket `posters`. The seed
-writes their URLs to `movies.poster_path`, matching films by title, so a reset and reseeded database
-shows the same images. The bucket is not part of the database: resetting the tables keeps the files.
+`movies.poster_path` holds a public URL for every seeded film:
 
-| Film                                          | File in the bucket       |
-| --------------------------------------------- | ------------------------ |
-| Ebenezer Phép Màu Đêm Giáng Sinh              | `ebenezer.jpg`           |
-| Thám Tử Siêu Mông: Ngôi Sao Và Mặt Trăng      | `tham-tu-sieu-mong.jpg`  |
-| Dune: Hành Tinh Cát – Phần Một                | `dune-phan-mot.jpg`      |
-| Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân | `dau-truong-sinh-tu.jpg` |
-| Amrum                                         | `amrum.jpg`              |
-| Mẹ Mìn: Giao Kèo Với Quỷ                      | `me-min.jpg`             |
+1. If `SUPABASE_URL` is set and the file `poster_file` is in the public bucket, its bucket URL.
+2. Otherwise, if `SUPABASE_SERVICE_ROLE_KEY` is also set, the seed copies the image from
+   `poster_source` to the bucket and uses the bucket URL.
+3. Otherwise the Rapchieuphim image URL itself.
 
-To use another Supabase project, create a public bucket `posters` there, upload files with these
-names and set `CINEHUB_DEMO_POSTER_BASE_URL` to
-`https://<project-ref>.supabase.co/storage/v1/object/public/posters/` before running the seed.
-A poster that was uploaded through the application is never overwritten.
-
-## Film sources
-
-The six films were selected from Rapchieuphim’s public film pages. The documented
-now-showing endpoint returned an empty list. `movies-source.json` records the title,
-duration, genres, Vietnam release date and source page for each film. It is a
-reference snapshot. The runner loads `demo.sql`.
-
-Seed dates for Coming Soon films are at least eight days ahead of the seed date
-so they stay beyond the seven-day demo schedule. Dune uses the Vietnam re-release
-date. The database uses demo descriptions, prices and showtimes. The seed runs
-offline once dependencies are installed.
+A poster that a distributor uploaded through the application (`/api/v1/posters/...`) is never
+overwritten. The bucket is not part of the database: resetting the tables keeps its files.

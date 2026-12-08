@@ -502,6 +502,10 @@ describe(
         );
         await seedPool.query(sql009);
         await seedPool.query(sql009);
+        // The demo films carry an age rating (010).
+        await seedPool.query(
+          readFileSync(join(rootDir, 'db/migrations/010_movie_submission_fields.sql'), 'utf8'),
+        );
 
         const legacySeats = await seedPool.query<{
           seat_number: number;
@@ -519,23 +523,25 @@ describe(
 
         // Run database/seeds/demo.sql twice after 009 -> must succeed cleanly both times!
         const demoSql = readFileSync(join(rootDir, 'database/seeds/demo.sql'), 'utf8');
-        const dummyHashes = JSON.stringify({
-          admin: 'hash-a',
-          'customer-a': 'hash-ca',
-          'customer-b': 'hash-cb',
-          distributor: 'hash-d',
-        });
-        for (let run = 0; run < 2; run += 1) {
+        const dummyHashes = JSON.stringify({ '*': 'hash-all' });
+        const demoFilms = readFileSync(join(rootDir, 'database/seeds/movies-source.json'), 'utf8');
+        const runSeed = async () => {
           const tx = await seedPool.connect();
           try {
             await tx.query('BEGIN');
             await tx.query(`SELECT set_config('cinehub_demo.passwords', $1, true)`, [dummyHashes]);
+            await tx.query(`SELECT set_config('cinehub_demo.films', $1, true)`, [demoFilms]);
             await tx.query(demoSql);
             await tx.query('COMMIT');
+          } catch (error) {
+            await tx.query('ROLLBACK');
+            throw error;
           } finally {
             tx.release();
           }
-        }
+        };
+        await runSeed();
+        await runSeed();
 
         const demoCounts = await seedPool.query<{ rooms: string; layouts: string; pinned: string }>(
           `SELECT (SELECT count(*) FROM rooms WHERE name LIKE 'Demo R%')::text AS rooms,
@@ -545,6 +551,42 @@ describe(
         assert.equal(demoCounts.rows[0]!.rooms, '2');
         assert.equal(demoCounts.rows[0]!.layouts, '2');
         assert.ok(Number(demoCounts.rows[0]!.pinned) >= 14);
+
+        // The second run adds nothing: every film, showtime and purchase exists once.
+        const seeded = await seedPool.query<Record<string, string>>(
+          `SELECT (SELECT count(*) FROM movies)::text AS movies,
+                  (SELECT count(*) FROM movies WHERE status = 'PENDING')::text AS pending,
+                  (SELECT count(*) FROM movies WHERE status = 'REJECTED')::text AS rejected,
+                  (SELECT count(*) FROM movies WHERE status = 'DRAFT')::text AS drafts,
+                  (SELECT count(*) FROM showtimes)::text AS showtimes,
+                  (SELECT count(DISTINCT user_id) FROM bookings)::text AS buyers,
+                  (SELECT count(*) FROM bookings WHERE status = 'CANCELLED')::text AS cancelled,
+                  (SELECT count(*) FROM refunds)::text AS refunds,
+                  (SELECT count(*) FROM payments WHERE status = 'SUCCESS')::text AS payments,
+                  (SELECT count(*) FROM bookings)::text AS bookings,
+                  (SELECT count(*) FROM tickets t JOIN bookings b ON b.id = t.booking_id
+                    WHERE t.status <> b.status)::text AS ticket_mismatch,
+                  (SELECT count(*) FROM showtime_seat_inventory i JOIN tickets t
+                     ON t.showtime_id = i.showtime_id AND t.seat_id = i.seat_id
+                    WHERE t.status = 'VALID' AND i.state <> 'SOLD')::text AS unsold_valid,
+                  (SELECT count(DISTINCT s.movie_id) FROM showtimes s JOIN bookings b
+                     ON b.showtime_id = s.id AND s.start_time < now())::text AS films_with_past_sales`,
+        );
+        const c = seeded.rows[0]!;
+        assert.deepEqual(
+          [c.movies, c.pending, c.rejected, c.drafts, c.showtimes, c.buyers],
+          ['12', '2', '1', '1', '30', '6'],
+        );
+        assert.equal(c.payments, c.bookings);
+        assert.equal(c.refunds, c.cancelled);
+        assert.ok(Number(c.cancelled) >= 1);
+        assert.equal(c.ticket_mismatch, '0');
+        assert.equal(c.unsold_valid, '0');
+        assert.equal(c.films_with_past_sales, '5');
+
+        // A demo room edited through UC17 stops the seed with a clear message, not P0002.
+        await seedPool.query(`UPDATE rooms SET grid_cols = 8 WHERE name = 'Demo R1'`);
+        await assert.rejects(runSeed(), /Existing demo room "Demo R1" was changed/);
       } finally {
         await seedPool.query(`DROP SCHEMA IF EXISTS "${seedSchema}" CASCADE`);
         await seedPool.end();

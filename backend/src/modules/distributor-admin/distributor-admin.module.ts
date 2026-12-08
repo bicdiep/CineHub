@@ -16,6 +16,7 @@ import {
   filmSubmissionErrorHandler,
 } from './film-submission.routes.js';
 import { FilmSubmissionService } from './film-submission.service.js';
+import type { FileStore } from '../../storage/file-store.js';
 import { PosterStorage } from './poster.storage.js';
 import { createRevenueRouter } from './revenue.routes.js';
 
@@ -27,6 +28,8 @@ export interface DistributorAdminModuleDeps {
   pool: Pool;
   accounts: ApprovalAccountsDeps;
   posterDir?: string;
+  /** Takes precedence over posterDir. */
+  posterStore?: FileStore;
 }
 
 export interface DistributorAdminModule {
@@ -51,7 +54,9 @@ export function createDistributorAdminModule(
   const approvalController = new ApprovalController(approvalService);
   const approvalRouter = createApprovalRouter(approvalController, deps.accounts);
 
-  const posterStorage = new PosterStorage(deps.posterDir ?? path.resolve('uploads/posters'));
+  const posterStorage = new PosterStorage(
+    deps.posterStore ?? deps.posterDir ?? path.resolve('uploads/posters'),
+  );
   const filmSubmissionRepository = new PgFilmSubmissionRepository();
   const filmSubmissionService = new FilmSubmissionService(
     deps.pool,

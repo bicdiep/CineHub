@@ -15,8 +15,11 @@ UI components).
   - Adds `ux_movies_distributor_title` on `movies (distributor_id, lower(btrim(title)))` for race-safe
     UC11 A2 duplicate-title enforcement.
 - **Backend (`backend/src/modules/distributor-admin/`)**:
-  - `poster.storage.ts`: magic-byte validation (**JPG** / **PNG** only, ≤ 5 MB), atomic write via
-    temp file + rename into `POSTER_DIR` (default `<repo>/uploads/posters`, git-ignored), strict
+  - `poster.storage.ts`: magic-byte validation (**JPG** / **PNG** only, ≤ 5 MB), stored in the Supabase
+    Storage bucket `SUPABASE_POSTER_BUCKET` (default `posters`) when `SUPABASE_URL` and
+    `SUPABASE_SERVICE_ROLE_KEY` are set, so an admin on another machine sees the poster of a pending
+    film; otherwise an atomic write via temp file + rename into `POSTER_DIR` (default
+    `<repo>/uploads/posters`, git-ignored). `movies.poster_path` stays `/api/v1/posters/<name>`. Strict
     filename regex `<distributorId>-<uuid>.(jpg|png)` preventing path traversal.
   - `film-submission.types.ts`: Zod `.strict()` schema, Draft vs Submit validation rules, HTTP(S)
     trailer link check.
