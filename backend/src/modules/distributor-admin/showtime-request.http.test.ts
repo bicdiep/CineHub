@@ -20,6 +20,8 @@ import { parsePreferredTimes } from './showtime-request.types.js';
 import type {
   DistributorSubmissionItem,
   ShowtimeRequestItem,
+  ShowtimeRequestListQuery,
+  ShowtimeRequestPage,
   SubmissionTypeFilter,
 } from './showtime-request.types.js';
 
@@ -55,6 +57,25 @@ class StubShowtimeRepo implements IShowtimeRequestRepository {
     return movie && movie.distributor_id === distributorId ? movie : null;
   }
 
+  async hasOverlappingPendingRequest(
+    _tx: PoolClient,
+    movieId: string,
+    dateFrom: string,
+    dateTo: string,
+  ): Promise<boolean> {
+    for (const req of this.requests.values()) {
+      if (
+        req.movieId === movieId &&
+        req.status === 'PENDING' &&
+        req.dateFrom <= dateTo &&
+        req.dateTo >= dateFrom
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   async insertShowtimeRequest(_tx: PoolClient, params: InsertShowtimeRequestParams) {
     const id = String(++this.nextId);
     const movie = this.movies.get(params.movieId)!;
@@ -84,11 +105,26 @@ class StubShowtimeRepo implements IShowtimeRequestRepository {
     return movie && movie.distributor_id === distributorId ? req : null;
   }
 
-  async listDistributorShowtimeRequests(_db: unknown, distributorId: string) {
-    return Array.from(this.requests.values()).filter((req) => {
+  async listDistributorShowtimeRequests(
+    _db: unknown,
+    distributorId: string,
+    query: ShowtimeRequestListQuery,
+  ): Promise<ShowtimeRequestPage> {
+    const own = Array.from(this.requests.values()).filter((req) => {
       const movie = this.movies.get(req.movieId);
       return movie?.distributor_id === distributorId;
     });
+    const counts = { ALL: own.length, PENDING: 0, ACCEPTED: 0, REJECTED: 0, SCHEDULED: 0 };
+    for (const req of own) counts[req.status] += 1;
+    const filtered = query.status === 'ALL' ? own : own.filter((r) => r.status === query.status);
+    const offset = (query.page - 1) * query.size;
+    return {
+      items: filtered.slice(offset, offset + query.size),
+      page: query.page,
+      size: query.size,
+      totalItems: filtered.length,
+      counts,
+    };
   }
 
   async listDistributorSubmissions(
@@ -224,15 +260,15 @@ describe('UC12 & UC13 Showtime Request HTTP routes', () => {
       headers: { 'x-test-auth': 'active', 'content-type': 'application/json' },
       body: JSON.stringify({
         movieId: '501',
-        preferredStartDate: '2026-12-01',
-        preferredEndDate: '2026-12-07',
+        preferredStartDate: '2099-12-01',
+        preferredEndDate: '2099-12-07',
         screeningsPerDay: 4,
       }),
     });
     assert.equal(noCsrf.status, 403);
   });
 
-  test('creates showtime request (201), rejects unapproved film (422), and lists submissions', async () => {
+  test('creates showtime request (201), rejects unapproved film (422), rejects duplicate pending (409), and lists paged requests & submissions', async () => {
     const unapproved = await fetch(`${baseUrl}/distributor/showtime-requests`, {
       method: 'POST',
       headers: {
@@ -242,8 +278,8 @@ describe('UC12 & UC13 Showtime Request HTTP routes', () => {
       },
       body: JSON.stringify({
         movieId: '502',
-        preferredStartDate: '2026-12-01',
-        preferredEndDate: '2026-12-07',
+        preferredStartDate: '2099-12-01',
+        preferredEndDate: '2099-12-07',
         preferredTimes: ['18:00'],
         screeningsPerDay: 3,
       }),
@@ -260,8 +296,8 @@ describe('UC12 & UC13 Showtime Request HTTP routes', () => {
       },
       body: JSON.stringify({
         movieId: '501',
-        preferredStartDate: '2026-12-01',
-        preferredEndDate: '2026-12-07',
+        preferredStartDate: '2099-12-01',
+        preferredEndDate: '2099-12-07',
         preferredTimes: ['18:00', '20:30'],
         screeningsPerDay: 4,
         notes: 'Ưu tiên phòng chiếu lớn',
@@ -272,11 +308,33 @@ describe('UC12 & UC13 Showtime Request HTTP routes', () => {
     assert.equal(createdBody.data.status, 'PENDING');
     assert.equal(createdBody.data.request.movieTitle, 'Dune 3');
 
-    const listRes = await fetch(`${baseUrl}/distributor/showtime-requests`, {
+    const duplicate = await fetch(`${baseUrl}/distributor/showtime-requests`, {
+      method: 'POST',
+      headers: {
+        'x-test-auth': 'active',
+        'x-csrf-token': 'ok',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        movieId: '501',
+        preferredStartDate: '2099-12-03',
+        preferredEndDate: '2099-12-10',
+        screeningsPerDay: 2,
+      }),
+    });
+    assert.equal(duplicate.status, 409);
+    assert.equal((await duplicate.json()).error.code, 'DUPLICATE_SHOWTIME_REQUEST');
+
+    const listRes = await fetch(`${baseUrl}/distributor/showtime-requests?page=1&size=20`, {
       headers: { 'x-test-auth': 'active' },
     });
     assert.equal(listRes.status, 200);
-    assert.equal((await listRes.json()).items.length, 1);
+    const listBody = await listRes.json();
+    assert.equal(listBody.items.length, 1);
+    assert.equal(listBody.page, 1);
+    assert.equal(listBody.size, 20);
+    assert.equal(listBody.totalItems, 1);
+    assert.equal(listBody.counts.PENDING, 1);
 
     const submissionsRes = await fetch(`${baseUrl}/distributor/submissions?type=ALL`, {
       headers: { 'x-test-auth': 'active' },

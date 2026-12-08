@@ -11,6 +11,7 @@ import type {
 import { ShowtimeRequestService } from './showtime-request.service.js';
 import {
   parseCreateShowtimeRequestInput,
+  parseListShowtimeRequestsQuery,
   parsePreferredTimes,
   parseSubmissionTypeFilter,
   serializePreferredTimes,
@@ -19,6 +20,8 @@ import {
 import type {
   DistributorSubmissionItem,
   ShowtimeRequestItem,
+  ShowtimeRequestListQuery,
+  ShowtimeRequestPage,
   SubmissionTypeFilter,
 } from './showtime-request.types.js';
 
@@ -45,6 +48,25 @@ class InMemoryShowtimeRequestRepo implements IShowtimeRequestRepository {
   ): Promise<OwnMovieForRequestRow | null> {
     const movie = this.movies.get(movieId);
     return movie && movie.distributor_id === distributorId ? movie : null;
+  }
+
+  async hasOverlappingPendingRequest(
+    _tx: PoolClient,
+    movieId: string,
+    dateFrom: string,
+    dateTo: string,
+  ): Promise<boolean> {
+    for (const req of this.requests.values()) {
+      if (
+        req.movieId === movieId &&
+        req.status === 'PENDING' &&
+        req.dateFrom <= dateTo &&
+        req.dateTo >= dateFrom
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   async insertShowtimeRequest(
@@ -86,11 +108,26 @@ class InMemoryShowtimeRequestRepo implements IShowtimeRequestRepository {
   async listDistributorShowtimeRequests(
     _db: unknown,
     distributorId: string,
-  ): Promise<ShowtimeRequestItem[]> {
-    return Array.from(this.requests.values()).filter((req) => {
+    query: ShowtimeRequestListQuery,
+  ): Promise<ShowtimeRequestPage> {
+    const own = Array.from(this.requests.values()).filter((req) => {
       const movie = this.movies.get(req.movieId);
-      return movie?.distributor_id === distributorId;
+      if (movie?.distributor_id !== distributorId) return false;
+      if (query.dateFrom && req.dateTo < query.dateFrom) return false;
+      if (query.dateTo && req.dateFrom > query.dateTo) return false;
+      return true;
     });
+    const counts = { ALL: own.length, PENDING: 0, ACCEPTED: 0, REJECTED: 0, SCHEDULED: 0 };
+    for (const req of own) counts[req.status] += 1;
+    const filtered = query.status === 'ALL' ? own : own.filter((r) => r.status === query.status);
+    const offset = (query.page - 1) * query.size;
+    return {
+      items: filtered.slice(offset, offset + query.size),
+      page: query.page,
+      size: query.size,
+      totalItems: filtered.length,
+      counts,
+    };
   }
 
   async listDistributorSubmissions(
@@ -182,26 +219,64 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
     assert.deepEqual(parsePreferredTimes(serialized), ['18:00', '20:30']);
     assert.deepEqual(parsePreferredTimes('18:00, 20:30'), ['18:00', '20:30']);
     assert.deepEqual(parsePreferredTimes(null), []);
+    assert.deepEqual(parsePreferredTimes('null'), []);
+    assert.deepEqual(parsePreferredTimes('{}'), []);
+    assert.deepEqual(parsePreferredTimes('{"a":1}'), []);
   });
 
-  test('parseCreateShowtimeRequestInput validates dates, HH:mm times, screeningsPerDay, and strict keys', () => {
-    const parsed = parseCreateShowtimeRequestInput({
-      movieId: '501',
-      preferredStartDate: '2026-12-01',
-      preferredEndDate: '2026-12-07',
-      preferredTimes: ['18:00', '20:30', '18:00'],
-      screeningsPerDay: 4,
-      notes: '  Ưu tiên phòng IMAX  ',
-    });
+  test('parseCreateShowtimeRequestInput validates dates, past date in Vietnam TZ, HH:mm times, screeningsPerDay, and strict keys', () => {
+    const parsed = parseCreateShowtimeRequestInput(
+      {
+        movieId: '501',
+        preferredStartDate: '2099-12-01',
+        preferredEndDate: '2099-12-07',
+        preferredTimes: ['18:00', '20:30', '18:00'],
+        screeningsPerDay: 4,
+        notes: '  Ưu tiên phòng IMAX  ',
+      },
+      '2026-12-08',
+    );
     assert.deepEqual(parsed.preferredTimes, ['18:00', '20:30']);
     assert.equal(parsed.notes, 'Ưu tiên phòng IMAX');
+
+    // Allows up to 20 preferredTimes (M5)
+    const twentyTimes = Array.from({ length: 20 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
+    const parsed20 = parseCreateShowtimeRequestInput(
+      {
+        movieId: '501',
+        preferredStartDate: '2099-12-01',
+        preferredEndDate: '2099-12-07',
+        preferredTimes: twentyTimes,
+        screeningsPerDay: 20,
+      },
+      '2026-12-08',
+    );
+    assert.equal(parsed20.preferredTimes.length, 20);
+
+    // B1: Rejects startDate in the past relative to Vietnam today
+    assert.throws(
+      () =>
+        parseCreateShowtimeRequestInput(
+          {
+            movieId: '501',
+            preferredStartDate: '2026-12-07',
+            preferredEndDate: '2026-12-10',
+            screeningsPerDay: 4,
+          },
+          '2026-12-08',
+        ),
+      (err: unknown) =>
+        err instanceof ShowtimeRequestError &&
+        err.code === 'VALIDATION_ERROR' &&
+        err.fields?.includes('preferredStartDate'),
+    );
 
     assert.throws(
       () =>
         parseCreateShowtimeRequestInput({
           movieId: '501',
-          preferredStartDate: '2026-12-10',
-          preferredEndDate: '2026-12-07',
+          preferredStartDate: '2099-12-10',
+          preferredEndDate: '2099-12-07',
           screeningsPerDay: 4,
         }),
       (err: unknown) => err instanceof ShowtimeRequestError && err.code === 'VALIDATION_ERROR',
@@ -211,8 +286,8 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
       () =>
         parseCreateShowtimeRequestInput({
           movieId: '501',
-          preferredStartDate: '2026-12-01',
-          preferredEndDate: '2026-12-07',
+          preferredStartDate: '2099-12-01',
+          preferredEndDate: '2099-12-07',
           preferredTimes: ['25:99'],
           screeningsPerDay: 4,
         }),
@@ -223,8 +298,8 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
       () =>
         parseCreateShowtimeRequestInput({
           movieId: '501',
-          preferredStartDate: '2026-12-01',
-          preferredEndDate: '2026-12-07',
+          preferredStartDate: '2099-12-01',
+          preferredEndDate: '2099-12-07',
           screeningsPerDay: 0,
         }),
       (err: unknown) => err instanceof ShowtimeRequestError && err.code === 'VALIDATION_ERROR',
@@ -234,11 +309,33 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
       () =>
         parseCreateShowtimeRequestInput({
           movieId: '501',
-          preferredStartDate: '2026-12-01',
-          preferredEndDate: '2026-12-07',
+          preferredStartDate: '2099-12-01',
+          preferredEndDate: '2099-12-07',
           preferredTimes: ['10:00', '14:00', '18:00'],
           screeningsPerDay: 2,
         }),
+      (err: unknown) => err instanceof ShowtimeRequestError && err.code === 'VALIDATION_ERROR',
+    );
+  });
+
+  test('parseListShowtimeRequestsQuery validates PageRequest and filters (M3)', () => {
+    assert.deepEqual(parseListShowtimeRequestsQuery({}), { page: 1, size: 20, status: 'ALL' });
+    assert.deepEqual(
+      parseListShowtimeRequestsQuery({
+        page: '2',
+        size: '10',
+        status: 'scheduled',
+        dateFrom: '2026-12-01',
+        dateTo: '2026-12-31',
+      }),
+      { page: 2, size: 10, status: 'SCHEDULED', dateFrom: '2026-12-01', dateTo: '2026-12-31' },
+    );
+    assert.throws(
+      () => parseListShowtimeRequestsQuery({ page: '0' }),
+      (err: unknown) => err instanceof ShowtimeRequestError && err.code === 'VALIDATION_ERROR',
+    );
+    assert.throws(
+      () => parseListShowtimeRequestsQuery({ dateFrom: '2026-12-10', dateTo: '2026-12-01' }),
       (err: unknown) => err instanceof ShowtimeRequestError && err.code === 'VALIDATION_ERROR',
     );
   });
@@ -259,8 +356,8 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
     await assert.rejects(
       service.createShowtimeRequest(PENDING_DIST, {
         movieId: '1',
-        preferredStartDate: '2026-12-01',
-        preferredEndDate: '2026-12-07',
+        preferredStartDate: '2099-12-01',
+        preferredEndDate: '2099-12-07',
         screeningsPerDay: 3,
       }),
       (err: unknown) =>
@@ -289,8 +386,8 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
     await assert.rejects(
       service.createShowtimeRequest(ACTIVE_DIST, {
         movieId: '501',
-        preferredStartDate: '2026-12-01',
-        preferredEndDate: '2026-12-07',
+        preferredStartDate: '2099-12-01',
+        preferredEndDate: '2099-12-07',
         screeningsPerDay: 3,
       }),
       (err: unknown) =>
@@ -302,8 +399,8 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
     await assert.rejects(
       service.createShowtimeRequest(ACTIVE_DIST, {
         movieId: '502',
-        preferredStartDate: '2026-12-01',
-        preferredEndDate: '2026-12-07',
+        preferredStartDate: '2099-12-01',
+        preferredEndDate: '2099-12-07',
         screeningsPerDay: 3,
       }),
       (err: unknown) =>
@@ -311,7 +408,7 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
     );
   });
 
-  test('creates PENDING showtime request for APPROVED film, writes audit_log and notifies admins', async () => {
+  test('creates PENDING showtime request for APPROVED film, blocks overlapping PENDING (409), writes audit_log and notifies admins', async () => {
     const repo = new InMemoryShowtimeRequestRepo();
     repo.movies.set('503', {
       id: '503',
@@ -323,8 +420,8 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
 
     const created = await service.createShowtimeRequest(ACTIVE_DIST, {
       movieId: '503',
-      preferredStartDate: '2026-12-01',
-      preferredEndDate: '2026-12-07',
+      preferredStartDate: '2099-12-01',
+      preferredEndDate: '2099-12-07',
       preferredTimes: ['18:00', '20:30'],
       screeningsPerDay: 4,
       notes: 'Ưu tiên phòng chiếu lớn',
@@ -338,9 +435,27 @@ describe('UC12 & UC13 Showtime Request validation & service rules', () => {
     assert.equal(repo.notifications.length, 1);
     assert.equal(repo.notifications[0]?.type, 'SHOWTIME_REQUEST_SUBMITTED');
     assert.deepEqual(repo.notifications[0]?.adminIds, ['1', '2']);
+    assert.ok(repo.notifications[0]?.message.includes('01/12/2099 đến 07/12/2099'));
 
-    const list = await service.listOwnShowtimeRequests(ACTIVE_DIST);
-    assert.equal(list.length, 1);
+    // B2: Overlapping PENDING request returns 409 DUPLICATE_SHOWTIME_REQUEST
+    await assert.rejects(
+      service.createShowtimeRequest(ACTIVE_DIST, {
+        movieId: '503',
+        preferredStartDate: '2099-12-05',
+        preferredEndDate: '2099-12-10',
+        screeningsPerDay: 2,
+      }),
+      (err: unknown) =>
+        err instanceof ShowtimeRequestError &&
+        err.status === 409 &&
+        err.code === 'DUPLICATE_SHOWTIME_REQUEST',
+    );
+
+    const page = await service.listOwnShowtimeRequests(ACTIVE_DIST);
+    assert.equal(page.items.length, 1);
+    assert.equal(page.totalItems, 1);
+    assert.equal(page.page, 1);
+    assert.equal(page.size, 20);
 
     const submissions = await service.listOwnSubmissions(ACTIVE_DIST, 'SHOWTIME_REQUEST');
     assert.equal(submissions.length, 1);

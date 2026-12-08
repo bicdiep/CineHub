@@ -55,8 +55,8 @@ export function createShowtimeRequestRouter(
 
   router.get('/distributor/showtime-requests', ...distributorRead, async (req, res, next) => {
     try {
-      const items = await service.listOwnShowtimeRequests(req.auth!);
-      res.json({ items });
+      const pageResult = await service.listOwnShowtimeRequests(req.auth!, req.query);
+      res.json(pageResult);
     } catch (error) {
       next(error);
     }

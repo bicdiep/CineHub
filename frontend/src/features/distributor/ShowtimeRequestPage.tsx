@@ -15,12 +15,18 @@ import type { DistributorMovie } from './distributorApi.js';
 
 const DEFAULT_TIME_SLOTS = ['09:30', '12:00', '14:30', '17:00', '18:00', '19:30', '20:30', '21:30'];
 
-function todayIsoDate(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+const vietnamDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function todayInVietnamDate(): string {
+  const parts = vietnamDateFormatter.formatToParts(new Date());
+  const get = (t: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
 interface FieldErrors {
@@ -32,20 +38,25 @@ interface FieldErrors {
   notes?: string;
 }
 
-function validateShowtimeFields(values: {
-  movieId: string;
-  startDate: string;
-  endDate: string;
-  screeningsPerDay: string;
-  preferredTimes: string[];
-  notes: string;
-}): FieldErrors {
+function validateShowtimeFields(
+  values: {
+    movieId: string;
+    startDate: string;
+    endDate: string;
+    screeningsPerDay: string;
+    preferredTimes: string[];
+    notes: string;
+  },
+  todayDate: string,
+): FieldErrors {
   const errs: FieldErrors = {};
   if (!values.movieId) {
     errs.movieId = 'Vui lòng chọn phim đã được duyệt.';
   }
   if (!values.startDate) {
     errs.startDate = 'Vui lòng chọn ngày bắt đầu.';
+  } else if (values.startDate < todayDate) {
+    errs.startDate = 'Ngày bắt đầu không được ở trong quá khứ.';
   }
   if (!values.endDate) {
     errs.endDate = 'Vui lòng chọn ngày kết thúc.';
@@ -75,10 +86,10 @@ export function ShowtimeRequestPage() {
   const [loading, setLoading] = useState(isActiveDistributor);
   const [loadError, setLoadError] = useState('');
 
-  const defaultDate = todayIsoDate();
+  const todayDate = todayInVietnamDate();
   const [movieId, setMovieId] = useState('');
-  const [startDate, setStartDate] = useState(defaultDate);
-  const [endDate, setEndDate] = useState(defaultDate);
+  const [startDate, setStartDate] = useState(todayDate);
+  const [endDate, setEndDate] = useState(todayDate);
   const [availableTimes, setAvailableTimes] = useState<string[]>(DEFAULT_TIME_SLOTS);
   const [preferredTimes, setPreferredTimes] = useState<string[]>([]);
   const [customTime, setCustomTime] = useState('');
@@ -141,15 +152,18 @@ export function ShowtimeRequestPage() {
 
   const fieldErrors = useMemo(
     () =>
-      validateShowtimeFields({
-        movieId,
-        startDate,
-        endDate,
-        screeningsPerDay,
-        preferredTimes,
-        notes,
-      }),
-    [movieId, startDate, endDate, screeningsPerDay, preferredTimes, notes],
+      validateShowtimeFields(
+        {
+          movieId,
+          startDate,
+          endDate,
+          screeningsPerDay,
+          preferredTimes,
+          notes,
+        },
+        todayDate,
+      ),
+    [movieId, startDate, endDate, screeningsPerDay, preferredTimes, notes, todayDate],
   );
   const hasValidationErrors = Object.keys(fieldErrors).length > 0;
 
@@ -166,7 +180,11 @@ export function ShowtimeRequestPage() {
 
   const handleStartDateChange = (nextStart: string) => {
     setStartDate(nextStart);
-    if (nextStart && endDate && endDate < nextStart) {
+    if (!nextStart) {
+      showNotice('Vui lòng chọn ngày bắt đầu.');
+    } else if (nextStart < todayDate) {
+      showNotice('Ngày bắt đầu không được ở trong quá khứ.');
+    } else if (endDate && endDate < nextStart) {
       showNotice('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.');
     } else if (toastMessage) {
       setToastMessage('');
@@ -203,20 +221,19 @@ export function ShowtimeRequestPage() {
   };
 
   const togglePresetTime = (time: string) => {
-    setPreferredTimes((prev) => {
-      if (prev.includes(time)) {
-        if (toastMessage) setToastMessage('');
-        return prev.filter((item) => item !== time);
-      }
-      if (prev.length >= maxSlots) {
-        showNotice(
-          `Số suất mỗi ngày là ${maxSlots}, bạn chỉ có thể chọn tối đa ${maxSlots} khung giờ.`,
-        );
-        return prev;
-      }
+    if (preferredTimes.includes(time)) {
       if (toastMessage) setToastMessage('');
-      return [...prev, time].sort();
-    });
+      setPreferredTimes((prev) => prev.filter((item) => item !== time));
+      return;
+    }
+    if (preferredTimes.length >= maxSlots) {
+      showNotice(
+        `Số suất mỗi ngày là ${maxSlots}, bạn chỉ có thể chọn tối đa ${maxSlots} khung giờ.`,
+      );
+      return;
+    }
+    if (toastMessage) setToastMessage('');
+    setPreferredTimes((prev) => (prev.includes(time) ? prev : [...prev, time].sort()));
   };
 
   const addCustomTime = () => {
@@ -339,12 +356,17 @@ export function ShowtimeRequestPage() {
         {!loading && !loadError && approvedMovies.length === 0 && (
           <div className="distributor-error-box">
             <p>
-              Bạn chưa có phim nào ở trạng thái Đã duyệt (Approved) để xin suất chiếu. Hãy gửi hồ sơ
-              phim và chờ Quản trị viên phê duyệt trước.
+              Bạn chưa có phim nào ở trạng thái Đã duyệt để xin suất chiếu. Hãy gửi hồ sơ phim và
+              chờ Quản trị viên phê duyệt trước.
             </p>
-            <Button type="button" variant="outline" onClick={() => navigate(backPath)}>
-              Quay lại Cổng Nhà phân phối
-            </Button>
+            <div className="distributor-empty-actions">
+              <Button type="button" onClick={() => navigate('/distributor/movies/new')}>
+                Gửi hồ sơ phim mới
+              </Button>
+              <Button type="button" variant="outline" onClick={() => navigate(backPath)}>
+                Quay lại Cổng Nhà phân phối
+              </Button>
+            </div>
           </div>
         )}
 
@@ -384,6 +406,7 @@ export function ShowtimeRequestPage() {
                     className={`distributor-select ${fieldErrors.startDate ? 'is-invalid' : ''}`}
                     type="date"
                     value={startDate}
+                    min={todayDate}
                     onChange={(e) => handleStartDateChange(e.target.value)}
                     disabled={submitting}
                     aria-invalid={Boolean(fieldErrors.startDate)}
@@ -405,7 +428,7 @@ export function ShowtimeRequestPage() {
                     className={`distributor-select ${fieldErrors.endDate ? 'is-invalid' : ''}`}
                     type="date"
                     value={endDate}
-                    min={startDate}
+                    min={startDate || todayDate}
                     onChange={(e) => handleEndDateChange(e.target.value)}
                     disabled={submitting}
                     aria-invalid={Boolean(fieldErrors.endDate)}

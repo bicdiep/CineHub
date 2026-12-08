@@ -7,6 +7,17 @@ export type ShowtimeRequestStatus = (typeof SHOWTIME_REQUEST_STATUSES)[number];
 export const SUBMISSION_TYPES = ['ALL', 'MOVIE', 'SHOWTIME_REQUEST'] as const;
 export type SubmissionTypeFilter = (typeof SUBMISSION_TYPES)[number];
 
+export interface ScheduledShowtimeSlot {
+  id: string;
+  roomId: string;
+  roomName: string;
+  screenType: string;
+  /** ISO 8601 timestamp with +07:00 offset (Asia/Ho_Chi_Minh). */
+  startTime: string;
+  /** ISO 8601 timestamp with +07:00 offset (Asia/Ho_Chi_Minh). */
+  endTime: string;
+}
+
 export interface ShowtimeRequestItem {
   id: string;
   movieId: string;
@@ -24,6 +35,7 @@ export interface ShowtimeRequestItem {
   reviewedAt: string | null;
   /** ISO 8601 timestamp with +07:00 offset (Asia/Ho_Chi_Minh). */
   createdAt: string;
+  scheduledShowtimes?: ScheduledShowtimeSlot[];
 }
 
 export interface DistributorSubmissionItem {
@@ -43,10 +55,41 @@ export interface DistributorSubmissionItem {
   preferredTimes?: string[];
   showingsPerDay?: number;
   notes?: string | null;
+  scheduledShowtimes?: ScheduledShowtimeSlot[];
+}
+
+export type ShowtimeRequestStatusFilter = 'ALL' | ShowtimeRequestStatus;
+
+export interface ShowtimeRequestListQuery {
+  page: number;
+  size: number;
+  status: ShowtimeRequestStatusFilter;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface ShowtimeRequestStatusCounts {
+  ALL: number;
+  PENDING: number;
+  ACCEPTED: number;
+  REJECTED: number;
+  SCHEDULED: number;
+}
+
+export interface ShowtimeRequestPage {
+  items: ShowtimeRequestItem[];
+  page: number;
+  size: number;
+  totalItems: number;
+  counts: ShowtimeRequestStatusCounts;
 }
 
 export type ShowtimeRequestErrorCode =
-  'VALIDATION_ERROR' | 'DISTRIBUTOR_NOT_ACTIVE' | 'MOVIE_NOT_FOUND' | 'MOVIE_NOT_APPROVED';
+  | 'VALIDATION_ERROR'
+  | 'DISTRIBUTOR_NOT_ACTIVE'
+  | 'MOVIE_NOT_FOUND'
+  | 'MOVIE_NOT_APPROVED'
+  | 'DUPLICATE_SHOWTIME_REQUEST';
 
 export class ShowtimeRequestError extends Error {
   constructor(
@@ -62,6 +105,21 @@ export class ShowtimeRequestError extends Error {
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_HH_MM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const vietnamDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Returns current YYYY-MM-DD in Asia/Ho_Chi_Minh regardless of server TZ. */
+export function todayInVietnam(now: Date = new Date()): string {
+  const parts = vietnamDateFormatter.formatToParts(now);
+  const get = (t: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
 
 export function isValidIsoDate(value: string): boolean {
   if (!ISO_DATE_RE.test(value)) return false;
@@ -85,8 +143,8 @@ export function serializePreferredTimes(times: string[]): string {
 export function parsePreferredTimes(raw: string | null | undefined): string[] {
   if (!raw) return [];
   const trimmed = raw.trim();
-  if (!trimmed) return [];
-  if (trimmed.startsWith('[')) {
+  if (!trimmed || trimmed === 'null') return [];
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
     try {
       const parsed: unknown = JSON.parse(trimmed);
       if (Array.isArray(parsed)) {
@@ -95,7 +153,9 @@ export function parsePreferredTimes(raw: string | null | undefined): string[] {
           .map((item) => item.trim())
           .filter(Boolean);
       }
+      return [];
     } catch {
+      if (trimmed.startsWith('{')) return [];
       // Fall through to comma-separated fallback.
     }
   }
@@ -123,7 +183,7 @@ const createShowtimeRequestSchema = z
           .trim()
           .regex(TIME_HH_MM_RE, 'Khung giờ mong muốn phải theo định dạng HH:mm (ví dụ 18:00)'),
       )
-      .max(10, 'Tối đa 10 khung giờ mong muốn')
+      .max(20, 'Tối đa 20 khung giờ mong muốn')
       .optional()
       .default([]),
     screeningsPerDay: z
@@ -161,7 +221,10 @@ export interface CreateShowtimeRequestInput {
   notes: string | null;
 }
 
-export function parseCreateShowtimeRequestInput(rawBody: unknown): CreateShowtimeRequestInput {
+export function parseCreateShowtimeRequestInput(
+  rawBody: unknown,
+  todayDate: string = todayInVietnam(),
+): CreateShowtimeRequestInput {
   const result = createShowtimeRequestSchema.safeParse(rawBody);
   if (!result.success) {
     const fields = Array.from(
@@ -170,6 +233,15 @@ export function parseCreateShowtimeRequestInput(rawBody: unknown): CreateShowtim
     const firstMessage =
       result.error.issues[0]?.message ?? 'Dữ liệu yêu cầu suất chiếu không hợp lệ.';
     throw new ShowtimeRequestError(400, 'VALIDATION_ERROR', firstMessage, fields);
+  }
+
+  if (result.data.preferredStartDate < todayDate) {
+    throw new ShowtimeRequestError(
+      400,
+      'VALIDATION_ERROR',
+      'Ngày bắt đầu không được ở trong quá khứ (theo giờ Việt Nam).',
+      ['preferredStartDate'],
+    );
   }
 
   const dedupedTimes = Array.from(new Set(result.data.preferredTimes));
@@ -183,6 +255,94 @@ export function parseCreateShowtimeRequestInput(rawBody: unknown): CreateShowtim
     screeningsPerDay: result.data.screeningsPerDay,
     notes: normalizedNotes,
   };
+}
+
+export const DEFAULT_SHOWTIME_REQUEST_PAGE_SIZE = 20;
+export const MAX_SHOWTIME_REQUEST_PAGE_SIZE = 100;
+
+export function parseListShowtimeRequestsQuery(rawQuery: unknown): ShowtimeRequestListQuery {
+  const q = (rawQuery && typeof rawQuery === 'object' ? rawQuery : {}) as Record<string, unknown>;
+
+  let page = 1;
+  if (q.page !== undefined && q.page !== '') {
+    const n = Number(q.page);
+    if (!Number.isInteger(n) || n < 1) {
+      throw new ShowtimeRequestError(
+        400,
+        'VALIDATION_ERROR',
+        'Tham số page phải là số nguyên dương.',
+        ['page'],
+      );
+    }
+    page = n;
+  }
+
+  let size = DEFAULT_SHOWTIME_REQUEST_PAGE_SIZE;
+  if (q.size !== undefined && q.size !== '') {
+    const n = Number(q.size);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_SHOWTIME_REQUEST_PAGE_SIZE) {
+      throw new ShowtimeRequestError(
+        400,
+        'VALIDATION_ERROR',
+        `Tham số size phải là số nguyên từ 1 đến ${MAX_SHOWTIME_REQUEST_PAGE_SIZE}.`,
+        ['size'],
+      );
+    }
+    size = n;
+  }
+
+  let status: ShowtimeRequestStatusFilter = 'ALL';
+  if (q.status !== undefined && q.status !== '') {
+    const s = String(q.status).trim().toUpperCase();
+    if (s !== 'ALL' && !(SHOWTIME_REQUEST_STATUSES as readonly string[]).includes(s)) {
+      throw new ShowtimeRequestError(
+        400,
+        'VALIDATION_ERROR',
+        'Tham số status chỉ chấp nhận ALL, PENDING, ACCEPTED, REJECTED hoặc SCHEDULED.',
+        ['status'],
+      );
+    }
+    status = s as ShowtimeRequestStatusFilter;
+  }
+
+  let dateFrom: string | undefined;
+  if (q.dateFrom !== undefined && q.dateFrom !== '') {
+    const df = String(q.dateFrom).trim();
+    if (!isValidIsoDate(df)) {
+      throw new ShowtimeRequestError(
+        400,
+        'VALIDATION_ERROR',
+        'Tham số dateFrom phải đúng định dạng YYYY-MM-DD.',
+        ['dateFrom'],
+      );
+    }
+    dateFrom = df;
+  }
+
+  let dateTo: string | undefined;
+  if (q.dateTo !== undefined && q.dateTo !== '') {
+    const dt = String(q.dateTo).trim();
+    if (!isValidIsoDate(dt)) {
+      throw new ShowtimeRequestError(
+        400,
+        'VALIDATION_ERROR',
+        'Tham số dateTo phải đúng định dạng YYYY-MM-DD.',
+        ['dateTo'],
+      );
+    }
+    dateTo = dt;
+  }
+
+  if (dateFrom && dateTo && dateTo < dateFrom) {
+    throw new ShowtimeRequestError(
+      400,
+      'VALIDATION_ERROR',
+      'Tham số dateTo phải lớn hơn hoặc bằng dateFrom.',
+      ['dateTo'],
+    );
+  }
+
+  return { page, size, status, ...(dateFrom ? { dateFrom } : {}), ...(dateTo ? { dateTo } : {}) };
 }
 
 export function parseSubmissionTypeFilter(rawType: unknown): SubmissionTypeFilter {

@@ -37,6 +37,15 @@ export interface FilmSubmissionPayload {
   isDraft: boolean;
 }
 
+export interface ScheduledShowtimeSlot {
+  id: string;
+  roomId: string;
+  roomName: string;
+  screenType: string;
+  startTime: string;
+  endTime: string;
+}
+
 export interface ShowtimeRequestItem {
   id: string;
   movieId: string;
@@ -52,6 +61,31 @@ export interface ShowtimeRequestItem {
   reviewedByName: string | null;
   reviewedAt: string | null;
   createdAt: string;
+  scheduledShowtimes?: ScheduledShowtimeSlot[];
+}
+
+export interface ShowtimeRequestStatusCounts {
+  ALL: number;
+  PENDING: number;
+  ACCEPTED: number;
+  REJECTED: number;
+  SCHEDULED: number;
+}
+
+export interface ShowtimeRequestPage {
+  items: ShowtimeRequestItem[];
+  page: number;
+  size: number;
+  totalItems: number;
+  counts: ShowtimeRequestStatusCounts;
+}
+
+export interface FetchShowtimeRequestsParams {
+  page?: number;
+  size?: number;
+  status?: 'ALL' | ShowtimeRequestStatus;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 export interface CreateShowtimeRequestPayload {
@@ -63,9 +97,18 @@ export interface CreateShowtimeRequestPayload {
   notes: string | null;
 }
 
-export function fetchOwnShowtimeRequests(): Promise<ShowtimeRequestItem[]> {
-  return apiRequest<{ items: ShowtimeRequestItem[] }>('/distributor/showtime-requests').then(
-    (res) => res.items,
+export function fetchOwnShowtimeRequests(
+  params: FetchShowtimeRequestsParams = {},
+): Promise<ShowtimeRequestPage> {
+  const qs = new URLSearchParams();
+  if (params.page !== undefined) qs.set('page', String(params.page));
+  if (params.size !== undefined) qs.set('size', String(params.size));
+  if (params.status && params.status !== 'ALL') qs.set('status', params.status);
+  if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
+  if (params.dateTo) qs.set('dateTo', params.dateTo);
+  const query = qs.toString();
+  return apiRequest<ShowtimeRequestPage>(
+    `/distributor/showtime-requests${query ? `?${query}` : ''}`,
   );
 }
 
@@ -132,7 +175,7 @@ export function extractDistributorErrorMessage(error: unknown, fallback: string)
       return 'Không thể kết nối máy chủ. Vui lòng thử lại.';
     }
     if (error.code === 'DISTRIBUTOR_NOT_ACTIVE') {
-      return 'Tài khoản Nhà phát hành của bạn chưa ở trạng thái Đang hoạt động (Active).';
+      return 'Tài khoản Nhà phát hành của bạn chưa ở trạng thái Đang hoạt động.';
     }
     if (error.code === 'MOVIE_TITLE_DUPLICATE') {
       return 'Bạn đã có một bộ phim với tên này. Vui lòng chọn tên khác.';
@@ -142,6 +185,9 @@ export function extractDistributorErrorMessage(error: unknown, fallback: string)
     }
     if (error.code === 'MOVIE_NOT_APPROVED') {
       return 'Chỉ được gửi yêu cầu suất chiếu cho phim đã được Quản trị viên phê duyệt.';
+    }
+    if (error.code === 'DUPLICATE_SHOWTIME_REQUEST') {
+      return 'Phim này đã có yêu cầu suất chiếu đang chờ duyệt trùng khoảng ngày.';
     }
     if (error.code === 'PAYLOAD_TOO_LARGE') {
       return 'Ảnh poster vượt quá dung lượng tối đa 5 MB.';

@@ -1,13 +1,24 @@
 import type { Pool } from 'pg';
 import type { AuthContext } from '../accounts-permissions/accounts.types.js';
+import { formatVietnamIso } from './approval.repository.js';
 import type { IShowtimeRequestRepository } from './showtime-request.repository.js';
 import {
   parseCreateShowtimeRequestInput,
+  parseListShowtimeRequestsQuery,
   parseSubmissionTypeFilter,
   serializePreferredTimes,
   ShowtimeRequestError,
 } from './showtime-request.types.js';
-import type { DistributorSubmissionItem, ShowtimeRequestItem } from './showtime-request.types.js';
+import type {
+  DistributorSubmissionItem,
+  ShowtimeRequestItem,
+  ShowtimeRequestPage,
+} from './showtime-request.types.js';
+
+function formatViDateFromIso(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-');
+  return d && m && y ? `${d}/${m}/${y}` : isoDate;
+}
 
 export class ShowtimeRequestService {
   constructor(
@@ -40,7 +51,7 @@ export class ShowtimeRequestService {
     try {
       await tx.query('BEGIN');
 
-      const movie = await this.repo.findOwnMovieForRequest(tx, actor.userId, input.movieId);
+      const movie = await this.repo.findOwnMovieForRequest(tx, actor.userId, input.movieId, true);
       if (!movie) {
         throw new ShowtimeRequestError(
           404,
@@ -54,8 +65,23 @@ export class ShowtimeRequestService {
         throw new ShowtimeRequestError(
           422,
           'MOVIE_NOT_APPROVED',
-          'Chỉ được gửi yêu cầu suất chiếu cho phim đã được Quản trị viên phê duyệt (Approved).',
+          'Chỉ được gửi yêu cầu suất chiếu cho phim đã được Quản trị viên phê duyệt.',
           ['movieId'],
+        );
+      }
+
+      const hasOverlap = await this.repo.hasOverlappingPendingRequest(
+        tx,
+        input.movieId,
+        input.preferredStartDate,
+        input.preferredEndDate,
+      );
+      if (hasOverlap) {
+        throw new ShowtimeRequestError(
+          409,
+          'DUPLICATE_SHOWTIME_REQUEST',
+          'Phim này đã có yêu cầu suất chiếu đang chờ duyệt trùng khoảng ngày.',
+          ['preferredStartDate', 'preferredEndDate'],
         );
       }
 
@@ -89,7 +115,7 @@ export class ShowtimeRequestService {
         adminIds,
         requestId,
         'SHOWTIME_REQUEST_SUBMITTED',
-        `Nhà phát hành vừa gửi yêu cầu suất chiếu cho phim "${movie.title}" (${input.preferredStartDate} đến ${input.preferredEndDate}).`,
+        `Nhà phát hành vừa gửi yêu cầu suất chiếu cho phim "${movie.title}" (${formatViDateFromIso(input.preferredStartDate)} đến ${formatViDateFromIso(input.preferredEndDate)}).`,
       );
 
       const created = await this.repo.findShowtimeRequestById(tx, actor.userId, requestId);
@@ -109,7 +135,7 @@ export class ShowtimeRequestService {
         reviewedBy: null,
         reviewedByName: null,
         reviewedAt: null,
-        createdAt: new Date().toISOString(),
+        createdAt: formatVietnamIso(new Date()),
       };
 
       return {
@@ -125,10 +151,14 @@ export class ShowtimeRequestService {
     }
   }
 
-  /** UC13: List showtime requests created by the active distributor. */
-  async listOwnShowtimeRequests(actor: AuthContext): Promise<ShowtimeRequestItem[]> {
+  /** UC13: List showtime requests created by the active distributor with Page<T> & filters. */
+  async listOwnShowtimeRequests(
+    actor: AuthContext,
+    rawQuery?: unknown,
+  ): Promise<ShowtimeRequestPage> {
     this.assertActiveDistributor(actor);
-    return this.repo.listDistributorShowtimeRequests(this.pool, actor.userId);
+    const query = parseListShowtimeRequestsQuery(rawQuery);
+    return this.repo.listDistributorShowtimeRequests(this.pool, actor.userId, query);
   }
 
   /** UC13 (F5.4): Unified list of distributor movies and showtime requests. */

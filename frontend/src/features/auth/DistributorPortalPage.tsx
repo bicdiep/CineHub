@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { navigate } from '../../app/router.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
@@ -11,8 +11,9 @@ import {
 import type {
   DistributorMovie,
   DistributorMovieStatus,
-  ShowtimeRequestItem,
+  ShowtimeRequestPage,
   ShowtimeRequestStatus,
+  ShowtimeRequestStatusCounts,
 } from '../distributor/distributorApi.js';
 import { DistributorStatusNotice } from './StatusNotice.js';
 import { useAuth } from './AuthContext.js';
@@ -39,6 +40,104 @@ const SHOWTIME_TAB_ORDER: { key: ShowtimeTab; label: string }[] = [
 function formatViDate(isoDate: string): string {
   const [y, m, d] = isoDate.split('-');
   return y && m && d ? `${d}/${m}/${y}` : isoDate;
+}
+
+const vnDateTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function formatViDateTime(isoTimestamp: string): string {
+  const dt = new Date(isoTimestamp);
+  if (Number.isNaN(dt.getTime())) return isoTimestamp;
+  const parts = vnDateTimeFormatter.formatToParts(dt);
+  const get = (t: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
+}
+
+function formatSlotDateTime(isoTimestamp: string): { date: string; time: string } {
+  const dt = new Date(isoTimestamp);
+  if (Number.isNaN(dt.getTime())) return { date: isoTimestamp.slice(0, 10), time: '' };
+  const parts = vnDateTimeFormatter.formatToParts(dt);
+  const get = (t: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === t)?.value ?? '';
+  return {
+    date: `${get('day')}/${get('month')}/${get('year')}`,
+    time: `${get('hour')}:${get('minute')}`,
+  };
+}
+
+function ShowtimeStatusIcon({ status }: { status: ShowtimeRequestStatus }) {
+  if (status === 'ACCEPTED') {
+    return (
+      <svg
+        className="distributor-badge-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+    );
+  }
+  if (status === 'SCHEDULED') {
+    return (
+      <svg
+        className="distributor-badge-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
+      </svg>
+    );
+  }
+  if (status === 'REJECTED') {
+    return (
+      <svg
+        className="distributor-badge-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="distributor-badge-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
 }
 
 const STATUS_BADGE: Record<DistributorMovieStatus, { label: string }> = {
@@ -128,9 +227,11 @@ export function DistributorPortalPage() {
   const status = session?.distributorStatus;
   const locked = status !== 'ACTIVE';
   const [movies, setMovies] = useState<DistributorMovie[] | null>(null);
-  const [showtimeRequests, setShowtimeRequests] = useState<ShowtimeRequestItem[] | null>(null);
+  const [requestPageData, setRequestPageData] = useState<ShowtimeRequestPage | null>(null);
   const [loadError, setLoadError] = useState('');
   const [showtimeLoadError, setShowtimeLoadError] = useState('');
+  const [moviesReloadKey, setMoviesReloadKey] = useState(0);
+  const [requestsReloadKey, setRequestsReloadKey] = useState(0);
   const [activeView, setActiveView] = useState<PortalView>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('requested') === '1' || params.get('tab') === 'requests'
@@ -139,6 +240,16 @@ export function DistributorPortalPage() {
   });
   const [activeTab, setActiveTab] = useState<StatusTab>('ALL');
   const [activeShowtimeTab, setActiveShowtimeTab] = useState<ShowtimeTab>('ALL');
+  const [requestPage, setRequestPage] = useState(1);
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
+  const moviesTabId = useId();
+  const requestsTabId = useId();
+  const moviesPanelId = useId();
+  const requestsPanelId = useId();
+  const filterFromId = useId();
+  const filterToId = useId();
+
   const [toastMessage, setToastMessage] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('submitted') === '1') {
@@ -156,19 +267,22 @@ export function DistributorPortalPage() {
     return null;
   });
   const loadingMovies = !locked && movies === null && !loadError;
-  const loadingRequests = !locked && showtimeRequests === null && !showtimeLoadError;
+  const loadingRequests = !locked && requestPageData === null && !showtimeLoadError;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (
-      params.has('submitted') ||
-      params.has('requested') ||
-      params.has('title') ||
-      params.has('tab')
-    ) {
-      window.history.replaceState(null, '', window.location.pathname);
+    if (params.has('submitted') || params.has('requested') || params.has('title')) {
+      const nextTab =
+        params.get('requested') === '1' || params.get('tab') === 'requests' ? '?tab=requests' : '';
+      window.history.replaceState(null, '', `${window.location.pathname}${nextTab}`);
     }
   }, []);
+
+  const switchPortalView = (nextView: PortalView) => {
+    setActiveView(nextView);
+    const nextSearch = nextView === 'REQUESTS' ? '?tab=requests' : '';
+    window.history.replaceState(null, '', `${window.location.pathname}${nextSearch}`);
+  };
 
   useEffect(() => {
     if (locked) return;
@@ -190,12 +304,25 @@ export function DistributorPortalPage() {
           extractDistributorErrorMessage(error, 'Không thể tải danh sách hồ sơ phim của bạn.'),
         );
       });
+    return () => {
+      active = false;
+    };
+  }, [locked, clearSession, moviesReloadKey]);
 
-    fetchOwnShowtimeRequests()
-      .then((items) => {
+  useEffect(() => {
+    if (locked) return;
+    let active = true;
+    fetchOwnShowtimeRequests({
+      page: requestPage,
+      size: 20,
+      status: activeShowtimeTab,
+      dateFrom: filterDateFrom || undefined,
+      dateTo: filterDateTo || undefined,
+    })
+      .then((pageData) => {
         if (!active) return;
         setShowtimeLoadError('');
-        setShowtimeRequests(items);
+        setRequestPageData(pageData);
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -211,32 +338,32 @@ export function DistributorPortalPage() {
     return () => {
       active = false;
     };
-  }, [locked, clearSession]);
+  }, [
+    locked,
+    clearSession,
+    requestPage,
+    activeShowtimeTab,
+    filterDateFrom,
+    filterDateTo,
+    requestsReloadKey,
+  ]);
 
   const approvedMovies = useMemo(
     () => (movies ?? []).filter((m) => m.status === 'APPROVED'),
     [movies],
   );
 
-  const showtimeCounts = useMemo(() => {
-    const map: Record<ShowtimeTab, number> = {
-      ALL: showtimeRequests?.length ?? 0,
-      PENDING: 0,
-      ACCEPTED: 0,
-      SCHEDULED: 0,
-      REJECTED: 0,
-    };
-    for (const r of showtimeRequests ?? []) {
-      map[r.status] += 1;
-    }
-    return map;
-  }, [showtimeRequests]);
-
-  const visibleRequests = useMemo(() => {
-    if (!showtimeRequests) return [];
-    if (activeShowtimeTab === 'ALL') return showtimeRequests;
-    return showtimeRequests.filter((r) => r.status === activeShowtimeTab);
-  }, [showtimeRequests, activeShowtimeTab]);
+  const showtimeCounts: ShowtimeRequestStatusCounts = requestPageData?.counts ?? {
+    ALL: 0,
+    PENDING: 0,
+    ACCEPTED: 0,
+    REJECTED: 0,
+    SCHEDULED: 0,
+  };
+  const visibleRequests = requestPageData?.items ?? [];
+  const totalRequestPages = requestPageData
+    ? Math.max(1, Math.ceil(requestPageData.totalItems / requestPageData.size))
+    : 1;
 
   const counts = useMemo(() => {
     const map: Record<StatusTab, number> = {
@@ -276,21 +403,25 @@ export function DistributorPortalPage() {
           <div className="portal-feature-bar">
             <div className="portal-view-bar" role="tablist" aria-label="Chuyển mục quản lý">
               <button
+                id={moviesTabId}
                 type="button"
                 role="tab"
                 aria-selected={activeView === 'MOVIES'}
+                aria-controls={moviesPanelId}
                 className={`portal-view-btn ${activeView === 'MOVIES' ? 'is-active' : ''}`}
-                onClick={() => setActiveView('MOVIES')}
+                onClick={() => switchPortalView('MOVIES')}
               >
                 <span>Hồ sơ phim</span>
                 <span className="portal-tab-badge sr-tabular">{counts.ALL}</span>
               </button>
               <button
+                id={requestsTabId}
                 type="button"
                 role="tab"
                 aria-selected={activeView === 'REQUESTS'}
+                aria-controls={requestsPanelId}
                 className={`portal-view-btn ${activeView === 'REQUESTS' ? 'is-active' : ''}`}
-                onClick={() => setActiveView('REQUESTS')}
+                onClick={() => switchPortalView('REQUESTS')}
               >
                 <span>Yêu cầu suất chiếu</span>
                 <span className="portal-tab-badge sr-tabular">{showtimeCounts.ALL}</span>
@@ -365,7 +496,12 @@ export function DistributorPortalPage() {
           </div>
 
           {activeView === 'MOVIES' && (
-            <section className="distributor-film-list-section" aria-label="Hồ sơ phim của tôi">
+            <section
+              id={moviesPanelId}
+              role="tabpanel"
+              aria-labelledby={moviesTabId}
+              className="distributor-film-list-section"
+            >
               <div className="portal-section-head">
                 <h2>Hồ sơ phim của tôi</h2>
                 {movies && movies.length > 0 && (
@@ -398,8 +534,20 @@ export function DistributorPortalPage() {
               )}
               {!loadingMovies && loadError && (
                 <div className="distributor-error-box" role="alert">
-                  <span aria-hidden="true">(!) </span>
-                  {loadError}
+                  <span>
+                    <span aria-hidden="true">(!) </span>
+                    {loadError}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-outline distributor-retry-btn"
+                    onClick={() => {
+                      setLoadError('');
+                      setMoviesReloadKey((k) => k + 1);
+                    }}
+                  >
+                    Thử lại
+                  </button>
                 </div>
               )}
               {!loadingMovies && !loadError && movies && movies.length === 0 && (
@@ -499,12 +647,14 @@ export function DistributorPortalPage() {
 
           {activeView === 'REQUESTS' && (
             <section
+              id={requestsPanelId}
+              role="tabpanel"
+              aria-labelledby={requestsTabId}
               className="distributor-film-list-section"
-              aria-label="Yêu cầu suất chiếu của tôi"
             >
               <div className="portal-section-head">
                 <h2>Yêu cầu suất chiếu của tôi</h2>
-                {showtimeRequests && showtimeRequests.length > 0 && (
+                {(showtimeCounts.ALL > 0 || filterDateFrom || filterDateTo) && (
                   <div
                     className="portal-tabs"
                     role="tablist"
@@ -517,15 +667,64 @@ export function DistributorPortalPage() {
                         role="tab"
                         aria-selected={activeShowtimeTab === tab.key}
                         className={`portal-tab-btn ${activeShowtimeTab === tab.key ? 'is-active' : ''}`}
-                        onClick={() => setActiveShowtimeTab(tab.key)}
+                        onClick={() => {
+                          setActiveShowtimeTab(tab.key);
+                          setRequestPage(1);
+                        }}
                       >
                         <span>{tab.label}</span>
-                        <span className="portal-tab-badge">{showtimeCounts[tab.key]}</span>
+                        <span className="portal-tab-badge sr-tabular">
+                          {showtimeCounts[tab.key]}
+                        </span>
                       </button>
                     ))}
                   </div>
                 )}
               </div>
+
+              {(showtimeCounts.ALL > 0 || filterDateFrom || filterDateTo) && (
+                <div className="sr-filter-bar" aria-label="Lọc yêu cầu suất chiếu theo khoảng ngày">
+                  <div className="sr-filter-field">
+                    <label htmlFor={filterFromId}>Từ ngày</label>
+                    <input
+                      id={filterFromId}
+                      type="date"
+                      value={filterDateFrom}
+                      max={filterDateTo || undefined}
+                      onChange={(e) => {
+                        setFilterDateFrom(e.target.value);
+                        setRequestPage(1);
+                      }}
+                    />
+                  </div>
+                  <div className="sr-filter-field">
+                    <label htmlFor={filterToId}>Đến ngày</label>
+                    <input
+                      id={filterToId}
+                      type="date"
+                      value={filterDateTo}
+                      min={filterDateFrom || undefined}
+                      onChange={(e) => {
+                        setFilterDateTo(e.target.value);
+                        setRequestPage(1);
+                      }}
+                    />
+                  </div>
+                  {(filterDateFrom || filterDateTo) && (
+                    <button
+                      type="button"
+                      className="btn btn-outline sr-filter-clear"
+                      onClick={() => {
+                        setFilterDateFrom('');
+                        setFilterDateTo('');
+                        setRequestPage(1);
+                      }}
+                    >
+                      Xóa lọc ngày
+                    </button>
+                  )}
+                </div>
+              )}
 
               {loadingRequests && (
                 <p className="distributor-note" role="status">
@@ -534,71 +733,169 @@ export function DistributorPortalPage() {
               )}
               {!loadingRequests && showtimeLoadError && (
                 <div className="distributor-error-box" role="alert">
-                  <span aria-hidden="true">(!) </span>
-                  {showtimeLoadError}
+                  <span>
+                    <span aria-hidden="true">(!) </span>
+                    {showtimeLoadError}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-outline distributor-retry-btn"
+                    onClick={() => {
+                      setShowtimeLoadError('');
+                      setRequestsReloadKey((k) => k + 1);
+                    }}
+                  >
+                    Thử lại
+                  </button>
                 </div>
               )}
               {!loadingRequests &&
                 !showtimeLoadError &&
-                showtimeRequests &&
-                showtimeRequests.length === 0 && (
-                  <p className="distributor-note">
-                    Chưa có yêu cầu suất chiếu nào. Với các phim đã được duyệt, bạn có thể nhấn “Xin
-                    suất chiếu” để đề xuất lịch chiếu với Quản trị viên.
-                  </p>
+                requestPageData &&
+                showtimeCounts.ALL === 0 &&
+                !filterDateFrom &&
+                !filterDateTo && (
+                  <div className="distributor-empty-block">
+                    <p className="distributor-note">
+                      Chưa có yêu cầu suất chiếu nào. Với các phim đã được duyệt, bạn có thể nhấn
+                      “Xin suất chiếu” để đề xuất lịch chiếu với Quản trị viên.
+                    </p>
+                    {approvedMovies.length === 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-outline distributor-edit-btn"
+                        onClick={() => navigate('/distributor/movies/new')}
+                      >
+                        Gửi hồ sơ phim mới
+                      </button>
+                    )}
+                  </div>
                 )}
               {!loadingRequests &&
                 !showtimeLoadError &&
-                showtimeRequests &&
-                showtimeRequests.length > 0 &&
+                requestPageData &&
+                (showtimeCounts.ALL > 0 || filterDateFrom || filterDateTo) &&
                 visibleRequests.length === 0 && (
                   <p className="distributor-note" role="status">
-                    Không có yêu cầu suất chiếu nào ở trạng thái “
-                    {SHOWTIME_TAB_ORDER.find((t) => t.key === activeShowtimeTab)?.label}”.
+                    Không có yêu cầu suất chiếu nào phù hợp với bộ lọc hiện tại.
                   </p>
                 )}
               {!loadingRequests && !showtimeLoadError && visibleRequests.length > 0 && (
-                <ul className="sr-request-list">
-                  {visibleRequests.map((req) => {
-                    const badge = SHOWTIME_BADGE[req.status];
-                    return (
-                      <li key={req.id} className="sr-request-card">
-                        <div className="sr-request-top">
-                          <h3 className="sr-request-title" title={req.movieTitle}>
-                            {req.movieTitle}
-                          </h3>
-                          <span className={badge.className}>{badge.label}</span>
-                        </div>
-                        <div className="sr-request-meta">
-                          <span className="sr-meta-item">
-                            {formatViDate(req.dateFrom)} – {formatViDate(req.dateTo)}
-                          </span>
-                          <span className="sr-meta-item sr-tabular">
-                            {req.showingsPerDay} suất/ngày
-                          </span>
-                        </div>
-                        {req.preferredTimes.length > 0 && (
-                          <div className="sr-request-times" aria-label="Khung giờ mong muốn">
-                            {req.preferredTimes.map((time) => (
-                              <span key={time} className="sr-time-badge sr-tabular">
-                                {time}
-                              </span>
-                            ))}
+                <>
+                  <ul className="sr-request-list">
+                    {visibleRequests.map((req) => {
+                      const badge = SHOWTIME_BADGE[req.status];
+                      return (
+                        <li key={req.id} className="sr-request-card">
+                          <div className="sr-request-top">
+                            <h3 className="sr-request-title" title={req.movieTitle}>
+                              {req.movieTitle}
+                            </h3>
+                            <span className={badge.className}>
+                              <ShowtimeStatusIcon status={req.status} />
+                              {badge.label}
+                            </span>
                           </div>
-                        )}
-                        {req.notes && <p className="sr-request-notes">Ghi chú: {req.notes}</p>}
-                        {req.status === 'REJECTED' && req.rejectReason && (
-                          <p className="distributor-card-reason" role="note">
-                            Lý do từ chối: {req.rejectReason}
-                          </p>
-                        )}
-                        {req.reviewedByName && (
-                          <p className="sr-request-reviewer">Người duyệt: {req.reviewedByName}</p>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                          <div className="sr-request-meta">
+                            <span className="sr-meta-item">
+                              {formatViDate(req.dateFrom)} – {formatViDate(req.dateTo)}
+                            </span>
+                            <span className="sr-meta-item sr-tabular">
+                              {req.showingsPerDay} suất/ngày
+                            </span>
+                          </div>
+                          {req.preferredTimes.length > 0 && (
+                            <div className="sr-request-times" aria-label="Khung giờ mong muốn">
+                              {req.preferredTimes.map((time) => (
+                                <span key={time} className="sr-time-badge sr-tabular">
+                                  {time}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {req.notes && <p className="sr-request-notes">Ghi chú: {req.notes}</p>}
+                          {req.status === 'SCHEDULED' && (
+                            <div className="sr-scheduled-slots">
+                              <p className="sr-scheduled-heading">Suất chiếu đã xếp lịch:</p>
+                              {req.scheduledShowtimes && req.scheduledShowtimes.length > 0 ? (
+                                <ul className="sr-scheduled-list">
+                                  {req.scheduledShowtimes.map((slot) => {
+                                    const { date, time } = formatSlotDateTime(slot.startTime);
+                                    return (
+                                      <li key={slot.id} className="sr-scheduled-item sr-tabular">
+                                        <span>
+                                          {date} {time}
+                                        </span>
+                                        <span className="sr-scheduled-room">{slot.roomName}</span>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              ) : (
+                                <p className="sr-request-notes">
+                                  Đang đồng bộ danh sách suất chiếu.
+                                </p>
+                              )}
+                            </div>
+                          )}
+                          {req.status === 'REJECTED' && req.rejectReason && (
+                            <p className="distributor-card-reason" role="note">
+                              Lý do từ chối: {req.rejectReason}
+                            </p>
+                          )}
+                          {(req.reviewedByName || req.reviewedAt) && (
+                            <p className="sr-request-reviewer">
+                              {req.reviewedByName ? `Người duyệt: ${req.reviewedByName}` : ''}
+                              {req.reviewedByName && req.reviewedAt ? ' — ' : ''}
+                              {req.reviewedAt
+                                ? `Ngày duyệt: ${formatViDateTime(req.reviewedAt)}`
+                                : ''}
+                            </p>
+                          )}
+                          {req.status === 'REJECTED' && (
+                            <div className="distributor-card-actions">
+                              <button
+                                type="button"
+                                className="btn btn-outline distributor-edit-btn"
+                                onClick={() =>
+                                  navigate(
+                                    `/distributor/showtime-requests/new?movieId=${encodeURIComponent(req.movieId)}&from=requests`,
+                                  )
+                                }
+                              >
+                                Tạo yêu cầu mới
+                              </button>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {requestPageData && totalRequestPages > 1 && (
+                    <nav className="sr-pagination" aria-label="Phân trang yêu cầu suất chiếu">
+                      <button
+                        type="button"
+                        className="btn btn-outline sr-page-btn"
+                        disabled={requestPage <= 1}
+                        onClick={() => setRequestPage((p) => Math.max(1, p - 1))}
+                      >
+                        Trang trước
+                      </button>
+                      <span className="sr-page-info sr-tabular">
+                        Trang {requestPage} / {totalRequestPages} ({requestPageData.totalItems} yêu
+                        cầu)
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-outline sr-page-btn"
+                        disabled={requestPage >= totalRequestPages}
+                        onClick={() => setRequestPage((p) => Math.min(totalRequestPages, p + 1))}
+                      >
+                        Trang sau
+                      </button>
+                    </nav>
+                  )}
+                </>
               )}
             </section>
           )}
