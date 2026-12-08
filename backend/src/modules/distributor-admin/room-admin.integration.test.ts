@@ -525,7 +525,7 @@ describe(
         const demoSql = readFileSync(join(rootDir, 'database/seeds/demo.sql'), 'utf8');
         const dummyHashes = JSON.stringify({ '*': 'hash-all' });
         const demoFilms = readFileSync(join(rootDir, 'database/seeds/movies-source.json'), 'utf8');
-        for (let run = 0; run < 2; run += 1) {
+        const runSeed = async () => {
           const tx = await seedPool.connect();
           try {
             await tx.query('BEGIN');
@@ -533,10 +533,15 @@ describe(
             await tx.query(`SELECT set_config('cinehub_demo.films', $1, true)`, [demoFilms]);
             await tx.query(demoSql);
             await tx.query('COMMIT');
+          } catch (error) {
+            await tx.query('ROLLBACK');
+            throw error;
           } finally {
             tx.release();
           }
-        }
+        };
+        await runSeed();
+        await runSeed();
 
         const demoCounts = await seedPool.query<{ rooms: string; layouts: string; pinned: string }>(
           `SELECT (SELECT count(*) FROM rooms WHERE name LIKE 'Demo R%')::text AS rooms,
@@ -578,6 +583,10 @@ describe(
         assert.equal(c.ticket_mismatch, '0');
         assert.equal(c.unsold_valid, '0');
         assert.equal(c.films_with_past_sales, '5');
+
+        // A demo room edited through UC17 stops the seed with a clear message, not P0002.
+        await seedPool.query(`UPDATE rooms SET grid_cols = 8 WHERE name = 'Demo R1'`);
+        await assert.rejects(runSeed(), /Existing demo room "Demo R1" was changed/);
       } finally {
         await seedPool.query(`DROP SCHEMA IF EXISTS "${seedSchema}" CASCADE`);
         await seedPool.end();

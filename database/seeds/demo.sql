@@ -200,15 +200,25 @@ BEGIN
   LOOP
     INSERT INTO rooms (name, screen_type, grid_rows, grid_cols, status)
     VALUES (room.name, room.screen_type, 3, 6, 'ACTIVE') ON CONFLICT (name) DO NOTHING;
-    SELECT id INTO STRICT room_key FROM rooms
+    -- A demo room edited through UC17 (other grid, screen type or status) is not reused: the
+    -- seats and showtimes below assume the 3 x 6 layout.
+    SELECT id INTO room_key FROM rooms
     WHERE name = room.name AND status = 'ACTIVE' AND grid_rows = 3 AND grid_cols = 6
       AND screen_type = room.screen_type;
+    IF room_key IS NULL THEN
+      RAISE EXCEPTION 'Existing demo room "%" was changed (the seed needs it ACTIVE, %, 3 x 6). Rename that room or reset the database, then run the seed again.',
+        room.name, room.screen_type;
+    END IF;
 
     INSERT INTO room_seat_layouts (room_id, version, grid_rows, grid_cols, is_current, created_by)
     VALUES (room_key, 1, 3, 6, TRUE, admin_id)
     ON CONFLICT (room_id, version) DO NOTHING;
-    SELECT id INTO STRICT layout_key FROM room_seat_layouts
-    WHERE room_id = room_key AND is_current;
+    SELECT id INTO layout_key FROM room_seat_layouts
+    WHERE room_id = room_key AND is_current AND grid_rows = 3 AND grid_cols = 6;
+    IF layout_key IS NULL THEN
+      RAISE EXCEPTION 'The seat layout of demo room "%" was changed (the seed needs 3 x 6). Rename that room or reset the database, then run the seed again.',
+        room.name;
+    END IF;
 
     INSERT INTO seats (room_id, layout_id, row_label, seat_number, seat_type_id, grid_row, grid_col, col_span)
     SELECT room_key, layout_key, layout.label, col, t.id, layout.grid_row,

@@ -40,7 +40,8 @@ async function resolvePosters(films) {
   for (const film of films) {
     posters[film.title] = film.poster_source;
     if (!url) continue;
-    const publicUrl = `${url}/storage/v1/object/public/${bucket}/${film.poster_file}`;
+    const file = encodeURIComponent(film.poster_file);
+    const publicUrl = `${url}/storage/v1/object/public/${bucket}/${file}`;
     const found = await fetch(publicUrl, { method: 'HEAD', signal: AbortSignal.timeout(15000) })
       .then((r) => r.ok)
       .catch(() => false);
@@ -57,20 +58,17 @@ async function resolvePosters(films) {
       const type = source.headers.get('content-type') ?? '';
       if (!source.ok || !/^image\/(jpeg|png)/.test(type))
         throw new Error(`HTTP ${source.status} ${type}`);
-      const upload = await fetch(
-        `${url}/storage/v1/object/${bucket}/${encodeURIComponent(film.poster_file)}`,
-        {
-          method: 'POST',
-          headers: {
-            authorization: `Bearer ${key}`,
-            apikey: key,
-            'content-type': type,
-            'x-upsert': 'true',
-          },
-          body: new Uint8Array(await source.arrayBuffer()),
-          signal: AbortSignal.timeout(30000),
+      const upload = await fetch(`${url}/storage/v1/object/${bucket}/${file}`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${key}`,
+          apikey: key,
+          'content-type': type,
+          'x-upsert': 'true',
         },
-      );
+        body: new Uint8Array(await source.arrayBuffer()),
+        signal: AbortSignal.timeout(30000),
+      });
       if (!upload.ok) throw new Error(`upload HTTP ${upload.status} ${await upload.text()}`);
       posters[film.title] = publicUrl;
       console.log(`Poster uploaded to the bucket: ${film.poster_file}`);
