@@ -20,6 +20,7 @@ import { PolicyPage } from '../features/catalog/PolicyPage.js';
 import { SearchPage } from '../features/catalog/SearchPage.js';
 import { ShowtimesPage } from '../features/catalog/ShowtimesPage.js';
 import { FilmSubmissionPage } from '../features/distributor/FilmSubmissionPage.js';
+import { RevenuePage } from '../features/distributor/RevenuePage.js';
 import { ShowtimeRequestPage } from '../features/distributor/ShowtimeRequestPage.js';
 import { Link } from './Link.js';
 import { matchPath, navigate, usePath } from './router.js';
@@ -223,11 +224,13 @@ function Routes() {
   const distributorNewShowtimeRequest =
     path === '/distributor/showtime-requests/new' || path === '/distributor/showtime-requests/new/';
   const distributorEditMovie = matchPath('/distributor/movies/:id/edit', path);
+  const distributorRevenue = path === '/distributor/revenue' || path === '/distributor/revenue/';
   const distributorRoute =
     path === '/distributor' ||
     path === '/distributor/' ||
     distributorNewMovie ||
     distributorNewShowtimeRequest ||
+    distributorRevenue ||
     Boolean(distributorEditMovie);
   // UC03: every signed-in role has a profile, so this page needs a session but no particular role.
   const profile = path === '/profile' || path === '/profile/';
@@ -267,6 +270,9 @@ function Routes() {
   }
   if (adminApprovals) {
     return guarded ? null : <AdminPortalPage />;
+  }
+  if (distributorRevenue) {
+    return guarded ? null : <RevenuePage />;
   }
   if (distributorNewMovie) {
     return guarded ? null : <FilmSubmissionPage />;

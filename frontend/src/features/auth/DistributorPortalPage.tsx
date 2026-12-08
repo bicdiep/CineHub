@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
+import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
@@ -394,6 +395,11 @@ export function DistributorPortalPage() {
             Quản lý hồ sơ phim, yêu cầu suất chiếu và theo dõi trạng thái phê duyệt.
           </p>
         </div>
+        {!locked && (
+          <Link to="/distributor/revenue" className="btn btn-outline">
+            Doanh thu
+          </Link>
+        )}
       </header>
 
       {status && status !== 'ACTIVE' && <DistributorStatusNotice status={status} />}

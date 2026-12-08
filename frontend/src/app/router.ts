@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
  * /history, /history/:bookingId
  * Paths: /, /search, /login, /register, /distributor, /profile, /admin, /admin/distributors,
  * /admin/movies, /admin/rooms, /admin/pricing, /movies/:id, /movies/:id/showtimes,
- * /showtimes/:id/seats
+ * /showtimes/:id/seats, /distributor/revenue
  */
 export function navigate(path: string, replace = false) {
   const previousPath = window.location.pathname;

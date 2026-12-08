@@ -6,6 +6,7 @@
 @import './features/admin/room-admin.css';
 @import './features/admin/pricing-admin.css';
 @import './features/distributor/distributor.css';
+@import './features/distributor/revenue.css';
 
 :root {
   font-family: var(--font-family-base);
