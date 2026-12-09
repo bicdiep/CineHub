@@ -57,8 +57,83 @@ export interface SalesSummary {
   };
 }
 
+export interface RoomSales extends SalesFigures {
+  roomId: string;
+  roomName: string;
+}
+
+export interface CinemaSalesCriteria extends SalesCriteria {
+  roomId: string | null;
+}
+
+export interface CinemaSalesSummary extends SalesSummary {
+  byRoom: RoomSales[];
+  options: SalesSummary['options'] & {
+    rooms: { roomId: string; roomName: string }[];
+  };
+}
+
+export type TicketAuditStatus = 'VALID' | 'CANCELLED';
+
+export interface AdminTicketsCriteria {
+  keyword: string | null;
+  status: TicketAuditStatus | null;
+  movieId: string | null;
+  roomId: string | null;
+  showtimeId: string | null;
+  from: string | null;
+  to: string | null;
+  page: number;
+  size: number;
+}
+
+export interface AdminTicketItem {
+  ticketId: string;
+  bookingId: string;
+  bookingCode: string;
+  customerName: string;
+  customerEmail: string;
+  movieId: string;
+  movieTitle: string;
+  showtimeId: string;
+  startTime: string;
+  roomId: string;
+  roomName: string;
+  screenType: string;
+  seatLabel: string;
+  seatType: SeatTypeCode;
+  unitPrice: string;
+  qrCode: string;
+  status: TicketAuditStatus;
+  paidAt: string;
+  cancelledAt: string | null;
+}
+
+export interface AdminTicketDetail extends AdminTicketItem {
+  customerPhone: string | null;
+  bookingTotalAmount: string;
+  bookingStatus: TicketAuditStatus;
+  ticketStatus: TicketAuditStatus;
+  endTime: string;
+  paymentMethod: string | null;
+}
+
+export interface AdminTicketsPage {
+  items: AdminTicketItem[];
+  page: number;
+  size: number;
+  totalItems: number;
+  counts: {
+    VALID: number;
+    CANCELLED: number;
+  };
+}
+
 export interface IBookingSalesRead {
   getOwnedRevenue(distributorId: string, criteria: SalesCriteria): Promise<SalesSummary>;
+  getCinemaSales(criteria: CinemaSalesCriteria): Promise<CinemaSalesSummary>;
+  listAdminTickets(criteria: AdminTicketsCriteria): Promise<AdminTicketsPage>;
+  getAdminTicketById(ticketId: string): Promise<AdminTicketDetail | undefined>;
 }
 
 /** One group of paid tickets sharing a sale day, a showtime and a ticket type. */
@@ -74,6 +149,10 @@ export interface SalesRow {
   revenue: string;
 }
 
+export interface CinemaSalesRow extends SalesRow {
+  room_id: string;
+}
+
 const SEAT_TYPES: SeatTypeCode[] = ['STANDARD', 'VIP', 'COUPLE'];
 
 interface Bucket<T> {
@@ -82,7 +161,11 @@ interface Bucket<T> {
   revenue: bigint;
 }
 
-function groupBy<T>(rows: SalesRow[], key: (row: SalesRow) => string, info: (row: SalesRow) => T) {
+function groupBy<T, R extends SalesRow = SalesRow>(
+  rows: R[],
+  key: (row: R) => string,
+  info: (row: R) => T,
+) {
   const buckets = new Map<string, Bucket<T>>();
   for (const row of rows) {
     const id = key(row);
@@ -164,6 +247,96 @@ export function summarizeSales(
   };
 }
 
+export function summarizeCinemaSales(
+  rows: CinemaSalesRow[],
+  filter: Pick<CinemaSalesCriteria, 'movieId' | 'roomId' | 'showtimeId'>,
+): CinemaSalesSummary {
+  const selected = rows.filter(
+    (row) =>
+      (filter.movieId === null || row.movie_id === filter.movieId) &&
+      (filter.roomId === null || row.room_id === filter.roomId) &&
+      (filter.showtimeId === null || row.showtime_id === filter.showtimeId),
+  );
+  const base = summarizeSales(selected, { movieId: null, showtimeId: null });
+  const movieInfo = (row: CinemaSalesRow) => ({ movieId: row.movie_id, title: row.movie_title });
+  const roomInfo = (row: CinemaSalesRow) => ({ roomId: row.room_id, roomName: row.room_name });
+
+  return {
+    ...base,
+    byRoom: groupBy(selected, (row) => row.room_id, roomInfo)
+      .sort(byRevenue)
+      .map(figures),
+    options: {
+      movies: groupBy(rows, (row) => row.movie_id, movieInfo)
+        .map((bucket) => bucket.info)
+        .sort((a, b) => a.title.localeCompare(b.title, 'vi')),
+      rooms: groupBy(rows, (row) => row.room_id, roomInfo)
+        .map((bucket) => bucket.info)
+        .sort((a, b) => a.roomName.localeCompare(b.roomName, 'vi')),
+      showtimes: groupBy(rows, (row) => row.showtime_id, showtimeInfo)
+        .map((bucket) => bucket.info)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+    },
+  };
+}
+
+interface AdminTicketSqlRow {
+  ticket_id: string;
+  booking_id: string;
+  booking_code: string;
+  customer_name: string;
+  customer_email: string;
+  customer_phone?: string | null;
+  movie_id: string;
+  movie_title: string;
+  showtime_id: string;
+  start_time: Date;
+  end_time?: Date;
+  room_id: string;
+  room_name: string;
+  screen_type: string;
+  seat_label: string;
+  seat_type: SeatTypeCode;
+  unit_price: string;
+  qr_code: string;
+  ticket_status: TicketAuditStatus;
+  booking_status: TicketAuditStatus;
+  booking_total_amount?: string;
+  paid_at: Date;
+  cancelled_at: Date | null;
+  payment_method?: string | null;
+}
+
+function escapeLike(input: string): string {
+  return input.replace(/[\\%_]/g, '\\$&');
+}
+
+function mapAdminTicketItem(row: AdminTicketSqlRow): AdminTicketItem {
+  const effectiveStatus: TicketAuditStatus =
+    row.ticket_status === 'VALID' && row.booking_status === 'VALID' ? 'VALID' : 'CANCELLED';
+  return {
+    ticketId: row.ticket_id,
+    bookingId: row.booking_id,
+    bookingCode: row.booking_code,
+    customerName: row.customer_name,
+    customerEmail: row.customer_email,
+    movieId: row.movie_id,
+    movieTitle: row.movie_title,
+    showtimeId: row.showtime_id,
+    startTime: row.start_time.toISOString(),
+    roomId: row.room_id,
+    roomName: row.room_name,
+    screenType: row.screen_type,
+    seatLabel: row.seat_label,
+    seatType: row.seat_type,
+    unitPrice: row.unit_price,
+    qrCode: row.qr_code,
+    status: effectiveStatus,
+    paidAt: row.paid_at.toISOString(),
+    cancelledAt: row.cancelled_at ? row.cancelled_at.toISOString() : null,
+  };
+}
+
 export class PgBookingSalesRead implements IBookingSalesRead {
   constructor(private readonly pool: Pool) {}
 
@@ -192,5 +365,206 @@ export class PgBookingSalesRead implements IBookingSalesRead {
       [distributorId, criteria.from, criteria.to],
     );
     return summarizeSales(rows, criteria);
+  }
+
+  /**
+   * UC21 Cinema-wide sales aggregates: uses the exact same SAD 4.4 / UC14 rules
+   * (VALID ticket & VALID booking, Vietnam calendar day of bookings.created_at, sum of unit_price).
+   */
+  async getCinemaSales(criteria: CinemaSalesCriteria): Promise<CinemaSalesSummary> {
+    const { rows } = await this.pool.query<CinemaSalesRow>(
+      `SELECT m.id::text AS movie_id,
+              m.title AS movie_title,
+              s.id::text AS showtime_id,
+              s.start_time,
+              r.id::text AS room_id,
+              r.name AS room_name,
+              to_char(b.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS sale_date,
+              st.code AS seat_type,
+              count(*)::int AS tickets,
+              sum(t.unit_price)::text AS revenue
+         FROM movies m
+         JOIN showtimes s ON s.movie_id = m.id
+         JOIN tickets t ON t.showtime_id = s.id AND t.status = 'VALID'
+         JOIN bookings b ON b.id = t.booking_id AND b.status = 'VALID'
+         JOIN rooms r ON r.id = s.room_id
+         JOIN seat_types st ON st.id = t.seat_type_id
+        WHERE b.created_at >= ($1::date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
+          AND b.created_at <  ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
+        GROUP BY m.id, m.title, s.id, s.start_time, r.id, r.name, sale_date, st.code`,
+      [criteria.from, criteria.to],
+    );
+    return summarizeCinemaSales(rows, criteria);
+  }
+
+  /** UC25 Read-only ticket audit list: 20 per page, keyword search & filters, VALID/CANCELLED. */
+  async listAdminTickets(criteria: AdminTicketsCriteria): Promise<AdminTicketsPage> {
+    const params: unknown[] = [];
+    const baseWhere: string[] = [];
+
+    if (criteria.keyword) {
+      params.push(`%${escapeLike(criteria.keyword)}%`);
+      const p = `$${params.length}`;
+      baseWhere.push(
+        `(b.booking_code ILIKE ${p} ESCAPE '\\'
+          OR u.full_name ILIKE ${p} ESCAPE '\\'
+          OR u.email ILIKE ${p} ESCAPE '\\'
+          OR m.title ILIKE ${p} ESCAPE '\\'
+          OR t.qr_code ILIKE ${p} ESCAPE '\\')`,
+      );
+    }
+    if (criteria.movieId) {
+      params.push(criteria.movieId);
+      baseWhere.push(`m.id = $${params.length}`);
+    }
+    if (criteria.roomId) {
+      params.push(criteria.roomId);
+      baseWhere.push(`r.id = $${params.length}`);
+    }
+    if (criteria.showtimeId) {
+      params.push(criteria.showtimeId);
+      baseWhere.push(`s.id = $${params.length}`);
+    }
+    if (criteria.from && criteria.to) {
+      params.push(criteria.from);
+      const pFrom = `$${params.length}`;
+      params.push(criteria.to);
+      const pTo = `$${params.length}`;
+      baseWhere.push(
+        `b.created_at >= (${pFrom}::date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
+         AND b.created_at < (${pTo}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'`,
+      );
+    }
+
+    const baseWhereSql = baseWhere.length > 0 ? `WHERE ${baseWhere.join(' AND ')}` : '';
+    const statusFilterSql =
+      criteria.status === 'VALID'
+        ? `t.status = 'VALID' AND b.status = 'VALID'`
+        : criteria.status === 'CANCELLED'
+          ? `(t.status = 'CANCELLED' OR b.status = 'CANCELLED')`
+          : null;
+    const fullWhere = [...baseWhere, ...(statusFilterSql ? [statusFilterSql] : [])];
+    const fullWhereSql = fullWhere.length > 0 ? `WHERE ${fullWhere.join(' AND ')}` : '';
+
+    const joins = `
+      FROM tickets t
+      JOIN bookings b ON b.id = t.booking_id
+      JOIN users u ON u.id = b.user_id
+      JOIN showtimes s ON s.id = t.showtime_id
+      JOIN movies m ON m.id = s.movie_id
+      JOIN rooms r ON r.id = s.room_id
+      JOIN seats se ON se.id = t.seat_id
+      JOIN seat_types st ON st.id = t.seat_type_id`;
+
+    const countResult = await this.pool.query<{ valid_count: number; cancelled_count: number }>(
+      `SELECT count(*) FILTER (WHERE t.status = 'VALID' AND b.status = 'VALID')::int AS valid_count,
+              count(*) FILTER (WHERE t.status = 'CANCELLED' OR b.status = 'CANCELLED')::int AS cancelled_count
+         ${joins}
+         ${baseWhereSql}`,
+      params,
+    );
+    const counts = {
+      VALID: countResult.rows[0]?.valid_count ?? 0,
+      CANCELLED: countResult.rows[0]?.cancelled_count ?? 0,
+    };
+    const totalItems =
+      criteria.status === 'VALID'
+        ? counts.VALID
+        : criteria.status === 'CANCELLED'
+          ? counts.CANCELLED
+          : counts.VALID + counts.CANCELLED;
+
+    const offset = (criteria.page - 1) * criteria.size;
+    const dataParams = [...params, criteria.size, offset];
+    const limitParam = `$${params.length + 1}`;
+    const offsetParam = `$${params.length + 2}`;
+
+    const { rows } = await this.pool.query<AdminTicketSqlRow>(
+      `SELECT t.id::text AS ticket_id,
+              b.id::text AS booking_id,
+              b.booking_code,
+              u.full_name AS customer_name,
+              u.email AS customer_email,
+              m.id::text AS movie_id,
+              m.title AS movie_title,
+              s.id::text AS showtime_id,
+              s.start_time,
+              r.id::text AS room_id,
+              r.name AS room_name,
+              r.screen_type,
+              se.row_label || se.seat_number AS seat_label,
+              st.code AS seat_type,
+              t.unit_price::text AS unit_price,
+              t.qr_code,
+              t.status AS ticket_status,
+              b.status AS booking_status,
+              b.created_at AS paid_at,
+              b.cancelled_at
+         ${joins}
+         ${fullWhereSql}
+        ORDER BY b.created_at DESC, t.id DESC
+        LIMIT ${limitParam} OFFSET ${offsetParam}`,
+      dataParams,
+    );
+
+    return {
+      items: rows.map(mapAdminTicketItem),
+      page: criteria.page,
+      size: criteria.size,
+      totalItems,
+      counts,
+    };
+  }
+
+  /** UC25 Read-only single ticket audit detail. */
+  async getAdminTicketById(ticketId: string): Promise<AdminTicketDetail | undefined> {
+    const { rows } = await this.pool.query<AdminTicketSqlRow>(
+      `SELECT t.id::text AS ticket_id,
+              b.id::text AS booking_id,
+              b.booking_code,
+              u.full_name AS customer_name,
+              u.email AS customer_email,
+              u.phone AS customer_phone,
+              m.id::text AS movie_id,
+              m.title AS movie_title,
+              s.id::text AS showtime_id,
+              s.start_time,
+              s.end_time,
+              r.id::text AS room_id,
+              r.name AS room_name,
+              r.screen_type,
+              se.row_label || se.seat_number AS seat_label,
+              st.code AS seat_type,
+              t.unit_price::text AS unit_price,
+              t.qr_code,
+              t.status AS ticket_status,
+              b.status AS booking_status,
+              b.total_amount::text AS booking_total_amount,
+              b.created_at AS paid_at,
+              b.cancelled_at,
+              p.method AS payment_method
+         FROM tickets t
+         JOIN bookings b ON b.id = t.booking_id
+         JOIN users u ON u.id = b.user_id
+         JOIN showtimes s ON s.id = t.showtime_id
+         JOIN movies m ON m.id = s.movie_id
+         JOIN rooms r ON r.id = s.room_id
+         JOIN seats se ON se.id = t.seat_id
+         JOIN seat_types st ON st.id = t.seat_type_id
+         LEFT JOIN payments p ON p.booking_id = b.id
+        WHERE t.id = $1`,
+      [ticketId],
+    );
+    const row = rows[0];
+    if (!row) return undefined;
+    return {
+      ...mapAdminTicketItem(row),
+      customerPhone: row.customer_phone ?? null,
+      bookingTotalAmount: row.booking_total_amount ?? row.unit_price,
+      bookingStatus: row.booking_status,
+      ticketStatus: row.ticket_status,
+      endTime: row.end_time!.toISOString(),
+      paymentMethod: row.payment_method ?? null,
+    };
   }
 }
