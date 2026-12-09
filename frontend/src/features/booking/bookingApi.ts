@@ -34,6 +34,26 @@ export interface Ticket {
 /** UC09 step 3: VALID, PAST (the showtime has ended) or CANCELLED. */
 export type BookingDisplayStatus = 'VALID' | 'PAST' | 'CANCELLED';
 
+export type RefundStatus = 'PENDING' | 'COMPLETED';
+export interface Refund {
+  /** VND, decimal string. */
+  amount: string;
+  status: RefundStatus;
+}
+/** UC10 A2 (ALREADY_CANCELLED, SHOWTIME_PASSED) and A1 (WITHIN_CUTOFF). */
+export type CancellationBlock = 'ALREADY_CANCELLED' | 'SHOWTIME_PASSED' | 'WITHIN_CUTOFF';
+/** UC10 steps 2-3: can this booking be cancelled now, until when, and for how much. */
+export interface CancellationInfo {
+  allowed: boolean;
+  blockedBy: CancellationBlock | null;
+  /** The cancel_before_hours setting, 2 by default. */
+  cutoffHours: number;
+  /** Last moment to cancel (ISO). */
+  cutoffAt: string;
+  /** What a cancellation would refund now; null when it is not allowed. */
+  refundAmount: string | null;
+}
+
 export interface Booking {
   bookingId: string;
   bookingCode: string;
@@ -49,6 +69,10 @@ export interface Booking {
   screenType: string;
   startTime: string;
   tickets: Ticket[];
+  /** UC10: whether "Hủy đơn vé" is possible now (the server checks again when it is confirmed). */
+  cancellation: CancellationInfo;
+  /** The refund recorded when the booking was cancelled; null otherwise. */
+  refund: Refund | null;
 }
 
 /** Where "chọn lại ghế" leads. Change in this one place to match the seat-selection route. */
@@ -89,3 +113,25 @@ export const getMyBookings = () =>
   apiRequest<{ bookings: BookingListItem[] }>('/bookings/me').then((r) => r.bookings);
 
 export const getBooking = (bookingId: string) => apiRequest<Booking>(`/bookings/${bookingId}`);
+
+export interface CancelBookingResult {
+  bookingId: string;
+  bookingCode: string;
+  status: 'CANCELLED';
+  displayStatus: 'CANCELLED';
+  cancelledAt: string;
+  /** Tickets cancelled = seats freed. */
+  ticketsCancelled: number;
+  refund: Refund;
+  replayed: boolean;
+}
+
+/**
+ * UC10 step 5: cancels the WHOLE booking. `idempotencyKey` must stay the same for a retry of the
+ * same confirmation, so a lost answer never cancels or refunds twice.
+ */
+export const cancelBooking = (bookingId: string, idempotencyKey: string) =>
+  apiRequest<CancelBookingResult>(`/bookings/${bookingId}/cancel`, {
+    method: 'POST',
+    body: { idempotencyKey },
+  });
