@@ -1,0 +1,119 @@
+{
+  "task": "SCRUM-142",
+  "aut": {
+    "tag": "build-1",
+    "commit": "c9af18f676216def880517230edc6ae239602d9f",
+    "origin": "http://localhost:5173",
+    "database": "dedicated local cinehub142_build1_test on PostgreSQL 18.7; baseline migrations 001–007; no shared Supabase connection or seed"
+  },
+  "test_source_commit": "1893e36d335fdd9f7fb2b6170064b58debff5161",
+  "source_note": "Execution used these source files before their first commit; normalized source hashes verified identical to this commit. Subsequent commit adds evidence only.",
+  "tester": "Đoàn Hàm Triêm",
+  "operator": "Codex controlling Katalon Studio GUI",
+  "timezone": "Asia/Bangkok (UTC+07:00)",
+  "studio": "11.7.0",
+  "os": "Windows 11 64bit",
+  "browser": "Chrome 158.0.8127.108",
+  "driver": "ChromeDriver 158.0.8127.107",
+  "profile": "local-uc01 (ignored; baseUrl, autRoot, tester only)",
+  "suite": {
+    "run": "20261208_211731",
+    "started_utc": "2026-12-08T14:17:37.456Z",
+    "seconds": 40.968,
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "name": "Test Cases/UC01/TC-UC01-01_CustomerRegistration",
+        "status": "PASSED",
+        "seconds": 14.129
+      },
+      {
+        "name": "Test Cases/UC01/TC-UC01-02_DuplicateEmail",
+        "status": "PASSED",
+        "seconds": 15.511
+      },
+      {
+        "name": "Test Cases/UC01/TC-UC01-03_PasswordMismatch",
+        "status": "PASSED",
+        "seconds": 11.144
+      }
+    ]
+  },
+  "individuals": [
+    {
+      "name": "TC-UC01-01_CustomerRegistration",
+      "run": "20261208_212003_571",
+      "status": "PASSED",
+      "started_utc": "2026-12-08T14:20:08.487762700Z",
+      "ended_utc": "2026-12-08T14:20:22.227966300Z",
+      "seconds": 13.74,
+      "native_execution_sha256": "edbe669ac2a57b9e9c0c14cbcaa39772527bb354c219987fde22905ad4fc0d6e"
+    },
+    {
+      "name": "TC-UC01-02_DuplicateEmail",
+      "run": "20261208_211922_337",
+      "status": "PASSED",
+      "started_utc": "2026-12-08T14:19:26.901018100Z",
+      "ended_utc": "2026-12-08T14:19:45.585463500Z",
+      "seconds": 18.684,
+      "native_execution_sha256": "94238c0bb6251784eedac7d12103fa58d422ac518196ad8f0953d553bb76fcca"
+    },
+    {
+      "name": "TC-UC01-03_PasswordMismatch",
+      "run": "20261208_211852_058",
+      "status": "PASSED",
+      "started_utc": "2026-12-08T14:18:56.884077800Z",
+      "ended_utc": "2026-12-08T14:19:10.734610900Z",
+      "seconds": 13.85,
+      "native_execution_sha256": "4762cd688b61b4fd7b4dac26bc2e934cc1e5f0c526882c9dd1a67fad4011e525"
+    }
+  ],
+  "unique_scenarios": 3,
+  "notes": [
+    "Individual and suite executions cover the same 3 scenarios, not 6 different cases.",
+    "Suite and all 3 independent runs passed on the first actual execution.",
+    "Studio initially restored the old project with Cannot open the test case; dismissed and opened the SCRUM-142 checkout before any UC01 execution.",
+    "No post-UI/DB-change or integrated-main execution is claimed."
+  ],
+  "originals": {
+    "suite_junit_sha256": "b355360aedf9495a28dea666baf2a2ff063e3fb2c25385196e34524d7471cb4b",
+    "suite_execution_sha256": "826f37af6c2691b46d459df07e3cfe25526f58b652b374894249e8bf3ae0ed56"
+  },
+  "source_sha256_lf_normalized": {
+    "tests/katalon/.gitignore": "3e6fa047d5b16964654f9da4db0cc32e41daf7e3975cd33c438b6be87f4edb19",
+    "tests/katalon/CineHub.prj": "ba22c16695c9c6499d305d55790ae0ebdb17002c54d48aecb0b4cd24ba533ae2",
+    "tests/katalon/Include/config/log.properties": "706c22d9b4a693aefa3fd6afa4943c3ab82f3e52cf8811c013de324b3adbf346",
+    "tests/katalon/Keywords/cinehub/RegisterChecks.groovy": "bf872e4d89613c5c7e7507f72263c1058e1dd5c64655d93fc19d54fd51e901c9",
+    "tests/katalon/Object Repository/UC01/alert_error.rs": "8c3e16ce4fae018264354df07a3ea378702633303d51341e46c200b33753d0c5",
+    "tests/katalon/Object Repository/UC01/button_login.rs": "00de4a518782ad60bfed9764eada400d8a7b9c53125d14912804621d4b1ca7a5",
+    "tests/katalon/Object Repository/UC01/button_register.rs": "7a4b1fba4ec499bbf1e266f1ecc8c3867737caa1cd5b68689bbde9f2df09650c",
+    "tests/katalon/Object Repository/UC01/error_confirmPassword.rs": "89dbe84782d91bc9e1798a60623c950de9de4f7fd19a52e7f2399bdf007df635",
+    "tests/katalon/Object Repository/UC01/input_confirmPassword.rs": "f57700aa816699d24394990efa496f4d2816d35bb45d54c4b8a649090d4721c8",
+    "tests/katalon/Object Repository/UC01/input_email.rs": "fcca74ab7f6ef0667676a5f138beb158278bc0eb8bf9f8f2260e53016d1eefe8",
+    "tests/katalon/Object Repository/UC01/input_fullName.rs": "1d4894e7ce1b26e1c6a1fe88ef0c6058e1eb8cc6a6352d2547c1561de942bf4c",
+    "tests/katalon/Object Repository/UC01/input_loginPassword.rs": "4d344ad64b627ccb3d0192082bccc80884e05356c4f7fc8eeb550b4253d1af61",
+    "tests/katalon/Object Repository/UC01/input_password.rs": "1c225f5b67b73c59c7641da7e35db79c5eb7fb4249cfabd3688190ec47cbc899",
+    "tests/katalon/Object Repository/UC01/input_phone.rs": "a687a5f43700825b8b41431e392b01345050be3b5b06dd326849ca43ec4c4177",
+    "tests/katalon/Object Repository/UC01/notice_success.rs": "c0775e16df833968d53405f37d450e4991bd5bc18b62bca5dbd339fff1136827",
+    "tests/katalon/Object Repository/UC01/tab_customer.rs": "96a44f9dc61a548510d7bf69a473c301817f95c24d70907e9246a4f23241c905",
+    "tests/katalon/Profiles/build-1.glbl": "ef913364bb61a934863f764d595f40b2abf27fc096120ce09517e3c61c858f50",
+    "tests/katalon/Profiles/default.glbl": "7df5ade067b63baef01f02ea3063a46ec1fb9a1ff31a66bc57ca1b87ef96426b",
+    "tests/katalon/Scripts/UC01/TC-UC01-01_CustomerRegistration/Script1796730000001.groovy": "bc786be99274c6cdde1c9e8952302e7a979f46854e372b040d8a8bc3ca4fbdb7",
+    "tests/katalon/Scripts/UC01/TC-UC01-02_DuplicateEmail/Script1796730000002.groovy": "989950eb2db5c89bfafcc2f550bea9c253651cd89935f910857dd7ad9cf15512",
+    "tests/katalon/Scripts/UC01/TC-UC01-03_PasswordMismatch/Script1796730000003.groovy": "c138010fc393faaea301461f3d7ff51ed5680c8a12a06cc1a099329981fb09d3",
+    "tests/katalon/Test Cases/UC01/TC-UC01-01_CustomerRegistration.tc": "04da45476f0f81a8a5a1901f18b18691a1b50911ae2c0d5d3601b5c1e2049e97",
+    "tests/katalon/Test Cases/UC01/TC-UC01-02_DuplicateEmail.tc": "74a90ea478d7ebadf69ecad9cbd50e176627b489c80f7cb0afc7599273405988",
+    "tests/katalon/Test Cases/UC01/TC-UC01-03_PasswordMismatch.tc": "6d21b1acbe4886e6f11f91bc0f90565387bb85f7801d170e937312efc99cc858",
+    "tests/katalon/Test Suites/UC01_Build1.groovy": "120d8a9064b76cfc62763e708790cc751782b21a2a7e1d88c2db5ab80310a94e",
+    "tests/katalon/Test Suites/UC01_Build1.ts": "87ef795960fc4ef875f07573cfdc8a5a090706af4be541c8037c21bae84935a1",
+    "tests/katalon/UC01_README.md": "d4d7e6af21f52071b55d3a4b4dd6ec382e2da2ecf8d42d8d206babc1c0304dba"
+  },
+  "post_run_database_check": {
+    "synthetic_customer_accounts": 4,
+    "expected": "2 from suite + 1 from standalone success + 1 from standalone duplicate; mismatch attempts add no accounts",
+    "read_only": true
+  }
+}

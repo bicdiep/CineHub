@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exact PASSED records extracted from native individual execution0.log files. -->
+<individualOutcomeExcerpts>
+<record>
+  <date>2026-12-08T14:20:22.225967400Z</date>
+  <millis>1796739622225</millis>
+  <nanos>967400</nanos>
+  <sequence>278</sequence>
+  <level>PASSED</level>
+  <class>com.kms.katalon.core.logging.XmlKeywordLogger</class>
+  <method>logMessage</method>
+  <thread>1</thread>
+  <message>Test Cases/UC01/TC-UC01-01_CustomerRegistration</message>
+  <nestedLevel>1</nestedLevel>
+  <escapedJava>false</escapedJava>
+</record>
+<record>
+  <date>2026-12-08T14:19:45.584462800Z</date>
+  <millis>1796739585584</millis>
+  <nanos>462800</nanos>
+  <sequence>428</sequence>
+  <level>PASSED</level>
+  <class>com.kms.katalon.core.logging.XmlKeywordLogger</class>
+  <method>logMessage</method>
+  <thread>1</thread>
+  <message>Test Cases/UC01/TC-UC01-02_DuplicateEmail</message>
+  <nestedLevel>1</nestedLevel>
+  <escapedJava>false</escapedJava>
+</record>
+<record>
+  <date>2026-12-08T14:19:10.733107300Z</date>
+  <millis>1796739550733</millis>
+  <nanos>107300</nanos>
+  <sequence>312</sequence>
+  <level>PASSED</level>
+  <class>com.kms.katalon.core.logging.XmlKeywordLogger</class>
+  <method>logMessage</method>
+  <thread>1</thread>
+  <message>Test Cases/UC01/TC-UC01-03_PasswordMismatch</message>
+  <nestedLevel>1</nestedLevel>
+  <escapedJava>false</escapedJava>
+</record>
+</individualOutcomeExcerpts>

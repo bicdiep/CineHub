@@ -1,0 +1,138 @@
+{
+  "project": "cinehub-triem-test",
+  "project_ref": "xotmwrmodjzojqkorfdz",
+  "project_url": "https://xotmwrmodjzojqkorfdz.supabase.co",
+  "region": "Singapore",
+  "postgres": "17.12",
+  "schema": "current main schema.sql (001–010), 31 public tables",
+  "application_commit": "d9e2144b0687ca0b53d7bfd27520da273d16cc68",
+  "base_url": "http://localhost:5173",
+  "checked_at": "2026-12-08T15:14:48.806Z",
+  "seed_counts": {
+    "users": 12,
+    "new_uc01_customers": 2,
+    "movies": 12,
+    "rooms": 2,
+    "showtimes": 30,
+    "tickets": 138,
+    "stored_posters": 12
+  },
+  "storage": {
+    "avatars": "private",
+    "posters": "public",
+    "backend_configured": true,
+    "posterChecks": [
+      {
+        "file": "me-min.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "ebenezer.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "tham-tu-sieu-mong.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "dune-phan-mot.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "dau-truong-sinh-tu.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "amrum.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "godzilla-tru-khong.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "wildwood.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "pororo.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "phi-vu-bong-tuyet-vang.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "don-hang-ma-am.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      },
+      {
+        "file": "ky-bang-ha-diem-bung-no.jpg",
+        "status": 200,
+        "type": "image/jpeg"
+      }
+    ]
+  },
+  "admin_smoke": {
+    "login": 200,
+    "role": "ADMIN",
+    "logout": 204
+  },
+  "katalon": {
+    "studio": "11.7.0",
+    "browser": "Chrome 158.0.8127.108",
+    "driver": "158.0.8127.107",
+    "profile": "local-uc01 updated privately to point at the Supabase app checkout",
+    "run": "20261208_220747",
+    "started_utc": "2026-12-08T15:07:51.713Z",
+    "seconds": 43.125,
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "name": "Test Cases/UC01/TC-UC01-01_CustomerRegistration",
+        "status": "PASSED",
+        "seconds": 14.306
+      },
+      {
+        "name": "Test Cases/UC01/TC-UC01-02_DuplicateEmail",
+        "status": "PASSED",
+        "seconds": 16.368
+      },
+      {
+        "name": "Test Cases/UC01/TC-UC01-03_PasswordMismatch",
+        "status": "PASSED",
+        "seconds": 12.298
+      }
+    ],
+    "prior_setup_attempts": [
+      {
+        "run": "20261208_220455",
+        "outcome": "Stopped at preflight baseline mismatch before browser/business assertions"
+      },
+      {
+        "run": "20261208_220612",
+        "outcome": "Same preflight mismatch; Studio generated globals omitted the new optional field"
+      }
+    ],
+    "resolution": "Explicit frozen AUT commit recorded in ignored AUT .env.katalon; helper still checks exact HEAD and clean tracked files. Historical suite name UC01_Build1 retained; this run is current main on Supabase, not build-1.",
+    "helper_sha256": "6aa5d6afcc7bbc21e5915e2bf57c2bbc409b0c6e981d1675e64946c84741d731",
+    "native_junit_sha256": "d32d1cb92e85fa009e7bf0bf47f7bf9b18238a27b65a3d561ccc4604c49719a2"
+  },
+  "publication": {
+    "pr43": "closed, not merged; no new PR or push requested"
+  }
+}

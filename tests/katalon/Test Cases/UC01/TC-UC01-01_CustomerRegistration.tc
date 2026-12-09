@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+  <description>Create a unique Customer via UI, verify success notice, no auto-login, then Customer login.</description><name>TC-UC01-01_CustomerRegistration</name><tag>UC01,CH-124,SCRUM-142</tag>
+  <comment>Independent unique QA data; closes its own browser in finally.</comment>
+  <testCaseGuid>7b9b175e-3967-44e4-9185-535bc83a40df</testCaseGuid>
+</TestCaseEntity>
