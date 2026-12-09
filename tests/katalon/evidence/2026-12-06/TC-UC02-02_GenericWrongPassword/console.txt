@@ -1,0 +1,66 @@
+[0.023s][warning][cds] Archived non-system classes are disabled because the java.system.class.loader property is specified (value = "groovy.lang.GroovyClassLoader"). To use archived non-system classes, this property must not be set
+2026-12-06 00:08:17.238 INFO  c.k.k.c.l.logback.LogbackConfigurator    - Logback default configuration initialized from: C:\Users\Admin\.katalon\packages\KS-11.7.0\configuration\org.eclipse.osgi\166\0\.cp\resources\logback\logback-execution.xml
+2026-12-06 00:08:17.244 INFO  c.k.k.c.l.logback.LogbackConfigurator    - Logback custom configuration initialized from: D:\CNPM_review\CineHub-CH106\tests\katalon\Include\config\log.properties
+2026-12-06 00:08:18.340 INFO  c.k.katalon.core.main.TestCaseExecutor   - --------------------
+2026-12-06 00:08:18.341 INFO  c.k.katalon.core.main.TestCaseExecutor   - START Test Cases/UC02/TC-UC02-02_GenericWrongPassword
+2026-12-06 00:08:19.371 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.preflight()
+2026-12-06 00:08:20.354 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - AUT checkout: build-1 / c9af18f676216def880517230edc6ae239602d9f; URL: http://localhost:5173
+2026-12-06 00:08:20.371 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Tester: Đoàn Hàm Triêm; run time: 2026-12-06T00:08:20.365575500+07:00
+2026-12-06 00:08:20.379 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Run the API and frontend from the verified AUT checkout; checkout validation alone cannot attest a remote server.
+2026-12-06 00:08:20.384 DEBUG t.TC-UC02-02_GenericWrongPassword        - 2: email = LoginChecks.required("customerEmail")
+2026-12-06 00:08:20.389 DEBUG t.TC-UC02-02_GenericWrongPassword        - 3: wrongPassword = LoginChecks.required("wrongPassword")
+2026-12-06 00:08:20.396 DEBUG t.TC-UC02-02_GenericWrongPassword        - 4: verifyNotEqual(wrongPassword, LoginChecks.required("customerPassword"))
+2026-12-06 00:08:20.419 DEBUG t.TC-UC02-02_GenericWrongPassword        - 5: try
+2026-12-06 00:08:20.421 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.openLogin()
+2026-12-06 00:08:20.689 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 00:08:20.700 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 00:08:20.731 WARN  c.k.k.core.webui.driver.DriverFactory    - The "Wait for network requests to finish" option is deprecated and can slow down execution. Smart Wait already waits for the target element to be ready.
+2026-12-06 00:08:20.779 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 00:08:23.527 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = 7b1e0de82591fcdda2259f2859b17a74
+2026-12-06 00:08:23.529 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 00:08:23.530 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 00:08:23.530 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 00:08:23.535 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 00:08:26.019 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 00:08:26.022 DEBUG t.TC-UC02-02_GenericWrongPassword        - 2: LoginChecks.submit(email, LoginChecks.required("customerPassword"))
+2026-12-06 00:08:27.881 DEBUG t.TC-UC02-02_GenericWrongPassword        - 3: LoginChecks.waitPath("/")
+2026-12-06 00:08:28.480 DEBUG t.TC-UC02-02_GenericWrongPassword        - 4: LoginChecks.assertSession(200, "CUSTOMER")
+2026-12-06 00:08:28.552 DEBUG t.TC-UC02-02_GenericWrongPassword        - 5: click(findTestObject("UC02/button_logout"))
+2026-12-06 00:08:29.427 DEBUG t.TC-UC02-02_GenericWrongPassword        - 6: waitForElementVisible(findTestObject("UC02/link_login"), TIMEOUT)
+2026-12-06 00:08:29.944 DEBUG t.TC-UC02-02_GenericWrongPassword        - 7: LoginChecks.assertSession(401, null)
+2026-12-06 00:08:29.972 DEBUG t.TC-UC02-02_GenericWrongPassword        - 6: Finally
+2026-12-06 00:08:29.975 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.close()
+2026-12-06 00:08:30.266 DEBUG t.TC-UC02-02_GenericWrongPassword        - 7: firstMessage =
+2026-12-06 00:08:30.268 DEBUG t.TC-UC02-02_GenericWrongPassword        - 8: try
+2026-12-06 00:08:30.269 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.openLogin()
+2026-12-06 00:08:30.271 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 00:08:30.271 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 00:08:30.274 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 00:08:31.673 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = a3bf51989292f1972b773f149f5b1fd9
+2026-12-06 00:08:31.675 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 00:08:31.676 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 00:08:31.676 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 00:08:31.677 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 00:08:33.819 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 00:08:33.823 DEBUG t.TC-UC02-02_GenericWrongPassword        - 2: LoginChecks.submit(email, wrongPassword)
+2026-12-06 00:08:35.629 DEBUG t.TC-UC02-02_GenericWrongPassword        - 3: firstMessage = LoginChecks.genericError()
+2026-12-06 00:08:36.836 DEBUG t.TC-UC02-02_GenericWrongPassword        - 4: LoginChecks.evidence("TC-UC02-02-wrong-password")
+2026-12-06 00:08:37.181 DEBUG t.TC-UC02-02_GenericWrongPassword        - 9: Finally
+2026-12-06 00:08:37.183 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.close()
+2026-12-06 00:08:37.448 DEBUG t.TC-UC02-02_GenericWrongPassword        - 10: try
+2026-12-06 00:08:37.449 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.openLogin()
+2026-12-06 00:08:37.451 INFO  c.k.k.core.webui.driver.DriverFactory    - Starting 'Chrome' driver
+2026-12-06 00:08:37.454 INFO  c.k.k.c.w.util.WebDriverPropertyUtil     - User set preference: ['args', '[--incognito]']
+2026-12-06 00:08:37.457 INFO  c.k.k.core.webui.driver.DriverFactory    - Action delay is set to 0 milliseconds
+2026-12-06 00:08:38.861 INFO  c.k.k.core.webui.driver.DriverFactory    - sessionId = df3daa80944d527a1a666a9b1ae0ba66
+2026-12-06 00:08:38.861 INFO  c.k.k.core.webui.driver.DriverFactory    - browser = Chrome 158.0.8127.108
+2026-12-06 00:08:38.862 INFO  c.k.k.core.webui.driver.DriverFactory    - platform = Windows 11
+2026-12-06 00:08:38.863 INFO  c.k.k.core.webui.driver.DriverFactory    - seleniumVersion = 4.46.0
+2026-12-06 00:08:38.863 INFO  c.k.k.core.webui.driver.DriverFactory    - proxyInformation = ProxyInformation { proxyOption=NO_PROXY, proxyServerType=HTTP, username=, password=********, proxyServerAddress=, proxyServerPort=0, executionList="", isApplyToDesiredCapabilities=true }
+2026-12-06 00:08:40.966 INFO  c.k.k.c.keyword.builtin.CommentKeyword   - Browser: chrome 158.0.8127.108
+2026-12-06 00:08:40.967 DEBUG t.TC-UC02-02_GenericWrongPassword        - 2: LoginChecks.submit("missing-" + UUID.randomUUID() + "@example.invalid", wrongPassword)
+2026-12-06 00:08:42.805 DEBUG t.TC-UC02-02_GenericWrongPassword        - 3: verifyEqual(LoginChecks.genericError(), firstMessage)
+2026-12-06 00:08:44.055 DEBUG t.TC-UC02-02_GenericWrongPassword        - 4: LoginChecks.evidence("TC-UC02-02-unknown-email")
+2026-12-06 00:08:44.375 DEBUG t.TC-UC02-02_GenericWrongPassword        - 11: Finally
+2026-12-06 00:08:44.378 DEBUG t.TC-UC02-02_GenericWrongPassword        - 1: LoginChecks.close()
+2026-12-06 00:08:44.752 INFO  c.k.katalon.core.main.TestCaseExecutor   - END Test Cases/UC02/TC-UC02-02_GenericWrongPassword
