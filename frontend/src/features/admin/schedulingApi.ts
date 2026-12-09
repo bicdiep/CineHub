@@ -17,11 +17,14 @@ export interface Showtime {
   filmEndTime: string;
   occupiedUntil: string;
   cleaningMinutes: number;
+  version?: string;
+  status?: 'SCHEDULED' | 'CANCELLED';
 }
 export interface Overview {
   movies: { id: string; title: string; durationMin: number }[];
   rooms: { id: string; name: string; screenType: string }[];
   showtimes: Showtime[];
+  cancelledShowtimes?: Showtime[];
   cleaningMinutesDefault: number;
   serverTime: string;
 }
@@ -59,6 +62,30 @@ export const saveSchedule = (drafts: ShowtimeDraft[]) =>
   apiRequest<{ data: BatchResult }>('/admin/showtimes', { method: 'POST', body: { drafts } }).then(
     (r) => r.data,
   );
+
+export interface ShowtimeDetail {
+  showtime: Showtime;
+  held: number;
+  sold: number;
+  canModify: boolean;
+}
+export const getShowtime = (id: string) =>
+  apiRequest<{ data: ShowtimeDetail }>(`/admin/showtimes/${encodeURIComponent(id)}`).then(
+    (r) => r.data,
+  );
+export const editShowtime = (
+  id: string,
+  body: { movieId: string; roomId: string; startTime: string; expectedVersion: string },
+) =>
+  apiRequest<{ data: { showtime: Showtime } }>(`/admin/showtimes/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body,
+  }).then((r) => r.data);
+export const cancelShowtime = (id: string, reason: string, expectedVersion: string) =>
+  apiRequest<{ data: { showtime: Showtime } }>(
+    `/admin/showtimes/${encodeURIComponent(id)}/cancel`,
+    { method: 'POST', body: { reason, expectedVersion } },
+  ).then((r) => r.data);
 
 export function repeatDrafts(
   movieId: string,

@@ -3,7 +3,15 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import type { AccountsModule } from '../accounts-permissions/accounts.module.js';
 import { SchedulingService } from './scheduling.service.js';
-import { batchSchema, draftSchema, parse, SchedulingError } from './scheduling.types.js';
+import {
+  batchSchema,
+  cancelShowtimeSchema,
+  databaseId,
+  draftSchema,
+  editShowtimeSchema,
+  parse,
+  SchedulingError,
+} from './scheduling.types.js';
 import { z } from 'zod';
 
 export function createSchedulingRouter(
@@ -23,6 +31,52 @@ export function createSchedulingRouter(
       next(error);
     }
   });
+  router.get('/admin/showtimes/:id', ...guard, async (req, res, next) => {
+    try {
+      res.json({
+        data: await service.getShowtime(parse(databaseId, String(req.params.id)), {
+          userId: req.auth!.userId,
+        }),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+  router.patch('/admin/showtimes/:id', ...guard, accounts.requireCsrf, async (req, res, next) => {
+    try {
+      res.json({
+        data: await service.editShowtime(
+          parse(databaseId, String(req.params.id)),
+          parse(editShowtimeSchema, req.body),
+          {
+            userId: req.auth!.userId,
+          },
+        ),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+  router.post(
+    '/admin/showtimes/:id/cancel',
+    ...guard,
+    accounts.requireCsrf,
+    async (req, res, next) => {
+      try {
+        res.json({
+          data: await service.cancelShowtime(
+            parse(databaseId, String(req.params.id)),
+            parse(cancelShowtimeSchema, req.body),
+            {
+              userId: req.auth!.userId,
+            },
+          ),
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
   router.get('/admin/scheduling/requests/:id', ...guard, async (req, res, next) => {
     try {
       res.json({
