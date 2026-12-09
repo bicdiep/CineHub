@@ -542,3 +542,206 @@
   gap: var(--space-2);
   min-width: 0;
 }
+
+/* UC21 & UC25: Admin sales statistics & read-only ticket audit */
+.admin-sales-portal {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.admin-sales-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: 0;
+}
+
+.revenue-totals dd.admin-kpi-subval {
+  font-size: var(--font-size-title-section);
+  line-height: 1.35;
+}
+
+.admin-tickets-filters {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.admin-tickets-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.admin-tickets-keyword-label {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-muted);
+}
+
+.admin-tickets-keyword-label input,
+.admin-tickets-dates input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-body);
+  color: var(--color-text-deep);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+.admin-tickets-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.admin-tickets-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.admin-tickets-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.admin-tickets-dates label {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 150px;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-muted);
+}
+
+.admin-ticket-item-main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-ticket-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-ticket-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-deep);
+}
+
+.admin-ticket-movie {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-deep);
+}
+
+.admin-ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.admin-ticket-customer {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.admin-ticket-price {
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-deep);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.admin-pagination-info {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-ticket-detail {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.admin-ticket-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.admin-ticket-detail-head h2 {
+  margin: 0;
+}
+
+.admin-ticket-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.admin-ticket-dl dt {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-muted);
+}
+
+.admin-ticket-dl dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-body);
+  color: var(--color-text-deep);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-ticket-qr-box {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.admin-ticket-qr-box h3 {
+  margin: 0;
+  font-size: var(--font-size-body);
+  color: var(--color-text-deep);
+}
+
+.admin-ticket-qr-token {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}

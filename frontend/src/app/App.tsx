@@ -3,6 +3,8 @@ import { AdminPortalPage } from '../features/admin/AdminPortalPage.js';
 import { AdminPricingPage } from '../features/admin/AdminPricingPage.js';
 import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AdminShowtimesPage } from '../features/admin/AdminShowtimesPage.js';
+import { AdminStatisticsPage } from '../features/admin/AdminStatisticsPage.js';
+import { AdminTicketsPage } from '../features/admin/AdminTicketsPage.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
@@ -112,7 +114,10 @@ function Header() {
                   (path.startsWith('/admin/') &&
                     !path.startsWith('/admin/rooms') &&
                     !path.startsWith('/admin/pricing') &&
-                    !path.startsWith('/admin/showtimes')),
+                    !path.startsWith('/admin/showtimes') &&
+                    !path.startsWith('/admin/reports') &&
+                    !path.startsWith('/admin/statistics') &&
+                    !path.startsWith('/admin/tickets')),
               )}
               aria-current={path === '/admin' ? 'page' : undefined}
             >
@@ -134,6 +139,26 @@ function Header() {
             </Link>
             <Link to="/admin/showtimes" className={navClass(path.startsWith('/admin/showtimes'))}>
               Lập lịch chiếu
+            </Link>
+            <Link
+              to="/admin/reports"
+              className={navClass(
+                path.startsWith('/admin/reports') || path.startsWith('/admin/statistics'),
+              )}
+              aria-current={
+                path.startsWith('/admin/reports') || path.startsWith('/admin/statistics')
+                  ? 'page'
+                  : undefined
+              }
+            >
+              Thống kê
+            </Link>
+            <Link
+              to="/admin/tickets"
+              className={navClass(path.startsWith('/admin/tickets'))}
+              aria-current={path.startsWith('/admin/tickets') ? 'page' : undefined}
+            >
+              Tra cứu vé
             </Link>
           </>
         )}
@@ -223,10 +248,18 @@ function Routes() {
   const adminRooms = path === '/admin/rooms' || path === '/admin/rooms/';
   const adminPricing = path === '/admin/pricing' || path === '/admin/pricing/';
   const adminShowtimes = path === '/admin/showtimes' || path === '/admin/showtimes/';
+  const adminReports =
+    path === '/admin/reports' ||
+    path === '/admin/reports/' ||
+    path === '/admin/statistics' ||
+    path === '/admin/statistics/';
+  const adminTickets = path === '/admin/tickets' || path === '/admin/tickets/';
   const adminApprovals =
     !adminRooms &&
     !adminPricing &&
     !adminShowtimes &&
+    !adminReports &&
+    !adminTickets &&
     (path === '/admin' || path.startsWith('/admin/'));
   const distributorNewMovie =
     path === '/distributor/movies/new' || path === '/distributor/movies/new/';
@@ -244,7 +277,7 @@ function Routes() {
   // UC03: every signed-in role has a profile, so this page needs a session but no particular role.
   const profile = path === '/profile' || path === '/profile/';
   const requiredRole =
-    adminRooms || adminPricing || adminShowtimes || adminApprovals
+    adminRooms || adminPricing || adminShowtimes || adminReports || adminTickets || adminApprovals
       ? 'ADMIN'
       : distributorRoute
         ? 'DISTRIBUTOR'
@@ -278,6 +311,8 @@ function Routes() {
     return guarded ? null : <AdminPricingPage />;
   }
   if (adminShowtimes) return guarded ? null : <AdminShowtimesPage />;
+  if (adminReports) return guarded ? null : <AdminStatisticsPage />;
+  if (adminTickets) return guarded ? null : <AdminTicketsPage />;
   if (adminApprovals) {
     return guarded ? null : <AdminPortalPage />;
   }
