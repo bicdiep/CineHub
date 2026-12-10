@@ -1957,9 +1957,10 @@ img.details-editorial-poster {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 0;
+  min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-full);
   border: 1.5px solid var(--color-border);
   background: var(--color-bg-surface);
@@ -1973,17 +1974,43 @@ img.details-editorial-poster {
   transition:
     background-color var(--transition-base),
     border-color var(--transition-base),
+    gap var(--transition-base),
+    padding var(--transition-base),
     transform var(--transition-base);
+}
+.details-ai-btn-label {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width var(--transition-base),
+    opacity var(--transition-base);
 }
 @media (hover: hover) {
   .details-ai-btn:hover:not(:disabled) {
+    gap: var(--space-2);
+    padding: 0 var(--space-4);
     background: var(--color-bg-active);
     border-color: var(--color-primary-cobalt);
     transform: translateY(-1px);
   }
+  .details-ai-btn:hover:not(:disabled) .details-ai-btn-label {
+    max-width: 240px;
+    opacity: 1;
+  }
+}
+.details-ai-btn:focus-visible:not(:disabled) {
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  outline: 2.5px solid var(--color-accent-yellow);
+  outline-offset: 2px;
+}
+.details-ai-btn:focus-visible:not(:disabled) .details-ai-btn-label {
+  max-width: 240px;
+  opacity: 1;
 }
 .details-ai-btn:disabled {
-  opacity: 0.72;
+  opacity: 0.85;
   cursor: not-allowed;
 }
 .details-ai-btn:focus-visible {
@@ -2009,21 +2036,6 @@ img.details-editorial-poster {
   to {
     transform: rotate(360deg);
   }
-}
-.details-ai-loading {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-glass-surface);
-  border: 1px solid var(--color-glass-border);
-  color: var(--color-text-deep);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 .details-ai-card {
   display: flex;
@@ -2493,6 +2505,7 @@ img.details-editorial-poster {
   .details-poster-frame,
   .details-trailer-btn,
   .details-ai-btn,
+  .details-ai-btn-label,
   .details-ring-progress,
   .details-gallery-item,
   .details-gallery-img,
