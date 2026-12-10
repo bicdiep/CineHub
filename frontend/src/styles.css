@@ -1136,3 +1136,15 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* CH-120: cancel a booking (UC10), inside the UC09 booking details. Design tokens only. */
+.cancel-action {
+  margin-top: var(--space-4);
+}
+.cancel-panel {
+  margin-top: var(--space-4);
+}
+.cancel-tickets {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+}
