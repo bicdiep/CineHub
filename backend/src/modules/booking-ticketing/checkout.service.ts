@@ -1,10 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import {
+  CANCELLATION_CONFLICT_CODE,
+  cancellationBlock,
+  refundFor,
+} from './booking-cancellation.js';
 import { PgCheckoutRepository } from './checkout.repository.js';
-import { cancelPaymentInput, payInput } from './checkout.types.js';
+import { cancelBookingInput, cancelPaymentInput, payInput } from './checkout.types.js';
 import type {
   BookingListItem,
   BookingView,
+  CancelBookingView,
   CheckoutView,
   PaymentResult,
   PaymentSummary,
@@ -137,6 +143,85 @@ export class CheckoutService {
       { holdId: req.holdId },
       (tx) => this.settle(tx, ctx, req.holdId, 'SIMULATED', 'CANCELLED'),
     );
+  }
+
+  /**
+   * UC10 Cancel Ticket (steps 2, 4-6, A1, A2, A4): cancels a WHOLE booking of the signed-in
+   * customer in one transaction, behind the same idempotency receipt as payment, so a retry after
+   * a lost answer returns the stored result and never cancels or refunds twice.
+   */
+  async cancelBooking(
+    ctx: CustomerSession,
+    bookingId: string,
+    input: unknown,
+  ): Promise<HoldResult<CancelBookingView>> {
+    const id = databaseId.parse(bookingId);
+    const req = cancelBookingInput.parse(input);
+    return this.receipt<CancelBookingView>(
+      ctx,
+      'CANCEL_BOOKING',
+      req.idempotencyKey,
+      { bookingId: id },
+      (tx) => this.cancelTx(tx, ctx, id),
+    );
+  }
+
+  /**
+   * SAD 4.3 lock order, the same as hold, release and pay: session (receipt) -> showtime FOR SHARE
+   * -> booking FOR UPDATE -> the booking's seats FOR UPDATE in ascending seat_id -> the clock.
+   * The clock is read only after every lock, so the cut-off is judged on the moment the work
+   * really starts, never before a wait. Any broken invariant throws: the transaction rolls back,
+   * the booking is unchanged and the customer sees the "cancellation failed" message (A4).
+   */
+  private async cancelTx(
+    tx: PoolClient,
+    ctx: CustomerSession,
+    bookingId: string,
+  ): Promise<Outcome<CancelBookingView>> {
+    const showtimeId = await this.repo.bookingShowtimeId(tx, bookingId, ctx.userId);
+    if (!showtimeId) return { status: 404, data: { code: 'BOOKING_NOT_FOUND' } };
+
+    const show = await this.holds.showtime(tx, showtimeId); // 1) showtime FOR SHARE
+    const booking = await this.repo.lockBooking(tx, bookingId, ctx.userId); // 2) booking FOR UPDATE
+    if (!show || !booking) return { status: 404, data: { code: 'BOOKING_NOT_FOUND' } };
+    const seats = await this.repo.lockBookingInventory(tx, showtimeId, bookingId); // 3) seats
+    const now = await this.holds.now(tx); // 4) the clock, after every lock
+    const cutoffHours = await this.repo.cancelBeforeHours(tx);
+
+    const block = cancellationBlock({
+      status: booking.status,
+      showtimeStart: show.start_time,
+      now,
+      cutoffHours,
+    });
+    if (block) return { status: 409, data: { code: CANCELLATION_CONFLICT_CODE[block] } };
+
+    // One transaction: tickets, seats, booking and refund change together or not at all.
+    const tickets = await this.repo.cancelTickets(tx, bookingId);
+    const released = await this.repo.releaseSoldSeats(tx, showtimeId, bookingId);
+    if (tickets === 0 || tickets !== released || seats.some((s) => s.state !== 'SOLD')) {
+      throw new Error('CANCEL_INVARIANT_VIOLATED: tickets and sold seats of the booking differ');
+    }
+    if ((await this.repo.markBookingCancelled(tx, bookingId, now)) !== 1) {
+      throw new Error('CANCEL_INVARIANT_VIOLATED: booking was not VALID');
+    }
+    const payment = await this.repo.successfulPayment(tx, bookingId);
+    if (!payment) throw new Error('CANCEL_INVARIANT_VIOLATED: booking has no successful payment');
+    const refund = refundFor(payment.amount);
+    await this.repo.insertRefund(tx, { paymentId: payment.id, bookingId, refund });
+
+    return {
+      status: 200,
+      data: {
+        bookingId,
+        bookingCode: booking.code,
+        status: 'CANCELLED',
+        displayStatus: 'CANCELLED',
+        cancelledAt: now.toISOString(),
+        ticketsCancelled: tickets,
+        refund,
+      },
+    };
   }
 
   private async settle(

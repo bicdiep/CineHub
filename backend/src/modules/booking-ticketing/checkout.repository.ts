@@ -1,6 +1,13 @@
 import type { Pool, PoolClient } from 'pg';
+import {
+  cancellationBlock,
+  cancellationCutoff,
+  parseCancelBeforeHours,
+  refundFor,
+} from './booking-cancellation.js';
+import type { RefundDecision } from './booking-cancellation.js';
 import { bookingDisplayStatus } from './booking-status.js';
-import type { BookingListItem, BookingView, PaymentSummary } from './checkout.types.js';
+import type { BookingListItem, BookingView, PaymentSummary, RefundView } from './checkout.types.js';
 
 export interface LockedHoldItem {
   seat_id: string;
@@ -114,6 +121,114 @@ export class PgCheckoutRepository {
         [p.userId, p.showtimeId, p.holdId, p.bookingId, p.amount, p.method, p.status],
       )
     ).rows[0].id;
+  }
+
+  // ---- UC10 Cancel Ticket: the write side (same lock order as settle) ----
+
+  /** The showtime of the caller's own booking; undefined for anyone else's (no lock, no hint). */
+  async bookingShowtimeId(
+    tx: PoolClient,
+    bookingId: string,
+    userId: string,
+  ): Promise<string | undefined> {
+    return (
+      await tx.query<{ showtime_id: string }>(
+        'SELECT showtime_id FROM bookings WHERE id=$1 AND user_id=$2',
+        [bookingId, userId],
+      )
+    ).rows[0]?.showtime_id;
+  }
+
+  async lockBooking(
+    tx: PoolClient,
+    bookingId: string,
+    userId: string,
+  ): Promise<{ id: string; code: string; status: string; total: string } | undefined> {
+    return (
+      await tx.query<{ id: string; code: string; status: string; total: string }>(
+        `SELECT id,booking_code AS code,status,total_amount::text AS total
+         FROM bookings WHERE id=$1 AND user_id=$2 FOR UPDATE`,
+        [bookingId, userId],
+      )
+    ).rows[0];
+  }
+
+  /** The booking's seats in ascending seat_id (same order as createHold, release and settle). */
+  async lockBookingInventory(
+    tx: PoolClient,
+    showtimeId: string,
+    bookingId: string,
+  ): Promise<{ seat_id: string; state: string }[]> {
+    return (
+      await tx.query<{ seat_id: string; state: string }>(
+        `SELECT seat_id,state FROM showtime_seat_inventory
+         WHERE showtime_id=$1 AND booking_id=$2 ORDER BY seat_id FOR UPDATE`,
+        [showtimeId, bookingId],
+      )
+    ).rows;
+  }
+
+  /** `cancel_before_hours` of system_settings; a missing or bad value means 2 hours. */
+  async cancelBeforeHours(db: Pool | PoolClient): Promise<number> {
+    const row = (
+      await db.query<{ value: string }>(
+        "SELECT value FROM system_settings WHERE key='cancel_before_hours'",
+      )
+    ).rows[0];
+    return parseCancelBeforeHours(row?.value);
+  }
+
+  /** Every VALID ticket of the booking becomes CANCELLED: its QR code stops being valid. */
+  async cancelTickets(tx: PoolClient, bookingId: string): Promise<number> {
+    const result = await tx.query(
+      "UPDATE tickets SET status='CANCELLED' WHERE booking_id=$1 AND status='VALID'",
+      [bookingId],
+    );
+    return result.rowCount ?? 0;
+  }
+
+  /** SOLD -> AVAILABLE: the seats can be held and bought again at once. */
+  async releaseSoldSeats(tx: PoolClient, showtimeId: string, bookingId: string): Promise<number> {
+    const result = await tx.query(
+      `UPDATE showtime_seat_inventory SET state='AVAILABLE',booking_id=NULL,hold_id=NULL,expires_at=NULL
+       WHERE showtime_id=$1 AND booking_id=$2 AND state='SOLD'`,
+      [showtimeId, bookingId],
+    );
+    return result.rowCount ?? 0;
+  }
+
+  async markBookingCancelled(tx: PoolClient, bookingId: string, at: Date): Promise<number> {
+    const result = await tx.query(
+      "UPDATE bookings SET status='CANCELLED',cancelled_at=$2 WHERE id=$1 AND status='VALID'",
+      [bookingId, at],
+    );
+    return result.rowCount ?? 0;
+  }
+
+  /** The successful payment that paid this booking (payments.booking_id is UNIQUE). */
+  async successfulPayment(
+    tx: PoolClient,
+    bookingId: string,
+  ): Promise<{ id: string; amount: string } | undefined> {
+    return (
+      await tx.query<{ id: string; amount: string }>(
+        "SELECT id,amount::text AS amount FROM payments WHERE booking_id=$1 AND status='SUCCESS'",
+        [bookingId],
+      )
+    ).rows[0];
+  }
+
+  /** refunds.booking_id and refunds.payment_id are UNIQUE: a booking is refunded at most once. */
+  async insertRefund(
+    tx: PoolClient,
+    p: { paymentId: string; bookingId: string; refund: RefundDecision },
+  ): Promise<void> {
+    await tx.query('INSERT INTO refunds(payment_id,booking_id,amount,status) VALUES($1,$2,$3,$4)', [
+      p.paymentId,
+      p.bookingId,
+      p.refund.amount,
+      p.refund.status,
+    ]);
   }
 
   // ---- read side (no locks): payment page and e-ticket page ----
@@ -246,10 +361,12 @@ export class PgCheckoutRepository {
         start_time: Date;
         end_time: Date;
         server_now: Date;
+        cancel_hours: string | null;
       }>(
         `SELECT b.id,b.booking_code,b.status,b.total_amount::text AS total,b.created_at,
                 b.cancelled_at,m.title,r.name AS room_name,r.screen_type,s.start_time,
-                s.end_time,now() AS server_now
+                s.end_time,now() AS server_now,
+                (SELECT value FROM system_settings WHERE key='cancel_before_hours') AS cancel_hours
          FROM bookings b JOIN showtimes s ON s.id=b.showtime_id
          JOIN movies m ON m.id=s.movie_id JOIN rooms r ON r.id=s.room_id
          WHERE b.id=$1 AND b.user_id=$2`,
@@ -274,6 +391,19 @@ export class PgCheckoutRepository {
         [bookingId],
       )
     ).rows;
+    const refundRow = (
+      await pool.query<{ amount: string; status: RefundView['status'] }>(
+        'SELECT amount::text AS amount,status FROM refunds WHERE booking_id=$1',
+        [bookingId],
+      )
+    ).rows[0];
+    const cutoffHours = parseCancelBeforeHours(head.cancel_hours);
+    const blockedBy = cancellationBlock({
+      status: head.status,
+      showtimeStart: head.start_time,
+      now: head.server_now,
+      cutoffHours,
+    });
     return {
       bookingId: head.id,
       bookingCode: head.booking_code,
@@ -282,6 +412,14 @@ export class PgCheckoutRepository {
       totalAmount: head.total,
       createdAt: head.created_at.toISOString(),
       cancelledAt: head.cancelled_at ? head.cancelled_at.toISOString() : null,
+      cancellation: {
+        allowed: blockedBy === null,
+        blockedBy,
+        cutoffHours,
+        cutoffAt: cancellationCutoff(head.start_time, cutoffHours).toISOString(),
+        refundAmount: blockedBy === null ? refundFor(head.total).amount : null,
+      },
+      refund: refundRow ? { amount: refundRow.amount, status: refundRow.status } : null,
       movieTitle: head.title,
       roomName: head.room_name,
       screenType: head.screen_type,

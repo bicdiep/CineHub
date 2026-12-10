@@ -50,10 +50,10 @@ No job updates rows: the status is computed on every read.
 
 ### Extension point for UC10 (after step 5)
 
-`features/booking/bookingExtensions.tsx` exports `BOOKING_ACTIONS`, an empty list of React components
-rendered after the details ("Booking details displayed"). UC10 adds its "Cancel Booking" component
-with `BOOKING_ACTIONS.push(...)`, shows it for `displayStatus === 'VALID'` only, and calls the `reload`
-prop after the cancellation so UC09 shows the new state. Nothing is rendered until then.
+`features/booking/bookingExtensions.tsx` exports `BOOKING_ACTIONS`, a list of React components rendered
+after the details ("Booking details displayed"). UC10 (CH-120) registers `CancelBookingAction` there:
+its "Hủy đơn vé" button and confirmation for a `VALID` booking, with the `reload` prop called after
+the cancellation so UC09 shows the new state. See `docs/booking-cancellation-integration.md`.
 
 ## Database
 
@@ -67,7 +67,7 @@ No migration: everything is read from `bookings`, `tickets`, `seats`, `showtimes
    scan use case, which would go through the migration rule first.
 2. The list is not paged: a customer has few bookings and UCS 2.9 has no paging requirement. Add
    `limit` and a cursor if that changes.
-3. The refund shown for a cancelled booking belongs to UC10.
+3. The refund of a cancelled booking is recorded by UC10 and shown in the booking details.
 
 ## Tests
 

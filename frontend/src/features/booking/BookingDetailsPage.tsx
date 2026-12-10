@@ -70,6 +70,7 @@ export function BookingDetailsPage({ bookingId }: { bookingId: string }) {
     );
 
   const { booking } = load;
+  const refundState = booking.refund?.status === 'COMPLETED' ? 'đã hoàn' : 'đang xử lý';
   return (
     <section className="auth-card wide eticket" aria-labelledby="booking-title">
       <Link to="/history" className="back-link">
@@ -89,6 +90,11 @@ export function BookingDetailsPage({ bookingId }: { bookingId: string }) {
             {booking.cancelledAt && `Hủy lúc ${formatShowtime(booking.cancelledAt)}. `}
             Các mã QR của đơn vé này đã bị vô hiệu hóa.
           </p>
+          {booking.refund && (
+            <p>
+              Hoàn tiền: <strong>{formatVnd(booking.refund.amount)}</strong> ({refundState}).
+            </p>
+          )}
         </div>
       )}
       {booking.displayStatus === 'PAST' && (
