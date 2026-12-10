@@ -8,6 +8,7 @@ import { FilterChip } from '../../shared/components/Chip/FilterChip.js';
 import { formatDuration } from '../../shared/utils/format.js';
 import { fetchMovies } from './catalogApi.js';
 import type { MovieGroup, MovieSummary } from './catalogApi.js';
+import { SuggestedForYou } from '../ai/SuggestedForYou.js';
 import { LoadError } from './LoadError.js';
 
 interface GroupOption {
@@ -30,6 +31,9 @@ export function HomePage() {
   return (
     <div className="home">
       <FeaturedBanner />
+
+      {/* UC23 extends UC04 at "Movie list displayed": Customers only. */}
+      <SuggestedForYou />
 
       {/* UC04 step 3: switch between the two groups (kept in the URL for Back). */}
       <div className="chip-row" role="group" aria-label="Nhóm phim">

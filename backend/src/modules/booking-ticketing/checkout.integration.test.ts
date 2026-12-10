@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { ZodError } from 'zod';
 import { CheckoutService } from './checkout.service.js';
-import type { CheckoutView } from './checkout.types.js';
+import type { BookingView, CancelBookingView, CheckoutView } from './checkout.types.js';
 import { SeatHoldingService } from './seat-hold.service.js';
 import { SeatHoldError } from './seat-hold.types.js';
 import type { HoldResult, HoldView } from './seat-hold.types.js';
@@ -349,6 +349,255 @@ describe('Checkout on real PostgreSQL', { skip: !url, concurrency: false }, () =
     for (const id of [past, valid, cancelled])
       assert.equal(await code(checkout.booking(bob, id)), '404 BOOKING_NOT_FOUND', id);
     assert.deepEqual(await checkout.myBookings(bob), []);
+  });
+
+  // ------------------------------------------------------------------ UC10 Cancel Ticket
+  const bookIt = async (ctx = alice, seatIds = ['1', '2']) => {
+    const view = (await pay((await hold(ctx, seatIds)).holdId, { ctx })).data as CheckoutView;
+    assert.equal(view.result, 'SUCCESS');
+    return view.bookingId!;
+  };
+  const cancelIt = (bookingId: string, ctx = alice, key = randomUUID()) =>
+    checkout.cancelBooking(ctx, bookingId, { idempotencyKey: key });
+  const startsIn = (interval: string) =>
+    pool.query(
+      `UPDATE showtimes SET start_time=clock_timestamp()+$1::interval,
+                            end_time=clock_timestamp()+$1::interval+interval '2 hours' WHERE id=1`,
+      [interval],
+    );
+  const total = async (bookingId: string) =>
+    (await pool.query('SELECT total_amount::text AS t FROM bookings WHERE id=$1', [bookingId]))
+      .rows[0].t as string;
+  /** Booking, tickets and seats must tell the same story (SAD 4.3 booking invariants). */
+  const assertBookingInvariants = async () => {
+    const ticketsOfBookings = 'tickets t JOIN bookings b ON b.id=t.booking_id';
+    assert.equal(await count(ticketsOfBookings, 't.status<>b.status'), 0);
+    const seatsOfBookings = 'showtime_seat_inventory i JOIN bookings b ON b.id=i.booking_id';
+    assert.equal(await count(seatsOfBookings, "b.status<>'VALID'"), 0);
+    const sold = await count('showtime_seat_inventory', "state='SOLD'");
+    assert.equal(sold, await count('tickets', "status='VALID'"));
+    assert.equal(await count('refunds'), await count('bookings', "status='CANCELLED'"));
+  };
+
+  test('UC10 main flow: the WHOLE booking is cancelled in one transaction (tickets, seats, booking, refund)', async () => {
+    const target = await bookIt(alice, ['1', '7', '8']); // Standard + VIP + Couple: 3 tickets
+    const other = await bookIt(alice, ['2']);
+    const paid = await total(target);
+
+    const r = await cancelIt(target);
+    assert.equal(r.status, 200);
+    assert.equal(r.replayed, false);
+    const view = r.data as CancelBookingView;
+    assert.equal(view.bookingId, target);
+    assert.equal(view.status, 'CANCELLED');
+    assert.equal(view.displayStatus, 'CANCELLED');
+    assert.equal(view.ticketsCancelled, 3);
+    assert.deepEqual(view.refund, { amount: paid, status: 'COMPLETED' });
+    assert.ok(view.cancelledAt);
+
+    const booking = (await pool.query('SELECT * FROM bookings WHERE id=$1', [target])).rows[0];
+    assert.equal(booking.status, 'CANCELLED');
+    assert.ok(booking.cancelled_at);
+    const ticketRows = await pool.query('SELECT status FROM tickets WHERE booking_id=$1', [target]);
+    assert.deepEqual(
+      ticketRows.rows.map((t) => t.status),
+      ['CANCELLED', 'CANCELLED', 'CANCELLED'],
+    );
+    const freed = (
+      await pool.query(
+        'SELECT state,booking_id,hold_id,expires_at FROM showtime_seat_inventory WHERE seat_id IN (1,7,8) ORDER BY seat_id',
+      )
+    ).rows;
+    const available = { state: 'AVAILABLE', booking_id: null, hold_id: null, expires_at: null };
+    assert.deepEqual(freed, [available, available, available]);
+    const refund = (await pool.query('SELECT * FROM refunds')).rows;
+    assert.equal(refund.length, 1);
+    assert.equal(String(refund[0].booking_id), target);
+    assert.equal(String(refund[0].amount), paid);
+    assert.equal(refund[0].status, 'COMPLETED');
+    // The booking row, its payment and its hold are history: they stay.
+    assert.equal(await count('payments', "status='SUCCESS'"), 2);
+    assert.equal(await count('holds', "status='CONVERTED'"), 2);
+
+    // The other booking of the same customer is untouched.
+    assert.equal((await checkout.booking(alice, other)).status, 'VALID');
+    assert.equal(await count('showtime_seat_inventory', "state='SOLD'"), 1);
+    await assertBookingInvariants();
+  });
+
+  test('the freed seats can be held and bought again at once, and are no longer counted as sold', async () => {
+    const target = await bookIt(alice, ['1', '7']);
+    await cancelIt(target);
+    const again = await bookIt(bob, ['1', '7']);
+    assert.notEqual(again, target);
+    assert.equal(await count('tickets', "status='VALID'"), 2); // only Bob's
+    assert.equal(await count('tickets', "status='CANCELLED'"), 2);
+    await assertBookingInvariants();
+  });
+
+  test('A1: less than 2 hours before the showtime -> 409 CANCELLATION_WINDOW_CLOSED, nothing changes', async () => {
+    const target = await bookIt();
+    await startsIn('90 minutes');
+    const r = await cancelIt(target);
+    assert.equal(r.status, 409);
+    assert.deepEqual(r.data, { code: 'CANCELLATION_WINDOW_CLOSED' });
+    assert.equal((await checkout.booking(alice, target)).status, 'VALID');
+    assert.equal(await count('tickets', "status='VALID'"), 2);
+    assert.deepEqual(await seatStates(), ['SOLD', 'SOLD']);
+    assert.equal(await count('refunds'), 0);
+    await assertBookingInvariants();
+  });
+
+  test('a booking can still be cancelled just over 2 hours before the showtime', async () => {
+    const target = await bookIt();
+    await startsIn('121 minutes');
+    assert.equal((await cancelIt(target)).status, 200);
+    await assertBookingInvariants();
+  });
+
+  test('cancel_before_hours of system_settings decides the limit', async () => {
+    const target = await bookIt();
+    await startsIn('5 hours');
+    await pool.query("UPDATE system_settings SET value='6' WHERE key='cancel_before_hours'");
+    const refused = await cancelIt(target);
+    assert.equal(refused.status, 409);
+    assert.deepEqual(refused.data, { code: 'CANCELLATION_WINDOW_CLOSED' });
+    await pool.query("UPDATE system_settings SET value='2' WHERE key='cancel_before_hours'");
+    assert.equal((await cancelIt(target)).status, 200);
+  });
+
+  test('A2: a showtime in the past -> 409 SHOWTIME_PASSED, nothing changes', async () => {
+    const target = await bookIt();
+    await pool.query(
+      `UPDATE showtimes SET start_time=clock_timestamp()-interval '3 hours',
+                            end_time=clock_timestamp()-interval '1 hour' WHERE id=1`,
+    );
+    const r = await cancelIt(target);
+    assert.equal(r.status, 409);
+    assert.deepEqual(r.data, { code: 'SHOWTIME_PASSED' });
+    assert.equal(await count('refunds'), 0);
+    assert.equal((await checkout.booking(alice, target)).status, 'VALID');
+  });
+
+  test('A2: a booking that is already cancelled -> 409 BOOKING_ALREADY_CANCELLED and one refund only', async () => {
+    const target = await bookIt();
+    assert.equal((await cancelIt(target)).status, 200);
+    const second = await cancelIt(target); // a new key: a new attempt, not a retry
+    assert.equal(second.status, 409);
+    assert.deepEqual(second.data, { code: 'BOOKING_ALREADY_CANCELLED' });
+    assert.equal(await count('refunds'), 1);
+    await assertBookingInvariants();
+  });
+
+  test('A4: a retry with the same key after a lost answer replays the stored result, no second refund', async () => {
+    const target = await bookIt();
+    const key = randomUUID();
+    const first = await cancelIt(target, alice, key);
+    const replay = await cancelIt(target, alice, key);
+    assert.equal(replay.status, 200);
+    assert.equal(replay.replayed, true);
+    assert.deepEqual(replay.data, first.data);
+    assert.equal(await count('refunds'), 1);
+    // The same key for another booking is a client bug, not a retry.
+    const other = await bookIt(alice, ['5']);
+    assert.equal(await code(cancelIt(other, alice, key)), '409 IDEMPOTENCY_KEY_REUSED');
+  });
+
+  test("a customer cannot cancel someone else's booking: 404, no hint, nothing changes", async () => {
+    const target = await bookIt(alice);
+    const r = await cancelIt(target, bob);
+    assert.equal(r.status, 404);
+    assert.deepEqual(r.data, { code: 'BOOKING_NOT_FOUND' });
+    const missing = await cancelIt('999999', alice);
+    assert.deepEqual(missing.data, { code: 'BOOKING_NOT_FOUND' });
+    assert.equal((await checkout.booking(alice, target)).status, 'VALID');
+    assert.equal(await count('refunds'), 0);
+  });
+
+  test('two simultaneous cancellations: one wins, the other is refused, one refund', async () => {
+    const target = await bookIt(alice, ['1', '2', '3']);
+    const [a, b] = await Promise.all([cancelIt(target), cancelIt(target)]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+    const loser = a.status === 409 ? a : b;
+    assert.deepEqual(loser.data, { code: 'BOOKING_ALREADY_CANCELLED' });
+    assert.equal(await count('refunds'), 1);
+    assert.equal(await count('tickets', "status='CANCELLED'"), 3);
+    await assertBookingInvariants();
+  });
+
+  test('A4: a failure inside the transaction leaves everything unchanged, and the retry then works', async () => {
+    const target = await bookIt();
+    // A refund row that already exists makes the last write of the transaction fail (UNIQUE).
+    await pool.query(
+      "INSERT INTO refunds(payment_id,booking_id,amount,status) SELECT id,booking_id,amount,'PENDING' FROM payments WHERE booking_id=$1",
+      [target],
+    );
+    const key = randomUUID();
+    await assert.rejects(() => cancelIt(target, alice, key));
+    const row = await pool.query('SELECT status FROM bookings WHERE id=$1', [target]);
+    assert.equal(row.rows[0].status, 'VALID');
+    assert.equal(await count('tickets', "status='VALID'"), 2);
+    assert.deepEqual(await seatStates(), ['SOLD', 'SOLD']);
+    // No half-done receipt was left behind.
+    assert.equal(await count('request_receipts', "operation='CANCEL_BOOKING'"), 0);
+    // Once the cause is gone, the same key can be used again.
+    await pool.query('DELETE FROM refunds');
+    assert.equal((await cancelIt(target, alice, key)).status, 200);
+    await assertBookingInvariants();
+  });
+
+  test('booking details tell the screen whether, until when and for how much it can be cancelled', async () => {
+    const target = await bookIt();
+    const paid = await total(target);
+    const before: BookingView = await checkout.booking(alice, target);
+    assert.equal(before.cancellation.allowed, true);
+    assert.equal(before.cancellation.blockedBy, null);
+    assert.equal(before.cancellation.cutoffHours, 2);
+    assert.equal(before.cancellation.refundAmount, paid);
+    assert.equal(before.refund, null);
+    const cutoffRow = await pool.query<{ t: Date }>(
+      "SELECT start_time-interval '2 hours' AS t FROM showtimes WHERE id=1",
+    );
+    assert.equal(before.cancellation.cutoffAt, cutoffRow.rows[0].t.toISOString());
+
+    await startsIn('90 minutes');
+    const late = await checkout.booking(alice, target);
+    assert.equal(late.cancellation.allowed, false);
+    assert.equal(late.cancellation.blockedBy, 'WITHIN_CUTOFF');
+    assert.equal(late.cancellation.refundAmount, null);
+
+    await startsIn('1 day');
+    await cancelIt(target);
+    const after = await checkout.booking(alice, target);
+    assert.equal(after.displayStatus, 'CANCELLED');
+    assert.equal(after.cancellation.allowed, false);
+    assert.equal(after.cancellation.blockedBy, 'ALREADY_CANCELLED');
+    assert.deepEqual(after.refund, { amount: paid, status: 'COMPLETED' });
+    assert.ok(after.cancelledAt);
+    const history = await checkout.myBookings(alice);
+    assert.equal(history[0]!.displayStatus, 'CANCELLED');
+  });
+
+  test('the cancellation setting falls back to 2 hours when it is missing or malformed', async () => {
+    const target = await bookIt();
+    await pool.query("UPDATE system_settings SET value='soon' WHERE key='cancel_before_hours'");
+    assert.equal((await checkout.booking(alice, target)).cancellation.cutoffHours, 2);
+    await pool.query("DELETE FROM system_settings WHERE key='cancel_before_hours'");
+    assert.equal((await checkout.booking(alice, target)).cancellation.cutoffHours, 2);
+    assert.equal((await cancelIt(target)).status, 200);
+  });
+
+  test('the cancel request accepts only an idempotency key and a numeric booking id', async () => {
+    const target = await bookIt();
+    await assert.rejects(() => checkout.cancelBooking(alice, target, {}), ZodError);
+    await assert.rejects(
+      () => checkout.cancelBooking(alice, target, { idempotencyKey: randomUUID(), refund: 1 }),
+      ZodError,
+    );
+    await assert.rejects(() =>
+      checkout.cancelBooking(alice, 'abc', { idempotencyKey: randomUUID() }),
+    );
+    assert.equal(await count('refunds'), 0);
   });
 
   test('a revoked session cannot pay', async () => {

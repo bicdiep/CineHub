@@ -51,6 +51,11 @@ export function createCheckoutRouter(service: CheckoutService, mw: Guards): Rout
   router.get('/bookings/:bookingId', noStore, ...guard, async (req, res) => {
     res.json(await service.booking(ctx(req), String(req.params.bookingId)));
   });
+  // UC10: cancels the WHOLE booking. 409 BOOKING_ALREADY_CANCELLED / SHOWTIME_PASSED (A2) or
+  // CANCELLATION_WINDOW_CLOSED (A1); 404 BOOKING_NOT_FOUND for anyone else's booking.
+  router.post('/bookings/:bookingId/cancel', noStore, ...guard, async (req, res) => {
+    send(res, await service.cancelBooking(ctx(req), String(req.params.bookingId), req.body));
+  });
   return router;
 }
 
