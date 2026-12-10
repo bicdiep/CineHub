@@ -87,10 +87,6 @@ export function MovieAiSummary({ movieId, movieSynopsis, onMovieUnavailable }: P
       if (!activeRef.current || controller.signal.aborted) return;
 
       setState({ status: 'ready', data });
-      if (data.isFallback || data.label === 'ORIGINAL_SYNOPSIS') {
-        const msg = data.message ?? defaultFallbackMessage(data.fallbackReason);
-        setToast({ variant: 'warning', message: msg });
-      }
     } catch (error: unknown) {
       if (!activeRef.current || controller.signal.aborted) return;
       if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -131,7 +127,6 @@ export function MovieAiSummary({ movieId, movieSynopsis, onMovieUnavailable }: P
           message: fallbackMessage,
         },
       });
-      setToast({ variant: 'error', message: fallbackMessage });
     }
   }
 
@@ -152,14 +147,13 @@ export function MovieAiSummary({ movieId, movieSynopsis, onMovieUnavailable }: P
         <div className="details-ai-actions">
           <button
             type="button"
-            className={`btn details-ai-btn${isLoading ? ' is-loading' : ''}`}
+            className={`details-ai-btn${isLoading ? ' is-loading' : ''}`}
             onClick={handleRequestSummary}
             disabled={isLoading}
             aria-busy={isLoading}
             aria-label={
               isLoading ? 'Đang tạo tóm tắt nội dung bằng AI…' : 'Tóm tắt nội dung bằng AI'
             }
-            title={isLoading ? 'Đang tạo tóm tắt…' : 'Tóm tắt nội dung bằng AI'}
           >
             {isLoading ? (
               <span className="details-ai-spinner" aria-hidden="true" />
@@ -179,7 +173,9 @@ export function MovieAiSummary({ movieId, movieSynopsis, onMovieUnavailable }: P
                   <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
                   <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
                 </svg>
-                <span className="details-ai-btn-label">Tóm tắt nội dung bằng AI</span>
+                <span className="details-ai-tooltip" aria-hidden="true">
+                  Tóm tắt nội dung bằng AI
+                </span>
               </>
             )}
           </button>
