@@ -32,6 +32,20 @@ export const draftSchema = z
   })
   .strict();
 export const batchSchema = z.object({ drafts: z.array(draftSchema).min(1).max(366) }).strict();
+export const editShowtimeSchema = z
+  .object({
+    movieId: databaseId,
+    roomId: databaseId,
+    startTime: z.iso.datetime({ offset: true }),
+    expectedVersion: z.string().regex(/^[a-f0-9]{32}$/),
+  })
+  .strict();
+export const cancelShowtimeSchema = z
+  .object({
+    reason: z.string().trim().min(1).max(1000),
+    expectedVersion: z.string().regex(/^[a-f0-9]{32}$/),
+  })
+  .strict();
 export const rangeSchema = z
   .object({ dateFrom: calendarDate, dateTo: calendarDate })
   .strict()
@@ -51,6 +65,8 @@ export interface ScheduledShowtime {
   filmEndTime: string;
   occupiedUntil: string;
   cleaningMinutes: number;
+  version?: string;
+  status?: 'SCHEDULED' | 'CANCELLED';
 }
 export interface RoomAvailabilityView {
   roomId: string;

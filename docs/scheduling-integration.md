@@ -82,8 +82,8 @@ again inside its own transaction.
    retryable `SCHEDULE_CHANGED` response.
 
 No new migration or dependency. Existing screenings keep their layout and cleaning snapshots.
-UC26 edits/cancellation (SCRUM-146), automatic re-layout of existing screenings, UC19 review actions
-and UC12 request submission are separate work items.
+UC26 edits/cancellation are documented in [SCRUM-146](showtime-edit-cancel.md). Automatic re-layout
+of existing screenings, UC19 review actions and UC12 request submission are separate work items.
 
 ## Validation and reviewer steps
 

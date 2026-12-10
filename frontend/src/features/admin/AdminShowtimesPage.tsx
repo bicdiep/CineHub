@@ -12,6 +12,7 @@ import {
 import type { BatchResult, Overview, RequestContext, ShowtimeDraft } from './schedulingApi.js';
 import './scheduling.css';
 import { ScheduleDateTimeInput } from './ScheduleDateTimeInput.js';
+import { ShowtimeChangeForm } from './ShowtimeChangeForm.js';
 
 const failureLabels: Record<string, string> = {
   CONFLICT: 'Trùng lịch phòng',
@@ -50,6 +51,8 @@ function ScheduleForm({ requestId }: { requestId: string }) {
   const [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
     [revision, setRevision] = useState(0);
+  const [change, setChange] = useState<{ id: string; mode: 'edit' | 'cancel' } | null>(null);
+  const [filterMovie, setFilterMovie] = useState('');
 
   const handleError = useCallback(
     (err: unknown, fallback: string) => {
@@ -329,6 +332,17 @@ function ScheduleForm({ requestId }: { requestId: string }) {
           </div>
           <div className="schedule-card">
             <h2>Lịch phòng hiện có</h2>
+            <label className="schedule-fields">
+              Lọc lịch theo phim
+              <select value={filterMovie} onChange={(event) => setFilterMovie(event.target.value)}>
+                <option value="">Tất cả phim</option>
+                {overview.movies.map((movie) => (
+                  <option key={movie.id} value={movie.id}>
+                    {movie.title}
+                  </option>
+                ))}
+              </select>
+            </label>
             <p>
               Lịch từ {dateFrom.split('-').reverse().join('/')} đến{' '}
               {dateTo.split('-').reverse().join('/')}, gồm cả khoảng dọn phòng.
@@ -349,11 +363,16 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                     <th>Bắt đầu</th>
                     <th>Hết phim</th>
                     <th>Dọn xong</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
                   {overview.showtimes
-                    .filter((s) => !roomId || s.roomId === roomId)
+                    .filter(
+                      (s) =>
+                        (!roomId || s.roomId === roomId) &&
+                        (!filterMovie || s.movieId === filterMovie),
+                    )
                     .map((s) => (
                       <tr key={s.showtimeId}>
                         <td>
@@ -364,16 +383,76 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                         <td>{time(s.startTime)}</td>
                         <td>{time(s.filmEndTime)}</td>
                         <td>{time(s.occupiedUntil)}</td>
+                        <td className="schedule-row-actions">
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            disabled={saving || !!change}
+                            onClick={() => {
+                              setError('');
+                              setMessage('');
+                              setChange({ id: s.showtimeId, mode: 'edit' });
+                            }}
+                          >
+                            Sửa suất #{s.showtimeId}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            disabled={saving || !!change}
+                            onClick={() => {
+                              setError('');
+                              setMessage('');
+                              setChange({ id: s.showtimeId, mode: 'cancel' });
+                            }}
+                          >
+                            Hủy suất #{s.showtimeId}
+                          </button>
+                        </td>
                       </tr>
                     ))}
                 </tbody>
               </table>
             </div>
-            {!overview.showtimes.some((s) => !roomId || s.roomId === roomId) && (
-              <p>Chưa có suất chiếu trong khoảng này.</p>
+            {!overview.showtimes.some(
+              (s) =>
+                (!roomId || s.roomId === roomId) && (!filterMovie || s.movieId === filterMovie),
+            ) && <p>Chưa có suất chiếu trong khoảng này.</p>}
+            {!!overview.cancelledShowtimes?.length && (
+              <details>
+                <summary>Lịch sử suất đã hủy ({overview.cancelledShowtimes.length})</summary>
+                <ul>
+                  {overview.cancelledShowtimes.map((show) => (
+                    <li key={show.showtimeId}>
+                      Suất #{show.showtimeId}: {show.movieTitle}, {show.roomName},{' '}
+                      {time(show.startTime)} — Đã hủy
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </div>
         </div>
+      )}
+      {change && overview && (
+        <ShowtimeChangeForm
+          key={`${change.id}-${change.mode}`}
+          id={change.id}
+          mode={change.mode}
+          overview={overview}
+          onError={handleError}
+          onRefresh={() => setRevision((v) => v + 1)}
+          onClose={() => {
+            setChange(null);
+            setRevision((v) => v + 1);
+          }}
+          onSaved={(message) => {
+            setChange(null);
+            setError('');
+            setMessage(message);
+            setRevision((v) => v + 1);
+          }}
+        />
       )}
       <div className="schedule-card">
         <h2>Danh sách chờ lưu ({drafts.length})</h2>

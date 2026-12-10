@@ -13,5 +13,6 @@ See [integration and reviewer instructions](../../../../docs/scheduling-integrat
   the final safety net for writers outside SchedulingService.
 - New screenings snapshot the current room layout, initialize inventory and write audit records.
   Request completion and its notification are in the same transaction.
-- Existing screenings and their layout/cleaning snapshots are preserved. Edit/cancel UC26 is the
-  separate SCRUM-146 work item; this PR does not implement layout synchronization.
+- UC26 edits/cancellation are implemented by SCRUM-146; see the
+  [HTTP contract and reviewer checks](../../../../docs/showtime-edit-cancel.md). Same-room edits
+  preserve layout snapshots; room moves rebuild empty inventory in the destination layout.

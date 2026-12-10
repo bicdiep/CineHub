@@ -146,6 +146,11 @@
 .schedule-drafts li {
   padding: var(--space-2);
 }
+.schedule-row-actions .btn {
+  display: block;
+  margin-block: var(--space-2);
+  min-width: var(--touch-target-min);
+}
 .schedule-drafts button {
   display: flex;
   margin-block: var(--space-2);

@@ -17,6 +17,18 @@ before(async () => {
   app.use(
     createSchedulingRouter(
       {
+        async getShowtime(id: string, actor: { userId: string }) {
+          calls++;
+          return { showtime: { showtimeId: id }, actor: actor.userId };
+        },
+        async editShowtime(id: string, _input: unknown, actor: { userId: string }) {
+          calls++;
+          return { showtime: { showtimeId: id }, actor: actor.userId };
+        },
+        async cancelShowtime(id: string, _input: unknown, actor: { userId: string }) {
+          calls++;
+          return { showtime: { showtimeId: id, status: 'CANCELLED' }, actor: actor.userId };
+        },
         async getOverview() {
           return { movies: [], rooms: [], showtimes: [], cleaningMinutesDefault: 15 };
         },
@@ -74,6 +86,94 @@ after(
     new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
 );
 const drafts = [{ movieId: '1', roomId: '1', startTime: '2099-01-01T10:00:00+07:00' }];
+
+test('UC26 edit, cancel and detail are Admin-only and no-store; writes require CSRF', async () => {
+  for (const [method, path] of [
+    ['GET', '/admin/showtimes/1'],
+    ['PATCH', '/admin/showtimes/1'],
+    ['POST', '/admin/showtimes/1/cancel'],
+  ]) {
+    assert.equal((await fetch(base + path, { method })).status, 401);
+    for (const role of ['CUSTOMER', 'DISTRIBUTOR'])
+      assert.equal(
+        (await fetch(base + path, { method, headers: { 'x-test-role': role } })).status,
+        403,
+      );
+    if (method !== 'GET') {
+      const before = calls;
+      assert.equal(
+        (await fetch(base + path, { method, headers: { 'x-test-role': 'ADMIN' } })).status,
+        403,
+      );
+      assert.equal(calls, before);
+    }
+  }
+  const detail = await fetch(base + '/admin/showtimes/1', { headers: { 'x-test-role': 'ADMIN' } });
+  assert.equal(detail.status, 200);
+  assert.equal(detail.headers.get('cache-control'), 'no-store');
+});
+
+test('UC26 strict mutation contracts reject spoofing, bad dates/id, missing version and blank reason', async () => {
+  const options = {
+    headers: { 'x-test-role': 'ADMIN', 'x-csrf-token': 'test', 'content-type': 'application/json' },
+  };
+  const valid = { ...drafts[0], expectedVersion: 'a'.repeat(32) };
+  const before = calls;
+  for (const body of [
+    { ...valid, updatedBy: '9' },
+    { ...valid, startTime: '2099-02-30T10:00:00+07:00' },
+    { ...valid, startTime: '2099-01-01T10:00:00' },
+    drafts[0],
+  ])
+    assert.equal(
+      (
+        await fetch(base + '/admin/showtimes/1', {
+          ...options,
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        })
+      ).status,
+      400,
+    );
+  for (const body of [
+    { reason: ' ', expectedVersion: valid.expectedVersion },
+    { reason: 'Test' },
+    { reason: 'Test', expectedVersion: valid.expectedVersion, cancelledBy: '9' },
+  ])
+    assert.equal(
+      (
+        await fetch(base + '/admin/showtimes/1/cancel', {
+          ...options,
+          method: 'POST',
+          body: JSON.stringify(body),
+        })
+      ).status,
+      400,
+    );
+  assert.equal(
+    (await fetch(base + '/admin/showtimes/abc', { headers: options.headers })).status,
+    400,
+  );
+  assert.equal(calls, before);
+  const response = await fetch(base + '/admin/showtimes/1', {
+    ...options,
+    method: 'PATCH',
+    body: JSON.stringify(valid),
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).data.actor, '1');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(
+    (
+      await fetch(base + '/admin/showtimes/1/cancel', {
+        ...options,
+        method: 'POST',
+        body: JSON.stringify({ reason: 'Test', expectedVersion: valid.expectedVersion }),
+      })
+    ).status,
+    200,
+  );
+});
 test('UC20 routes require authenticated Admin and no-store', async () => {
   assert.equal((await fetch(base + '/admin/showtimes')).status, 401);
   for (const role of ['CUSTOMER', 'DISTRIBUTOR'])

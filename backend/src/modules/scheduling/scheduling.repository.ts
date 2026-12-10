@@ -33,11 +33,13 @@ export interface RequestRow {
   reviewed_at: Date | null;
 }
 
-const showtimeSelect = `SELECT sh.id::text AS "showtimeId", sh.movie_id::text AS "movieId",
+export const showtimeSelect = `SELECT sh.id::text AS "showtimeId", sh.movie_id::text AS "movieId",
   m.title AS "movieTitle", sh.room_id::text AS "roomId", r.name AS "roomName", r.screen_type AS "screenType",
   sh.request_id::text AS "requestId", sh.start_time AS "startTime",
   sh.end_time - make_interval(mins => sh.cleaning_minutes) AS "filmEndTime",
-  sh.end_time AS "occupiedUntil", sh.cleaning_minutes AS "cleaningMinutes"
+  sh.end_time AS "occupiedUntil", sh.cleaning_minutes AS "cleaningMinutes", sh.status,
+  md5(concat_ws('|',sh.movie_id,sh.room_id,sh.request_id,sh.start_time,sh.end_time,
+    sh.cleaning_minutes,sh.layout_id,sh.status,sh.updated_at,sh.cancelled_at)) AS version
   FROM showtimes sh JOIN movies m ON m.id = sh.movie_id JOIN rooms r ON r.id = sh.room_id`;
 export function mapShowtime(row: ScheduledShowtime): ScheduledShowtime {
   return {
