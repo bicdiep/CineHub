@@ -35,6 +35,6 @@ test('A2: absent or malformed counts never produce undefined/NaN in the UI', () 
 test('A3: missing message uses a Vietnamese started-showtime warning', () => {
   assert.match(showtimeChangeWarning('SHOWTIME_STARTED', undefined), /đã bắt đầu/);
 });
-test('Missing version gives an explicit close/reopen instruction', () => {
-  assert.match(/Không có phiên bản.*mở lại/);
+test('A5: malformed server message still gives the stale-form recovery instruction', () => {
+  assert.match(showtimeChangeWarning('SHOWTIME_CHANGED', { message: 42 }), /đã thay đổi.*mở lại/);
 });
