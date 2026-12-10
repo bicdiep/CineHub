@@ -4,7 +4,23 @@ import { MovieCard } from '../../shared/components/Card/MovieCard.js';
 import { ApiError } from '../../shared/api/http.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { fetchSuggestions } from './suggestionsApi.js';
-import type { SuggestionsView } from './suggestionsApi.js';
+import type { SuggestionFallbackReason, SuggestionsView } from './suggestionsApi.js';
+
+/** Used only when the server sends no message for a reached limit (UC23 A7). */
+const LIMIT_TEXT: Partial<Record<SuggestionFallbackReason, string>> = {
+  DAILY_LIMIT_REACHED: 'Bạn đã dùng hết lượt gợi ý AI hôm nay. Đây là danh sách chung.',
+  SYSTEM_LIMIT_REACHED: 'Gợi ý AI tạm thời không khả dụng. Đây là danh sách chung.',
+};
+/** UC23 A4: an empty result without a server message must not leave the section blank. */
+const EMPTY_TEXT = 'Hiện chưa có gợi ý. Bạn vẫn có thể duyệt phim bên dưới.';
+/** The longest list the server returns, so the skeleton reserves its height. */
+const SKELETON_CARDS = 5;
+
+/** The client names general lists itself: they must never read as personalized (UC23). */
+function sectionTitle(view: SuggestionsView): string {
+  if (view.label === 'AI') return view.title;
+  return view.label === 'POPULAR' ? 'Phim phổ biến' : 'Khám phá phim';
+}
 
 type State =
   { status: 'loading' } | { status: 'error' } | { status: 'ready'; view: SuggestionsView };
@@ -59,13 +75,16 @@ function SuggestionsSection() {
       aria-busy={state.status === 'loading' || undefined}
     >
       <h2 id="suggestions-title" className="section-title">
-        {state.status === 'ready' ? state.view.title : 'Gợi ý dành cho bạn'}
+        {state.status === 'ready' ? sectionTitle(state.view) : 'Gợi ý dành cho bạn'}
       </h2>
 
       {state.status === 'loading' && (
-        <p className="center-note" role="status">
-          Đang tìm gợi ý phù hợp cho bạn… Bạn vẫn có thể duyệt phim bên dưới.
-        </p>
+        <>
+          <p className="center-note" role="status">
+            Đang tìm gợi ý phù hợp cho bạn… Bạn vẫn có thể duyệt phim bên dưới.
+          </p>
+          <SuggestionsSkeleton />
+        </>
       )}
 
       {state.status === 'error' && (
@@ -90,14 +109,19 @@ function SuggestionsResult({ view }: { view: SuggestionsView }) {
   const limitReached =
     view.fallbackReason === 'DAILY_LIMIT_REACHED' || view.fallbackReason === 'SYSTEM_LIMIT_REACHED';
 
+  const message =
+    view.message ??
+    (view.fallbackReason ? LIMIT_TEXT[view.fallbackReason] : undefined) ??
+    (view.items.length === 0 ? EMPTY_TEXT : null);
+
   return (
     <>
       {general && <span className="badge suggestions-badge">Danh sách chung</span>}
 
-      {view.message && (
+      {message && (
         <div className={`notice ${limitReached ? 'notice-warning' : 'notice-info'}`} role="status">
           <strong>{limitReached ? '(!) ' : '(i) '}</strong>
-          {view.message}
+          {message}
         </div>
       )}
 
@@ -113,5 +137,30 @@ function SuggestionsResult({ view }: { view: SuggestionsView }) {
         </ul>
       )}
     </>
+  );
+}
+
+/** Placeholder cards with the shape of MovieCard, so the UC04 list does not jump when they load. */
+function SuggestionsSkeleton() {
+  return (
+    <ul className="movie-grid suggestions-skeleton" aria-hidden="true">
+      {Array.from({ length: SKELETON_CARDS }, (_, i) => (
+        <li key={i} className="suggestion-item">
+          <div className="movie-card">
+            <div className="movie-card-poster skeleton-block" />
+            <div className="movie-card-body">
+              <p className="movie-card-title skeleton-block">&nbsp;</p>
+              <p className="movie-card-meta skeleton-block">&nbsp;</p>
+              <p className="movie-card-meta skeleton-block">&nbsp;</p>
+              <div className="movie-card-actions">
+                <span className="btn btn-compact skeleton-block">Chi tiết</span>
+                <span className="btn btn-compact skeleton-block">Đặt vé</span>
+              </div>
+            </div>
+          </div>
+          <p className="suggestion-reason skeleton-block">&nbsp;</p>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -23,3 +23,15 @@
   font-size: var(--font-size-body);
   font-style: italic;
 }
+/* Loading skeleton: same card layout as the result, text hidden behind a flat block. */
+.skeleton-block {
+  color: transparent;
+  background: var(--color-info-bg);
+  border-color: transparent;
+  border-radius: var(--radius-input);
+  box-shadow: none;
+  user-select: none;
+}
+.suggestions-skeleton .btn {
+  pointer-events: none;
+}
