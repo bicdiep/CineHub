@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
 import { promisify } from 'node:util';
 import pg from 'pg';
+import bcrypt from 'bcrypt';
 
 const execute = promisify(execFile);
 const database = process.env.TEST_DATABASE_URL;
@@ -49,6 +50,9 @@ describe(
           NODE_ENV: 'test',
           CINEHUB_ALLOW_DEMO_SEED: '1',
           CINEHUB_DEMO_PASSWORD: `Qa-${randomUUID()}`,
+          CINEHUB_DEMO_CUSTOMER_PASSWORD: 'FixtureCustomer-152',
+          CINEHUB_DEMO_ADMIN_PASSWORD: 'FixtureAdmin-152',
+          CINEHUB_DEMO_DISTRIBUTOR_PASSWORD: 'FixtureDistributor-152',
           SUPABASE_URL: '',
           SUPABASE_SERVICE_ROLE_KEY: '',
           ...extra,
@@ -253,6 +257,121 @@ describe(
         [{ status: 'REJECTED', notes: 'Tester changed notes' }],
       );
     });
+    test('R3 activation, screen type and resized current layout v2 survive a rerun exactly', async () => {
+      await seed();
+      const room = (await rows("SELECT id FROM rooms WHERE name='Demo R3'"))[0].id;
+      await pool.query(
+        "UPDATE rooms SET status='ACTIVE',screen_type='IMAX',grid_rows=4,grid_cols=8 WHERE id=$1",
+        [room],
+      );
+      await pool.query('UPDATE room_seat_layouts SET is_current=false WHERE room_id=$1', [room]);
+      const layout = (
+        await rows(
+          `INSERT INTO room_seat_layouts(room_id,version,grid_rows,grid_cols,is_current,created_by)
+        SELECT $1,2,4,8,true,id FROM users WHERE email='admin@scrum84.example.test' RETURNING id`,
+          [room],
+        )
+      )[0].id;
+      await pool.query('UPDATE seats SET is_active=false WHERE room_id=$1', [room]);
+      await pool.query(
+        `INSERT INTO seats(room_id,layout_id,row_label,seat_number,seat_type_id,grid_row,grid_col)
+        SELECT $1,$2,'D',1,id,4,1 FROM seat_types WHERE code='VIP'`,
+        [room, layout],
+      );
+      const details = async () => ({
+        room: await rows('SELECT * FROM rooms WHERE id=$1', [room]),
+        layouts: await rows('SELECT * FROM room_seat_layouts WHERE room_id=$1 ORDER BY id', [room]),
+        seats: await rows('SELECT * FROM seats WHERE room_id=$1 ORDER BY id', [room]),
+      });
+      const before = await snapshot(),
+        changed = await details();
+      await seed();
+      assert.deepEqual(await snapshot(), before);
+      assert.deepEqual(await details(), changed);
+    });
+    test('a pre-existing nonstandard R3 is not adopted or populated with seed seats', async () => {
+      await pool.query(
+        "INSERT INTO rooms(name,screen_type,grid_rows,grid_cols,status) VALUES('Demo R3','IMAX',4,8,'ACTIVE')",
+      );
+      await seed();
+      assert.deepEqual(
+        await rows("SELECT screen_type,grid_rows,grid_cols,status FROM rooms WHERE name='Demo R3'"),
+        [{ screen_type: 'IMAX', grid_rows: 4, grid_cols: 8, status: 'ACTIVE' }],
+      );
+      assert.equal(
+        (
+          await rows(
+            "SELECT count(*)::int n FROM room_seat_layouts l JOIN rooms r ON r.id=l.room_id WHERE r.name='Demo R3'",
+          )
+        )[0].n,
+        0,
+      );
+    });
+    test('separate active owners have films, requests and paid sales; Dist-Empty stays empty', async () => {
+      await seed();
+      const owners = await rows(`SELECT u.email,dp.approval_status,
+        (SELECT count(*)::int FROM movies WHERE distributor_id=u.id) films,
+        (SELECT count(*)::int FROM showtime_requests sr JOIN movies m ON m.id=sr.movie_id WHERE m.distributor_id=u.id) requests,
+        (SELECT count(*)::int FROM bookings b JOIN showtimes sh ON sh.id=b.showtime_id JOIN movies m ON m.id=sh.movie_id
+          JOIN payments p ON p.booking_id=b.id AND p.status='SUCCESS' WHERE m.distributor_id=u.id) paid
+        FROM users u JOIN distributor_profiles dp ON dp.user_id=u.id
+        WHERE u.email IN('distributor@scrum84.example.test','distributor-b@scrum84.example.test','distributor-empty@scrum84.example.test')`);
+      const a = owners.find((x) => x.email === 'distributor@scrum84.example.test');
+      const b = owners.find((x) => x.email.startsWith('distributor-b@'));
+      const empty = owners.find((x) => x.email.startsWith('distributor-empty@'));
+      assert.equal(a.films, 24);
+      assert.equal(a.requests, 4);
+      assert.ok(a.paid > 0);
+      assert.equal(b.approval_status, 'ACTIVE');
+      assert.equal(b.films, 1);
+      assert.equal(b.requests, 1);
+      assert.equal(b.paid, 2);
+      assert.equal(empty.approval_status, 'ACTIVE');
+      assert.equal(empty.films, 0);
+      assert.equal(empty.requests, 0);
+      assert.equal(empty.paid, 0);
+      const before = await snapshot();
+      await pool.query(`UPDATE movies SET title='Tester renamed B film',status='DRAFT' WHERE distributor_id=
+        (SELECT id FROM users WHERE email='distributor-b@scrum84.example.test')`);
+      await seed();
+      assert.deepEqual(await snapshot(), before);
+      assert.deepEqual(
+        await rows("SELECT title,status FROM movies WHERE title='Tester renamed B film'"),
+        [{ title: 'Tester renamed B film', status: 'DRAFT' }],
+      );
+    });
+    test('master login fixtures use configured role passwords and retain hashes on rerun', async () => {
+      await seed();
+      for (const [email, role, password, status] of [
+        ['customer@cinehub.vn', 'CUSTOMER', 'FixtureCustomer-152', null],
+        ['admin@cinehub.vn', 'ADMIN', 'FixtureAdmin-152', null],
+        ['distributor@cinehub.vn', 'DISTRIBUTOR', 'FixtureDistributor-152', 'ACTIVE'],
+        ['pending_dist@cinehub.vn', 'DISTRIBUTOR', 'FixtureDistributor-152', 'PENDING_APPROVAL'],
+        ['rejected_dist@cinehub.vn', 'DISTRIBUTOR', 'FixtureDistributor-152', 'REJECTED'],
+      ]) {
+        const account = (
+          await rows(
+            `SELECT u.role,u.password_hash,dp.approval_status FROM users u
+          LEFT JOIN distributor_profiles dp ON dp.user_id=u.id WHERE u.email=$1`,
+            [email],
+          )
+        )[0];
+        assert.equal(account.role, role);
+        assert.equal(account.approval_status, status);
+        assert.equal(await bcrypt.compare(password, account.password_hash), true);
+      }
+      const hashes = await rows(
+        "SELECT email,password_hash FROM users WHERE email LIKE '%@cinehub.vn' ORDER BY email",
+      );
+      await seed(undefined, { CINEHUB_DEMO_ADMIN_PASSWORD: 'DifferentAdmin-152' });
+      assert.deepEqual(
+        await rows(
+          "SELECT email,password_hash FROM users WHERE email LIKE '%@cinehub.vn' ORDER BY email",
+        ),
+        hashes,
+      );
+    });
+
     test('existing clash fails explicitly and rolls back the entire build-2 extension', async () => {
       await seed([]);
       await pool.query(`INSERT INTO showtimes(movie_id,room_id,layout_id,start_time,end_time,cleaning_minutes,created_by)
@@ -267,7 +386,7 @@ describe(
     });
     test('two concurrent seed runners serialize without duplicate requests or showtime fixture keys', async () => {
       await Promise.all([seed(), seed()]);
-      assert.equal((await rows('SELECT count(*)::int n FROM showtime_requests'))[0].n, 4);
+      assert.equal((await rows('SELECT count(*)::int n FROM showtime_requests'))[0].n, 5);
       assert.equal(
         (
           await rows(`SELECT count(*)::int n FROM (SELECT new_value->>'seedKey' FROM audit_log
@@ -284,6 +403,7 @@ describe(
         [['--build-2'], { NODE_ENV: 'production' }, /non-production/],
         [['--build-2'], { CINEHUB_ALLOW_DEMO_SEED: '0' }, /CINEHUB_ALLOW_DEMO_SEED/],
         [['--build-2', '--admin-only'], {}, /not both/],
+        [['--build-2'], { CINEHUB_DEMO_ADMIN_PASSWORD: 'short' }, /at least 8/],
       ])
         await assert.rejects(seed(args, extra), pattern);
       assert.equal((await rows('SELECT count(*)::int n FROM users'))[0].n, 0);

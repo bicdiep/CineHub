@@ -91,6 +91,24 @@ async function main() {
   const build2 = process.argv.includes('--build-2');
   if (adminOnly && build2) throw new Error('Choose --admin-only or --build-2, not both.');
   const hash = await passwordHash();
+  const passwords = { '*': hash };
+  if (build2) {
+    // Compatibility login fixtures for the preserved PA4/master cases. No fixed password in Git.
+    for (const [name, emails] of [
+      ['CUSTOMER', ['customer@cinehub.vn']],
+      ['ADMIN', ['admin@cinehub.vn']],
+      [
+        'DISTRIBUTOR',
+        ['distributor@cinehub.vn', 'pending_dist@cinehub.vn', 'rejected_dist@cinehub.vn'],
+      ],
+    ]) {
+      const value = process.env['CINEHUB_DEMO_' + name + '_PASSWORD'];
+      if (value !== undefined && value.length < 8)
+        throw new Error('CINEHUB_DEMO_' + name + '_PASSWORD must have at least 8 characters.');
+      const roleHash = value === undefined ? hash : await bcrypt.hash(value, 10);
+      for (const email of emails) passwords[email] = roleHash;
+    }
+  }
   // Posters are copied to the bucket before the transaction opens, so no connection waits on the network.
   const films = adminOnly
     ? []
@@ -121,7 +139,7 @@ async function main() {
     }
 
     await client.query("SELECT set_config('cinehub_demo.passwords', $1, true)", [
-      JSON.stringify({ '*': hash }),
+      JSON.stringify(passwords),
     ]);
     await client.query("SELECT set_config('cinehub_demo.films', $1, true)", [
       JSON.stringify(films),

@@ -61,5 +61,8 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Test build-2 seed fixtures
+        run: node --test database/seeds/build2.integration.test.mjs
+
       - name: Build production bundles
         run: npm run build

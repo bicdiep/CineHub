@@ -40,3 +40,17 @@ SELECT sr.id,d::date AS missing_day FROM showtime_requests sr
   CROSS JOIN LATERAL generate_series(sr.date_from::timestamp,sr.date_to::timestamp,interval '1 day') d
   WHERE sr.status='SCHEDULED' AND (SELECT count(*) FROM showtimes sh WHERE sh.request_id=sr.id
     AND sh.status='SCHEDULED' AND (sh.start_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=d::date)<sr.showings_per_day;
+
+-- Ownership / pagination fixtures and real sales by Distributor (including empty owner).
+SELECT u.email,dp.approval_status,
+  (SELECT count(*) FROM movies m WHERE m.distributor_id=u.id) films,
+  (SELECT count(*) FROM showtime_requests sr JOIN movies m ON m.id=sr.movie_id WHERE m.distributor_id=u.id) requests,
+  (SELECT count(*) FROM tickets t JOIN showtimes sh ON sh.id=t.showtime_id JOIN movies m ON m.id=sh.movie_id
+    WHERE m.distributor_id=u.id AND t.status='VALID') valid_tickets
+  FROM users u JOIN distributor_profiles dp ON dp.user_id=u.id
+  WHERE u.email IN('distributor@scrum84.example.test','distributor-b@scrum84.example.test',
+    'distributor-empty@scrum84.example.test') ORDER BY u.email;
+-- Resolve mutable fixture IDs from stable seed keys; never assume numeric IDs from the master.
+SELECT entity_type,entity_id,new_value->>'seedKey' seed_key FROM audit_log
+  WHERE new_value->>'seedKey' LIKE 'SCRUM-152/movie/%'
+     OR new_value->>'seedKey'='SCRUM-152/request/dist-b' ORDER BY entity_type,entity_id;
