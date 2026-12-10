@@ -88,6 +88,8 @@ async function main() {
   const connectionString = setting('DATABASE_URL');
   if (!connectionString) throw new Error('Set DATABASE_URL to the migrated database.');
   const adminOnly = process.argv.includes('--admin-only');
+  const build2 = process.argv.includes('--build-2');
+  if (adminOnly && build2) throw new Error('Choose --admin-only or --build-2, not both.');
   const hash = await passwordHash();
   // Posters are copied to the bucket before the transaction opens, so no connection waits on the network.
   const films = adminOnly
@@ -95,6 +97,8 @@ async function main() {
     : JSON.parse(await readFile(new URL('./movies-source.json', import.meta.url), 'utf8'));
   const posters = adminOnly ? {} : await resolvePosters(films);
   const sql = adminOnly ? '' : await readFile(new URL('./demo.sql', import.meta.url), 'utf8');
+
+  const build2Sql = build2 ? await readFile(new URL('./build2.sql', import.meta.url), 'utf8') : '';
 
   const client = new Client({ connectionString });
   try {
@@ -125,9 +129,15 @@ async function main() {
     await client.query("SELECT set_config('cinehub_demo.posters', $1, true)", [
       JSON.stringify(posters),
     ]);
+    await client.query("SELECT set_config('cinehub_demo.build2', $1, true)", [build2 ? '1' : '0']);
     await client.query(sql);
+    if (build2) await client.query(build2Sql);
     await client.query('COMMIT');
-    console.log('CineHub demo seed complete (SCRUM-84).');
+    console.log(
+      build2
+        ? 'CineHub build-2 seed complete (SCRUM-152).'
+        : 'CineHub demo seed complete (SCRUM-84).',
+    );
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;

@@ -4,6 +4,7 @@
 DO $seed$
 DECLARE
   local_day date := (transaction_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;
+  future_days integer := CASE WHEN current_setting('cinehub_demo.build2', true) = '1' THEN 14 ELSE 7 END;
   passwords jsonb := current_setting('cinehub_demo.passwords')::jsonb;
   films jsonb := COALESCE(NULLIF(current_setting('cinehub_demo.films', true), ''), '[]')::jsonb;
   posters jsonb := COALESCE(NULLIF(current_setting('cinehub_demo.posters', true), ''), '{}')::jsonb;
@@ -229,9 +230,9 @@ BEGIN
     CROSS JOIN LATERAL generate_series(1, layout.units) AS cols(col)
     ON CONFLICT (room_id, row_label, seat_number) WHERE is_active DO NOTHING;
 
-    -- One showtime per room and day, from a week back to a week ahead. The absolute day decides
+    -- One showtime per room and day, from a week back to the requested demo horizon. The absolute day decides
     -- the film, so two runs agree on the days they share; an existing showtime is never touched.
-    FOR demo_day IN SELECT local_day + n FROM generate_series(-7, 7) AS days(n)
+    FOR demo_day IN SELECT local_day + n FROM generate_series(-7, future_days) AS days(n)
     LOOP
       show_seq := (demo_day - date '2000-01-01') * 2 + room.position;
       movie_key := showing_ids[1 + (show_seq % cardinality(showing_ids))];
