@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../shared/api/http.js';
+import { missingShowtimeVersionWarning, showtimeChangeWarning } from './showtimeChangeMessages.js';
 import { ScheduleDateTimeInput } from './ScheduleDateTimeInput.js';
 import { cancelShowtime, editShowtime, formatScheduleTime, getShowtime } from './schedulingApi.js';
 import type { ConflictResult, Overview, ShowtimeDetail } from './schedulingApi.js';
@@ -55,7 +56,10 @@ export function ShowtimeChangeForm({
   }, [id, onError]);
 
   async function save() {
-    if (!detail?.showtime.version) return;
+    if (!detail?.showtime.version) {
+      setWarning(missingShowtimeVersionWarning);
+      return;
+    }
     setBusy(true);
     setWarning('');
     setConflict(null);
@@ -75,14 +79,11 @@ export function ShowtimeChangeForm({
       );
     } catch (error) {
       if (error instanceof ApiError) {
+        const details = error.details ?? {};
         if (error.code === 'SHOWTIME_EDIT_REJECTED')
-          setConflict(error.details.result as ConflictResult);
+          setConflict((details.result as ConflictResult | undefined) ?? null);
         if (['SHOWTIME_CHANGED', 'SHOWTIME_STARTED', 'SHOWTIME_HAS_SEATS'].includes(error.code)) {
-          setWarning(
-            typeof error.details.message === 'string'
-              ? error.details.message
-              : 'Suất chiếu đã thay đổi.',
-          );
+          setWarning(showtimeChangeWarning(error.code, details));
           // Invalidate the open draft. A new click on Edit must load current data and a fresh version.
           setDetail(null);
           onRefresh();
@@ -102,7 +103,7 @@ export function ShowtimeChangeForm({
       </h2>
       {warning && (
         <p role="alert" className="notice notice-error">
-          ⚠ {warning} Đóng biểu mẫu rồi tải lại lịch để kiểm tra.
+          ⚠ {warning}
         </p>
       )}
       {!detail && !warning && <p role="status">Đang tải suất chiếu…</p>}

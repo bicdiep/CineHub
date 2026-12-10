@@ -99,3 +99,25 @@ Manual review, on disposable test data:
 
 The automated suite maps TC-UC26-01–08 from Khang's SCRUM-131 source and adds real PostgreSQL
 rollback, concurrent Admin/UC20/booking locks, revision, expired-hold and layout checks.
+
+## Review follow-up: error handling and cancellation reachability
+
+- The shared HTTP client defines ApiError.details as an empty object by default and stores the
+  complete HTTP error body there. ApiError.message is the code, not a translated server message.
+  schedulingErrorHandler serializes SchedulingError.message into error.message alongside details.
+  The form also uses a nullish details fallback, always renders held/sold counts for A2, invalidates
+  stale forms and refreshes the schedule for A2/A3/A5. A missing version now shows an explicit
+  close/reopen warning instead of silently returning. Frontend regression tests run with npm test.
+- showtimeSelect selects status and version; mapShowtime spreads the complete row before formatting
+  dates, preserving both fields. TC-UC26-03 asserts these fields after cancellation.
+- PgCatalogRepository.listUpcomingShowtimes (UC06) filters s.status = 'SCHEDULED'. Its public movie
+  availability query uses the same filter. The cancelled row remains for admin history only.
+- SeatHoldingService.getSeatMap returns bookable=false for cancelled showtimes. createHold checks
+  status after resource locks and returns 409 SHOWTIME_UNAVAILABLE even for a pre-opened page or
+  direct request. validateAndLockForCheckout and convertHoldToBooking check it again; checkout
+  settlement also refuses success for an unavailable showtime. No cancelled screening can be paid.
+- PgSchedulingRepository.occupied filters sh.status = 'SCHEDULED'. Migration 003_cinema_scheduling.sql
+  defines the exclusion constraint with WHERE (status = 'SCHEDULED'); schema.sql matches it.
+  TC-UC26-03 uses actual migrations, cancels a screening, checks public absence/non-bookable seat
+  map/direct hold rejection, then creates a new screening at exactly the released room/time.
+  No migration or backend production behavior change is needed for these existing guards.

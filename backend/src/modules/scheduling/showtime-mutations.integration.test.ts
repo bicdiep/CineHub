@@ -197,6 +197,39 @@ describe('SCRUM-146 real migrations / UC26 edit and cancel', { skip: !connection
       )
     ).rows[0];
     assert.equal(row.status, 'CANCELLED');
+    assert.equal(
+      (await service.getShowtime(show.showtimeId, actor())).showtime.status,
+      'CANCELLED',
+    );
+    assert.ok((await service.getShowtime(show.showtimeId, actor())).showtime.version);
+    const { SeatHoldingService } = await import('../booking-ticketing/seat-hold.service.js');
+    const holds = new SeatHoldingService(pool);
+    assert.equal((await holds.getSeatMap(null, show.showtimeId)).bookable, false);
+    const customer = (
+      await pool.query(
+        "INSERT INTO users(role,full_name,email,password_hash) VALUES('CUSTOMER','QA','cancelled@local','hash') RETURNING id::text",
+      )
+    ).rows[0].id;
+    await pool.query(
+      "INSERT INTO sessions(jti,user_id,expires_at) VALUES('cancelled-session',$1,clock_timestamp()+interval '1 day')",
+      [customer],
+    );
+    const seat = (
+      await pool.query('SELECT seat_id::text FROM showtime_seat_inventory WHERE showtime_id=$1', [
+        show.showtimeId,
+      ])
+    ).rows[0].seat_id;
+    const attempted = await holds.createHold(
+      { userId: customer, jti: 'cancelled-session' },
+      {
+        showtimeId: show.showtimeId,
+        seatIds: [seat],
+        idempotencyKey: 'cancelled-showtime',
+      },
+    );
+    assert.equal(attempted.status, 409);
+    assert.deepEqual(attempted.data, { code: 'SHOWTIME_UNAVAILABLE' });
+    assert.equal((await pool.query('SELECT count(*)::int AS n FROM holds')).rows[0].n, 0);
     assert.equal(row.cancel_reason, 'Bảo trì phòng');
     assert.equal(row.cancelled_by, adminId);
     assert.ok(row.cancelled_at);
