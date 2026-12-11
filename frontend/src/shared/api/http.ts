@@ -21,11 +21,15 @@ export const setCsrfToken = (token: string | null) => {
 /** URL of an API route for places that cannot use `apiRequest`, such as an <img src>. */
 export const apiUrl = (path: string) => `${API_BASE}${path}`;
 
-type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown };
+type Options = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  signal?: AbortSignal;
+};
 
 export async function apiRequest<T>(
   path: string,
-  { method = 'GET', body }: Options = {},
+  { method = 'GET', body, signal }: Options = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
   // A File/Blob is sent as it is, with its own type (avatar upload); anything else is JSON.
@@ -40,8 +44,10 @@ export async function apiRequest<T>(
       headers,
       credentials: 'same-origin', // HttpOnly session cookie
       body: body === undefined ? undefined : binary ? body : JSON.stringify(body),
+      signal,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new ApiError(0, 'NETWORK_ERROR');
   }
 

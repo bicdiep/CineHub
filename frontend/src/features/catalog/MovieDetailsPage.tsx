@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { formatDate, formatDuration, formatPrice } from '../../shared/utils/format.js';
+import { MovieAiSummary } from '../ai/MovieAiSummary.js';
 import { formatsOf, lowestPrice } from './catalogApi.js';
 import type { MovieDetails, Showtime } from './catalogApi.js';
 import { LoadError } from './LoadError.js';
@@ -11,6 +12,16 @@ import { useMovieWithShowtimes } from './useMovieWithShowtimes.js';
 /** Screen 04 - Movie Details, step 1/5 (UC06 steps 1-3, A1-A3). */
 export function MovieDetailsPage({ movieId }: { movieId: string }) {
   const { state, retry } = useMovieWithShowtimes(movieId);
+  const [unavailable, setUnavailable] = useState(false);
+
+  if (unavailable) {
+    return (
+      <div className="booking-page details-editorial-page">
+        <BackLink to="/" label="Danh sách phim" />
+        <MovieUnavailable />
+      </div>
+    );
+  }
 
   return (
     <div className="booking-page details-editorial-page">
@@ -25,7 +36,11 @@ export function MovieDetailsPage({ movieId }: { movieId: string }) {
       )}
       {state.status === 'not-found' && <MovieUnavailable />}
       {state.status === 'ready' && (
-        <MovieDetailsView movie={state.movie} showtimes={state.showtimes} />
+        <MovieDetailsView
+          movie={state.movie}
+          showtimes={state.showtimes}
+          onMovieUnavailable={() => setUnavailable(true)}
+        />
       )}
     </div>
   );
@@ -49,7 +64,15 @@ export function BackLink({ to, label }: { to: string; label: string }) {
   );
 }
 
-function MovieDetailsView({ movie, showtimes }: { movie: MovieDetails; showtimes: Showtime[] }) {
+function MovieDetailsView({
+  movie,
+  showtimes,
+  onMovieUnavailable,
+}: {
+  movie: MovieDetails;
+  showtimes: Showtime[];
+  onMovieUnavailable: () => void;
+}) {
   const [trailerMessage, setTrailerMessage] = useState(false);
   const formats = formatsOf(showtimes);
   const fromPrice = lowestPrice(showtimes);
@@ -166,6 +189,13 @@ function MovieDetailsView({ movie, showtimes }: { movie: MovieDetails; showtimes
                   </h2>
                   <p>{movie.synopsis}</p>
                 </section>
+
+                {/* UC06 extension point after step 3: UC22 View AI Spoiler-free Summary */}
+                <MovieAiSummary
+                  movieId={movie.id}
+                  movieSynopsis={movie.synopsis}
+                  onMovieUnavailable={onMovieUnavailable}
+                />
 
                 {movie.genres.length > 0 && (
                   <ul className="details-genre-pills" aria-label="Thể loại">
