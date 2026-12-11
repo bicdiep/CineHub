@@ -1,0 +1,557 @@
+{
+  "checked_on": "2026-12-11",
+  "mandatory_complete": 25,
+  "films": [
+    {
+      "number": 1,
+      "title": "Ebenezer Phép Màu Đêm Giáng Sinh",
+      "duration_minutes": 116,
+      "age_rating": "T13",
+      "genres": ["Thần Thoại"],
+      "source_release_date": "2026-11-13",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/ebenezer-phep-mau-dem-giang-sinh"],
+      "trailer": "https://www.youtube.com/watch?v=9i_w6YojcMY",
+      "trailer_metadata": {
+        "title": "PHÉP MÀU ĐÊM GIÁNG SINH | Trailer A | Dự kiến khởi chiếu: 13.11.2026",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "a6acb6f228fbce0a057b58050237a0439b1568a9a11f901962166714e61253d0",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Thám Tử Siêu Mông: Ngôi Sao Và Mặt Trăng",
+      "duration_minutes": 77,
+      "age_rating": "P",
+      "genres": ["Hoạt hình"],
+      "source_release_date": "2026-11-13",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/phim-dien-anh-tham-tu-sieu-mong-ngoi-sao-va-mat-trang"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=VQHhGUTvVcc",
+      "trailer_metadata": {
+        "title": "Phim Điện Ảnh Thám Tử Siêu Mông: Ngôi Sao & Mặt Trăng - Official Trailer | Khởi chiếu: 13.11.2026",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "ac76a0efdd7c3ebda24118117e49f8557f9861f319eff421738252dc305ac2d8",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Dune: Hành Tinh Cát – Phần Một",
+      "duration_minutes": 165,
+      "age_rating": "T13",
+      "genres": ["Thần Thoại", "Hành Động", "Khoa Học Viễn Tưởng"],
+      "source_release_date": "2026-11-13",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/dune-hanh-tinh-cat-phan-mot-chieu-lai",
+        "https://cinestar.com.vn/movie/showing/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=R797Sf-2zt0",
+      "trailer_metadata": {
+        "title": "Dune: Hành Tinh Cát - Official Trailer",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "508d558b64dd6281038bcc0bef1ec9555acc0213b9e37581262f57aadf4c0d3c",
+      "notes": [
+        "Giữ 165 phút/T13 của bản rerun 2026 theo Cinestar; phân biệt với bản gốc 2021.",
+        "Bản chiếu lại tại Việt Nam năm 2026 (165 phút), không dùng runtime bản gốc 2021 để thay thế."
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân",
+      "duration_minutes": 158,
+      "age_rating": "T16",
+      "genres": ["Hành Động", "Giả Tưởng"],
+      "source_release_date": "2026-11-20",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/dau-truong-sinh-tu-binh-minh-ngay-chieu-quan"],
+      "trailer": "https://www.youtube.com/watch?v=esf-VLCExVg",
+      "trailer_metadata": {
+        "title": "Phim \"Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân\" Trailer | Khởi Chiếu 20.11.2026",
+        "author": "Galaxy Cinema (Official)",
+        "author_url": "https://www.youtube.com/@galaxymovies"
+      },
+      "poster_sha256": "03857d5bf5407373d2dbc19a67df68d9e0df1a5e2fcd1a5ab2d14100ac03c8ea",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Amrum",
+      "duration_minutes": 93,
+      "age_rating": "T13",
+      "genres": ["Tâm Lý", "Lịch Sử"],
+      "source_release_date": "2026-11-24",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/amrum",
+        "https://www.festival-cannes.com/en/f/amrum/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=XAYwKlm-G1M",
+      "trailer_metadata": {
+        "title": "Amrum – Official U.S. Trailer",
+        "author": "Kino Lorber",
+        "author_url": "https://www.youtube.com/@kinolorber"
+      },
+      "poster_sha256": "c4a68c13ee320eaaa613584167f3961bf040a947f468f78f985ee86fb72f1acc",
+      "notes": ["Bổ sung trailer chính thức của Kino Lorber; runtime 93 phút đối chiếu Cannes."]
+    },
+    {
+      "number": 6,
+      "title": "Mẹ Mìn: Giao Kèo Với Quỷ",
+      "duration_minutes": 112,
+      "age_rating": "T18",
+      "genres": ["Tâm Lý", "Hồi Hộp", "Bí Ẩn"],
+      "source_release_date": "2026-11-27",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/me-min-giao-keo-voi-quy",
+        "https://www.infinityenm.com/red-woman/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=4rTkZ9HYSA8",
+      "trailer_metadata": {
+        "title": "MẸ MÌN | TEASER TRAILER | SUẤT CHIẾU ĐẶC BIỆT TỪ 18H NGÀY 20.10.2026",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "f300190f2a31c65d2a09b3600c3ddd0310542ba2fda96c7bd558685ce2c72b1d",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng.",
+        "Nhà phát hành Infinity ghi 112 phút; Cinestar ghi 113. Giữ bản nguồn nhà phát hành và ghi nhận khác biệt phiên bản/làm tròn, không tự đổi."
+      ]
+    },
+    {
+      "number": 7,
+      "title": "Godzilla Trừ Không",
+      "duration_minutes": 135,
+      "age_rating": "T16",
+      "genres": ["Hành Động", "Khoa Học Viễn Tưởng"],
+      "source_release_date": "2026-11-06",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/godzilla-tru-khong",
+        "https://www.bhdstar.vn/phim/godzilla-tru-khong",
+        "https://gkids.com/2026/09/08/toho-and-gkids-reveal-new-trailer-for-godzilla-minus-zero/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=-HhqsE1gK38",
+      "trailer_metadata": {
+        "title": "GODZILLA TRỪ KHÔNG trailer - KC: 06.11.2026",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "b45f3d5e7f3779d95006d598aac91cf1063f30051d6c377e7c8e007c458f6d20",
+      "notes": [
+        "Giữ đúng Minus Zero (2026), 135 phút; thay poster nhầm Minus One và làm rõ bối cảnh 1949."
+      ]
+    },
+    {
+      "number": 8,
+      "title": "Wildwood: Lời Tiên Tri Của Khu Rừng",
+      "duration_minutes": 130,
+      "age_rating": "T13",
+      "genres": ["Hoạt hình", "Phiêu Lưu", "Giả Tưởng"],
+      "source_release_date": "2026-12-04",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/wildwood-loi-tien-tri-cua-khu-rung",
+        "https://vvsfilms.com/press/wildwood/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=lWmsmtTJdls",
+      "trailer_metadata": {
+        "title": "WILDWOOD: LỜI TIÊN TRI CỦA KHU RỪNG - OFFICIAL TRAILER | DKKC: 4.12.2026",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "5ed3904ac8f559646626a0079c35e20efab65e3bc3e96967303641fb1e76272a",
+      "notes": ["Bổ sung thể loại phiêu lưu theo nhà phát hành VVS; runtime 130 phút đúng."]
+    },
+    {
+      "number": 9,
+      "title": "Phi Vụ Bông Tuyết Vàng",
+      "duration_minutes": 85,
+      "age_rating": "T16",
+      "genres": ["Hành Động", "Hài", "Gia Đình"],
+      "source_release_date": "2026-12-11",
+      "workflow_state": "PENDING",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/phi-vu-bong-tuyet-vang",
+        "https://cinestar.com.vn/movie/a105c07b-e580-4b7f-bba5-d3441b78b15f/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=w9fAVxlWVR0",
+      "trailer_metadata": {
+        "title": "Phim \"Phi Vụ Bông Tuyết Vàng\" Teaser Trailer | Dự Kiến Khởi Chiếu 11.12.2026",
+        "author": "Galaxy Cinema (Official)",
+        "author_url": "https://www.youtube.com/@galaxymovies"
+      },
+      "poster_sha256": "d63e7e3d0832fde3dade0201652a20645627b1e8dbac80adf4b6b9712113a25d",
+      "notes": ["Sửa thể loại từ hồi hộp sang hành động/hài/gia đình theo Cinestar."]
+    },
+    {
+      "number": 10,
+      "title": "Pororo: Giải Cứu Lâu Đài Bánh Kẹo",
+      "duration_minutes": 67,
+      "age_rating": "P",
+      "genres": ["Hoạt hình", "Phiêu Lưu"],
+      "source_release_date": "2026-12-11",
+      "workflow_state": "PENDING",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/pororo-giai-cuu-lau-dai-banh-keo"],
+      "trailer": "https://www.youtube.com/watch?v=fU7_BaAfUYw",
+      "trailer_metadata": {
+        "title": "Phim \"Pororo: Giải Cứu Lâu Đài Bánh Kẹo\" Trailer | Khởi Chiếu 11.12.2026",
+        "author": "Galaxy Cinema (Official)",
+        "author_url": "https://www.youtube.com/@galaxymovies"
+      },
+      "poster_sha256": "04752594ad158be222e8ad0b47557f6f869c002fb8116c7ae7eeeafcaf290380",
+      "notes": ["Bổ sung thể loại phiêu lưu phù hợp nội dung nguồn."]
+    },
+    {
+      "number": 11,
+      "title": "Đơn Hàng Ma Ám",
+      "duration_minutes": 98,
+      "age_rating": "T18",
+      "genres": ["Kinh Dị"],
+      "source_release_date": "2026-12-11",
+      "workflow_state": "REJECTED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/don-hang-ma-am",
+        "https://cinestar.com.vn/movie/ef5f605f-1fef-4cf0-9a0f-2b13e03ad4e4/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=rXv7Mue7ZwM",
+      "trailer_metadata": {
+        "title": "ĐƠN HÀNG MA ÁM - Trailer | KC: 11.12.2026",
+        "author": "Cinestar Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CinestarCinemasVN"
+      },
+      "poster_sha256": "a061d9881e1849df30c9931d2243ae76b377f308b65f9e5cda0e8898171c2acf",
+      "notes": [
+        "Sửa thể loại kinh dị và bổ sung trailer; lý do từ chối là tình huống hồ sơ giả lập, không khẳng định phim thiếu trailer."
+      ]
+    },
+    {
+      "number": 12,
+      "title": "Lô Tô",
+      "duration_minutes": 100,
+      "age_rating": "T16",
+      "genres": ["Tình Cảm", "Hài", "Tâm Lý"],
+      "source_release_date": "2017-03-31",
+      "workflow_state": "DRAFT",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/lo-to"],
+      "trailer": "https://www.youtube.com/watch?v=Z3hYukAX414",
+      "trailer_metadata": {
+        "title": "LÔ TÔ | OFFICIAL TEASER TRAILER | DỰ KIẾN KHỞI CHIẾU 31.3.2017",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "4cf03bd7f997c9c08603149d63fb3e1783659254cc5a5012a15be12648014330",
+      "notes": [
+        "Thay phim nháp Ice Age: Boiling Point có 94 phút/P chưa xác minh bằng phim đã phát hành, giữ trạng thái DRAFT."
+      ]
+    },
+    {
+      "number": 13,
+      "title": "Mai",
+      "duration_minutes": 131,
+      "age_rating": "T18",
+      "genres": ["Tình Cảm", "Tâm Lý"],
+      "source_release_date": "2024-02-10",
+      "workflow_state": "DRAFT",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/mai"],
+      "trailer": "https://www.youtube.com/watch?v=Pcvh3MVB98A",
+      "trailer_metadata": {
+        "title": "MAI | First Look Trailer | PHIM TẾT 2024 CỦA TRẤN THÀNH",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "4fdb1288022037a992ac377f65b310f91ccf555f4530f7d56c4f1b0bcb694aad",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 14,
+      "title": "Bố Già",
+      "duration_minutes": 128,
+      "age_rating": "T13",
+      "genres": ["Hài", "Gia Đình"],
+      "source_release_date": "2021-03-12",
+      "workflow_state": "PENDING",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/bo-gia"],
+      "trailer": "https://www.youtube.com/watch?v=RT5agCvvDz8",
+      "trailer_metadata": {
+        "title": "BỐ GIÀ | KHỞI CHIẾU MÙNG 1 TẾT 2021| OFFICIAL TRAILER",
+        "author": "Galaxy Studio",
+        "author_url": "https://www.youtube.com/@GalaxyStudio"
+      },
+      "poster_sha256": "990785fffaf3a558c512eac9ca63b75fb6cfaea219943a374d17bb4bcfec97d6",
+      "notes": ["Thay video review bằng official trailer."]
+    },
+    {
+      "number": 15,
+      "title": "Dune: Hành Tinh Cát - Phần Hai",
+      "duration_minutes": 166,
+      "age_rating": "T13",
+      "genres": ["Phiêu Lưu", "Giả Tưởng"],
+      "source_release_date": "2024-03-01",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/dune-hanh-tinh-cat-phan-hai",
+        "https://www.classificationoffice.govt.nz/find-a-rating/quick-takes/dune-part-two/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=xwZ4ToJWAeo",
+      "trailer_metadata": {
+        "title": "Phim \"Dune: Hành Tinh Cát - Phần 2\" Teaser Trailer | Dự Kiến Khởi Chiếu 11.2023",
+        "author": "Galaxy Cinema (Official)",
+        "author_url": "https://www.youtube.com/@galaxymovies"
+      },
+      "poster_sha256": "c43c9857d728efc6e88f59f340d9b9ddfc45611776beac3569afbd2a9a81eb02",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng.",
+        "Bản chiếu rạp gốc 2024, 166 phút; không phải suất rerun 2026 có nội dung kèm theo."
+      ]
+    },
+    {
+      "number": 16,
+      "title": "Phim Điện Ảnh Ma Pháp Thiếu Nữ Madoka ☆ Magica - Đêm Walpurgis Xoay Chuyển",
+      "duration_minutes": 120,
+      "age_rating": "T13",
+      "genres": ["Hoạt hình"],
+      "source_release_date": "2026-12-11",
+      "workflow_state": "REJECTED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/phim-dien-anh-ma-phap-thieu-nu-madoka-magica-dem-walpurgis-xoay-chuyen",
+        "https://cinestar.com.vn/movie/cd9394ca-d01d-4a89-aeea-af0142d99098/"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=B6iBK-Ygf0I",
+      "trailer_metadata": {
+        "title": "PHIM ĐIỆN ẢNH: “MA PHÁP THIẾU NỮ MADOKA ☆ MAGICA - ĐÊM WALPURGIS XOAY CHUYỂN” - Trailer | 11.12.2026",
+        "author": "Cinestar Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CinestarCinemasVN"
+      },
+      "poster_sha256": "f941e9442a87715c6ca9d0b3fc54f1d75ab9dfd9c49efcb84733e7fc1fd7e65f",
+      "notes": [
+        "Bổ sung trailer riêng đã kiểm tra tên phim và kênh đăng.",
+        "Thay ảnh gói quà fan-screening bằng poster; tách suất đặc biệt 05/12 khỏi ngày công chiếu 11/12.",
+        "Suất chiếu đặc biệt: 2026-12-05; ngày công chiếu toàn quốc lưu riêng."
+      ]
+    },
+    {
+      "number": 17,
+      "title": "Khởi Nguyên Giáng Sinh",
+      "duration_minutes": 115,
+      "age_rating": "T16",
+      "genres": ["Giật Gân"],
+      "source_release_date": "2026-12-11",
+      "workflow_state": "DRAFT",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/khoi-nguyen-giang-sinh"],
+      "trailer": "https://www.youtube.com/watch?v=hnv8U5-hkXg",
+      "trailer_metadata": {
+        "title": "Phim \"Khởi Nguyên Giáng Sinh\" Trailer | Khởi Chiếu 11.12.2026",
+        "author": "Galaxy Cinema (Official)",
+        "author_url": "https://www.youtube.com/@galaxymovies"
+      },
+      "poster_sha256": "dc6263ada8545a6a1dd411cdd63484cb08c4e17b5fc089d4944bb3b6c09e9fc9",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 18,
+      "title": "URANUS 2324 - PHIÊN BẢN ĐẶC BIỆT",
+      "duration_minutes": 147,
+      "age_rating": "T18",
+      "genres": ["Tình Cảm", "Tâm Lý", "Khoa Học Viễn Tưởng"],
+      "source_release_date": "2026-12-11",
+      "workflow_state": "PENDING",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/uranus-2324-phien-ban-dac-biet"],
+      "trailer": "https://www.youtube.com/watch?v=yIoQXMx3jM4",
+      "trailer_metadata": {
+        "title": "URANUS 2324 - PHIÊN BẢN ĐẶC BIỆT - Trailer | KC: 11.12.2026",
+        "author": "Cinestar Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CinestarCinemasVN"
+      },
+      "poster_sha256": "f79bee7ae6a50273e0feb2bc079ad995ed4e184b58131569ea861f9ead6c9c1f",
+      "notes": ["Bổ sung trailer riêng đã kiểm tra tên phim và kênh đăng."]
+    },
+    {
+      "number": 19,
+      "title": "INTERSTELLAR (CHIẾU LẠI)",
+      "duration_minutes": 169,
+      "age_rating": "T13",
+      "genres": ["Khoa Học Viễn Tưởng"],
+      "source_release_date": "2025-02-28",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/interstellar-chieu-lai"],
+      "trailer": "https://www.youtube.com/watch?v=TiM6fFuP2zU",
+      "trailer_metadata": {
+        "title": "Interstellar - Rerun 2025 - Trailer | KC: 28.02.2025",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "0bdfd40dd335f4e5dd3cca2e1279b03980644078117016b69757699f2ea08a3d",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 20,
+      "title": "Con Mắt Thứ Ba",
+      "duration_minutes": 124,
+      "age_rating": "T18",
+      "genres": ["Kinh Dị"],
+      "source_release_date": "2026-12-04",
+      "workflow_state": "REJECTED",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/con-mat-thu-ba"],
+      "trailer": "https://www.youtube.com/watch?v=ajspTYhCWfo",
+      "trailer_metadata": {
+        "title": "Phim \"Con Mắt Thứ Ba\" Teaser Trailer | Dự Kiến Khởi Chiếu 04.12.2026",
+        "author": "Galaxy Cinema (Official)",
+        "author_url": "https://www.youtube.com/@galaxymovies"
+      },
+      "poster_sha256": "4f0666fe4d0ad3accb11f04e3fc3fd94357546a4a50f5c78a2040381d88f9ff9",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng.",
+        "Nguồn ghi 124 phút 29 giây; trường duration_min của ứng dụng chỉ lưu phút nguyên."
+      ]
+    },
+    {
+      "number": 21,
+      "title": "HEXE: THẾ GIỚI PHÉP THUẬT",
+      "duration_minutes": 110,
+      "age_rating": "P",
+      "genres": ["Hoạt hình", "Hài", "Gia Đình", "Phiêu Lưu", "Thần Thoại"],
+      "source_release_date": "2026-11-27",
+      "workflow_state": "DRAFT",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/hexe-the-gioi-phep-thuat"],
+      "trailer": "https://www.youtube.com/watch?v=hf3zK0ObtdM",
+      "trailer_metadata": {
+        "title": "HEXE: THẾ GIỚI PHÉP THUẬT | HEXED | OFFICIAL TRAILER",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "97181779191849a49e0c042a2aef8514317f4aa1a0c6d3600ac62af3559543e9",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 22,
+      "title": "KUMANTHONG: QUỶ THẮP NHANG",
+      "duration_minutes": 103,
+      "age_rating": "T18",
+      "genres": ["Kinh Dị"],
+      "source_release_date": "2026-11-27",
+      "workflow_state": "PENDING",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/kumanthong-quy-thap-nhang"],
+      "trailer": "https://www.youtube.com/watch?v=aTzPzHwalvM",
+      "trailer_metadata": {
+        "title": "QUỶ THẮP NHANG - Trailer Chính Thức | KC: 27.11.2026",
+        "author": "Cinestar Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CinestarCinemasVN"
+      },
+      "poster_sha256": "889ed4dc55bfa02ad0857b7068d4adbf94d746a26726d70902a9c10d1839ab57",
+      "notes": ["Bổ sung trailer riêng đã kiểm tra tên phim và kênh đăng."]
+    },
+    {
+      "number": 23,
+      "title": "Look Back: Liệu Ta Có Dám Nhìn Lại?",
+      "duration_minutes": 58,
+      "age_rating": "T13",
+      "genres": ["Hoạt hình"],
+      "source_release_date": "2024-09-20",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/look-back-lieu-ta-co-dam-nhin-lai",
+        "https://jfdb.jp/en/title/10225"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=G95mJ72aY28",
+      "trailer_metadata": {
+        "title": "LOOK BACK: LIỆU TA CÓ DÁM NHÌN LẠI? - TRAILER | DKKC: 20.09.2024",
+        "author": "CGV Cinemas Vietnam",
+        "author_url": "https://www.youtube.com/@CGVVietnam"
+      },
+      "poster_sha256": "26b46cbad029aca7362fb11cff1191513c094a2b5b541b0a2f1c619866e3faf4",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 24,
+      "title": "Bố Già Trở Lại",
+      "duration_minutes": 95,
+      "age_rating": "T18",
+      "genres": ["Hành Động"],
+      "source_release_date": "2026-01-30",
+      "workflow_state": "REJECTED",
+      "workflow_is_synthetic": true,
+      "source_urls": ["https://rapchieuphim.com/phim/bo-gia-tro-lai"],
+      "trailer": "https://www.youtube.com/watch?v=a__JkmII6ME",
+      "trailer_metadata": {
+        "title": "Phim \"Bố Già Trở Lại\" Trailer | Khởi Chiếu 30.01.2026",
+        "author": "Galaxy Cinema (Official)",
+        "author_url": "https://www.youtube.com/@galaxymovies"
+      },
+      "poster_sha256": "72188ffddb391664482544aee974ae568ac499c7f9417c4175390f72a2977cbd",
+      "notes": [
+        "Đối chiếu các trường đang lưu với trang nguồn; trailer đã kiểm tra tên phim và kênh đăng."
+      ]
+    },
+    {
+      "number": 25,
+      "title": "Bà Chúa Tuyết",
+      "duration_minutes": 85,
+      "age_rating": "P",
+      "genres": ["Hoạt hình"],
+      "source_release_date": "2026-12-11",
+      "workflow_state": "APPROVED",
+      "workflow_is_synthetic": true,
+      "source_urls": [
+        "https://rapchieuphim.com/phim/ba-chua-tuyet",
+        "https://www.momo.vn/cinema/north-ba-chua-tuyet-25240"
+      ],
+      "trailer": "https://www.youtube.com/watch?v=U851xmMPXRE",
+      "trailer_metadata": {
+        "title": "BÀ CHÚA TUYẾT - Teaser Trailer  lồng tiếng - Khởi chiếu Lotte Cinema 11.12.2026",
+        "author": "Lotte Cinema Viet Nam",
+        "author_url": "https://www.youtube.com/@LotteCinemaVietnam"
+      },
+      "poster_sha256": "e81542591e7cb359e50538112dc990f7e2bdf067805c32fdc3255d273d31c73c",
+      "notes": ["Bổ sung trailer riêng đã kiểm tra tên phim và kênh đăng."]
+    }
+  ]
+}

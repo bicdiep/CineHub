@@ -77,8 +77,9 @@ Hãy xem **Table Editor** trước: nếu đã có các bảng `users`, `movies`
    SUPABASE_SERVICE_ROLE_KEY=<service_role key>
    ```
 
-Nếu bỏ trống hai biến này, API lưu ảnh vào thư mục `uploads/` trên máy bạn, và seed dùng link poster gốc
-từ rapchieuphim thay vì chép vào bucket. App vẫn chạy bình thường.
+Nếu bỏ trống hai biến này, API lưu ảnh upload vào thư mục `uploads/` trên máy bạn.
+Poster của 25 phim seed đã có trong Git và được front-end phục vụ từ `/seed-posters/`;
+chạy seed không cần hai biến Storage này và không tải/chép poster ra ngoài.
 
 ## 3b. Tài khoản admin và dữ liệu demo (seed)
 
@@ -94,14 +95,15 @@ Tại thư mục gốc repo, sau `npm ci`:
 ```bash
 # Bản nộp tối thiểu: chỉ có tài khoản admin
 node --env-file=.env database/seeds/demo.mjs --admin-only
-# Đầy đủ dữ liệu demo
-node --env-file=.env database/seeds/demo.mjs
+# Đầy đủ Build-2: 25 phim, 3 phòng, các tình huống kiểm thử
+npm run seed:build2
 ```
 
-Seed đầy đủ tạo 1 admin, 6 khách hàng đã mua vé, 3 nhà phân phối (đã duyệt, chờ duyệt, bị từ chối),
-12 phim (5 đang chiếu, 3 sắp chiếu, 2 chờ duyệt, 1 bị từ chối, 1 nháp), 2 phòng chiếu, lịch chiếu từ
-7 ngày trước đến 7 ngày sau, cùng các vé đã bán, thanh toán và hoàn tiền. Poster được chép vào bucket
-`posters`. Chi tiết ở `database/seeds/README.md`.
+Build-2 gồm 25 phim có đủ metadata/trailer và 25 poster riêng trong repo; tài khoản theo vai trò,
+3 phòng với layout Standard/VIP/Couple; yêu cầu suất chiếu đủ trạng thái, lịch chiếu 14 ngày tới,
+giữ ghế, vé đã bán, thanh toán và hoàn tiền giả lập. Ngày/ID/tổng giao dịch thay đổi theo ngày seed.
+Lệnh không có `--build-2` chỉ tạo bộ cơ bản 12 phim/2 phòng.
+Chi tiết tài khoản, trạng thái và cách xác minh: [database/seeds/README.md](../database/seeds/README.md).
 
 Đăng nhập bằng `<tài khoản>@scrum84.example.test` và mật khẩu `CINEHUB_DEMO_PASSWORD`. Chạy lại seed
 không tạo dữ liệu trùng và không đổi mật khẩu của tài khoản đã có; chạy vào ngày sau sẽ thêm lịch chiếu

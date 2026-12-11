@@ -3,6 +3,11 @@
 -- fixtures independently of their mutable dates, notes, room or status.
 DO $build2$
 DECLARE
+  films jsonb := COALESCE(NULLIF(current_setting('cinehub_demo.build2_films', true), ''), '[]')::jsonb;
+  posters jsonb := COALESCE(NULLIF(current_setting('cinehub_demo.posters', true), ''), '{}')::jsonb;
+  film jsonb;
+  old_title text;
+  old_movie record;
   local_day date := (transaction_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;
   admin_key bigint;
   distributor_key bigint;
@@ -72,25 +77,53 @@ BEGIN
   END LOOP;
   SELECT id INTO STRICT distributor_b FROM users WHERE email='distributor-b@scrum84.example.test';
 
-  -- Dist-A has 24 films on a fresh seed: >20 mixed submissions for pagination.
-  -- Audit markers, rather than mutable titles/status, make edits survive reruns.
+  -- Real, independently sourced films; workflow status/ownership are demo scenarios only.
+  IF jsonb_array_length(films) <> 13 THEN
+    RAISE EXCEPTION 'Build-2 requires all 13 sourced film records';
+  END IF;
   FOR spec IN SELECT n,CASE WHEN n=13 THEN distributor_b ELSE distributor_key END AS owner,
     CASE WHEN n=13 THEN 'APPROVED' ELSE (ARRAY['DRAFT','PENDING','APPROVED','REJECTED'])[1+(n-1)%4] END AS status
     FROM generate_series(1,13) n LOOP
+    film := films -> (spec.n-1);
     fixture_key := 'SCRUM-152/movie/owner/'||spec.n;
-    CONTINUE WHEN EXISTS(SELECT 1 FROM audit_log WHERE entity_type='MOVIE' AND new_value->>'seedKey'=fixture_key);
-    INSERT INTO movies(distributor_id,title,synopsis,duration_min,release_date,poster_path,trailer_url,
-      age_rating,status,rejection_reason,reviewed_by,reviewed_at)
-    SELECT spec.owner,CASE WHEN spec.n=13 THEN 'Build-2 Dist-B Approved' ELSE 'Build-2 Dist-A Film '||spec.n END,
-      'Dữ liệu kiểm thử phân trang và cô lập nhà phát hành.',90,local_day-8,poster_path,trailer_url,'P',spec.status,
-      CASE WHEN spec.status='REJECTED' THEN 'Poster không đạt độ phân giải' END,
-      CASE WHEN spec.status IN('APPROVED','REJECTED') THEN admin_key END,
-      CASE WHEN spec.status IN('APPROVED','REJECTED') THEN transaction_timestamp() END
-    FROM movies WHERE id=movie_key RETURNING id INTO show_key;
+    show_key := NULL;
+    SELECT m.* INTO old_movie FROM movies m JOIN audit_log a ON a.entity_id=m.id
+      WHERE a.entity_type='MOVIE' AND a.new_value->>'seedKey'=fixture_key;
+    IF FOUND THEN
+      old_title := CASE WHEN spec.n=13 THEN 'Build-2 Dist-B Approved' ELSE 'Build-2 Dist-A Film '||spec.n END;
+      -- Upgrade only untouched legacy placeholders. Never overwrite a tester's edited film.
+      CONTINUE WHEN old_movie.title <> old_title OR old_movie.synopsis <>
+        'Dữ liệu kiểm thử phân trang và cô lập nhà phát hành.' OR old_movie.duration_min <> 90;
+      IF EXISTS(SELECT 1 FROM showtimes WHERE movie_id=old_movie.id
+        AND status='SCHEDULED' AND end_time-start_time < make_interval(mins=>(film->>'duration_minutes')::int+cleaning_minutes)) THEN
+        RAISE EXCEPTION 'Legacy film % has a screening too short for its correct runtime; review before upgrading',old_title;
+      END IF;
+      show_key := old_movie.id;
+      UPDATE movies SET title=film->>'title',synopsis=film->>'synopsis',
+        duration_min=(film->>'duration_minutes')::int,age_rating=film->>'age_rating',
+        poster_path=posters->>(film->>'title'),trailer_url=film->>'trailer_url',updated_at=transaction_timestamp()
+        WHERE id=show_key;
+      UPDATE showtimes SET end_time=start_time+make_interval(mins=>(film->>'duration_minutes')::int+cleaning_minutes),
+        updated_at=transaction_timestamp() WHERE movie_id=show_key;
+      DELETE FROM movie_genres WHERE movie_id=show_key;
+    ELSE
+      INSERT INTO movies(distributor_id,title,synopsis,duration_min,release_date,poster_path,trailer_url,
+        age_rating,status,rejection_reason,reviewed_by,reviewed_at)
+      VALUES(spec.owner,film->>'title',film->>'synopsis',(film->>'duration_minutes')::int,local_day-8,
+        posters->>(film->>'title'),film->>'trailer_url',film->>'age_rating',spec.status,
+        CASE WHEN spec.status='REJECTED' THEN 'Cần bổ sung hồ sơ quyền phát hành trước khi duyệt.' END,
+        CASE WHEN spec.status IN('APPROVED','REJECTED') THEN admin_key END,
+        CASE WHEN spec.status IN('APPROVED','REJECTED') THEN transaction_timestamp() END)
+      RETURNING id INTO show_key;
+      INSERT INTO audit_log(actor_id,entity_type,entity_id,action,new_value)
+        VALUES(admin_key,'MOVIE',show_key,'CREATE',jsonb_build_object('seedKey',fixture_key));
+    END IF;
+    INSERT INTO genres(name) SELECT jsonb_array_elements_text(film->'genres') ON CONFLICT(name) DO NOTHING;
     INSERT INTO movie_genres(movie_id,genre_id)
-      SELECT show_key,genre_id FROM movie_genres WHERE movie_id=movie_key;
+      SELECT show_key,id FROM genres WHERE name IN(SELECT jsonb_array_elements_text(film->'genres')) ON CONFLICT DO NOTHING;
     INSERT INTO audit_log(actor_id,entity_type,entity_id,action,new_value)
-      VALUES(admin_key,'MOVIE',show_key,'CREATE',jsonb_build_object('seedKey',fixture_key));
+      VALUES(admin_key,'MOVIE',show_key,'UPDATE',jsonb_build_object('seedKey',fixture_key||'/metadata-v2',
+        'sourceUrl',film->>'source_url','metadataVersion',2));
   END LOOP;
   SELECT entity_id INTO STRICT movie_b FROM audit_log
     WHERE entity_type='MOVIE' AND new_value->>'seedKey'='SCRUM-152/movie/owner/13';
@@ -246,5 +279,30 @@ BEGIN
       VALUES(admin_key,'SHOWTIME',show_key,'CREATE',jsonb_build_object('seedKey',fixture_key));
   END LOOP;
 
+  -- Bookable catalogue screenings for all four published ownership films. These are
+  -- additive demo slots: a tester's occupied, edited or cancelled slot is never reset.
+  FOR spec IN SELECT m.id movie_id,m.duration_min,r.room_id,r.starts_at,local_day+d AS show_day,
+    r.n FROM (VALUES(3,room_one,time '10:00'),(7,room_one,time '18:00'),
+      (11,room_two,time '14:00'),(13,room_two,time '21:30')) r(n,room_id,starts_at)
+    JOIN audit_log a ON a.entity_type='MOVIE' AND a.new_value->>'seedKey'='SCRUM-152/movie/owner/'||r.n
+    JOIN movies m ON m.id=a.entity_id AND m.status='APPROVED'
+    CROSS JOIN generate_series(0,14) d
+  LOOP
+    slot := (spec.show_day+spec.starts_at) AT TIME ZONE 'Asia/Ho_Chi_Minh';
+    CONTINUE WHEN slot<=transaction_timestamp();
+    fixture_key := 'SCRUM-152/catalog/'||spec.n||'/'||spec.show_day;
+    CONTINUE WHEN EXISTS(SELECT 1 FROM audit_log WHERE entity_type='SHOWTIME' AND new_value->>'seedKey'=fixture_key);
+    CONTINUE WHEN EXISTS(SELECT 1 FROM showtimes WHERE room_id=spec.room_id AND status='SCHEDULED'
+      AND tstzrange(start_time,end_time,'[)') && tstzrange(slot,slot+make_interval(mins=>spec.duration_min+clean_min),'[)'));
+    SELECT id INTO STRICT layout_key FROM room_seat_layouts WHERE room_id=spec.room_id AND is_current;
+    INSERT INTO showtimes(movie_id,room_id,layout_id,start_time,end_time,cleaning_minutes,status,created_by)
+      VALUES(spec.movie_id,spec.room_id,layout_key,slot,slot+make_interval(mins=>spec.duration_min+clean_min),
+        clean_min,'SCHEDULED',admin_key) RETURNING id INTO show_key;
+    INSERT INTO showtime_seat_inventory(showtime_id,seat_id,state)
+      SELECT show_key,id,'AVAILABLE' FROM seats WHERE layout_id=layout_key AND is_active AND NOT is_blocked;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Catalogue screening has no bookable seats'; END IF;
+    INSERT INTO audit_log(actor_id,entity_type,entity_id,action,new_value)
+      VALUES(admin_key,'SHOWTIME',show_key,'CREATE',jsonb_build_object('seedKey',fixture_key));
+  END LOOP;
 END;
 $build2$;

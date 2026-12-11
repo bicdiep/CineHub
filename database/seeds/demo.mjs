@@ -10,7 +10,6 @@ import bcrypt from 'bcrypt';
 import pg from 'pg';
 
 const { Client } = pg;
-const { fetch, AbortSignal } = globalThis;
 const ADMIN_EMAIL = 'admin@scrum84.example.test';
 
 function setting(name) {
@@ -27,56 +26,12 @@ async function passwordHash() {
   return bcrypt.hash(password, 10);
 }
 
-/**
- * The poster of each film as a public URL of the Supabase bucket. A file that is not in the bucket
- * yet is copied there from `poster_source` when the service key is set; without Supabase the
- * source URL is used as it is.
- */
+/** Resolve bundled poster paths before opening the database transaction. No network or Storage key required. */
 async function resolvePosters(films) {
-  const url = setting('SUPABASE_URL').replace(/\/+$/, '');
-  const key = setting('SUPABASE_SERVICE_ROLE_KEY');
-  const bucket = setting('SUPABASE_POSTER_BUCKET') || 'posters';
   const posters = {};
   for (const film of films) {
-    posters[film.title] = film.poster_source;
-    if (!url) continue;
-    const file = encodeURIComponent(film.poster_file);
-    const publicUrl = `${url}/storage/v1/object/public/${bucket}/${file}`;
-    const found = await fetch(publicUrl, { method: 'HEAD', signal: AbortSignal.timeout(15000) })
-      .then((r) => r.ok)
-      .catch(() => false);
-    if (found) {
-      posters[film.title] = publicUrl;
-      continue;
-    }
-    if (!key) {
-      console.warn(`Poster not in the bucket, using the source link: ${film.poster_file}`);
-      continue;
-    }
-    try {
-      const source = await fetch(film.poster_source, { signal: AbortSignal.timeout(20000) });
-      const type = source.headers.get('content-type') ?? '';
-      if (!source.ok || !/^image\/(jpeg|png)/.test(type))
-        throw new Error(`HTTP ${source.status} ${type}`);
-      const upload = await fetch(`${url}/storage/v1/object/${bucket}/${file}`, {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${key}`,
-          apikey: key,
-          'content-type': type,
-          'x-upsert': 'true',
-        },
-        body: new Uint8Array(await source.arrayBuffer()),
-        signal: AbortSignal.timeout(30000),
-      });
-      if (!upload.ok) throw new Error(`upload HTTP ${upload.status} ${await upload.text()}`);
-      posters[film.title] = publicUrl;
-      console.log(`Poster uploaded to the bucket: ${film.poster_file}`);
-    } catch (error) {
-      console.warn(
-        `Could not copy ${film.poster_file} to the bucket (${error.message}); using the source link.`,
-      );
-    }
+    await readFile(new URL('../../frontend/public' + film.poster_local, import.meta.url));
+    posters[film.title] = film.poster_local;
   }
   return posters;
 }
@@ -109,11 +64,44 @@ async function main() {
       for (const email of emails) passwords[email] = roleHash;
     }
   }
-  // Posters are copied to the bucket before the transaction opens, so no connection waits on the network.
+  // Check bundled assets before opening the transaction; seeding never downloads or uploads posters.
   const films = adminOnly
     ? []
     : JSON.parse(await readFile(new URL('./movies-source.json', import.meta.url), 'utf8'));
-  const posters = adminOnly ? {} : await resolvePosters(films);
+  const build2Films = build2
+    ? JSON.parse(await readFile(new URL('./build2-movies-source.json', import.meta.url), 'utf8'))
+    : [];
+  if (
+    build2 &&
+    (build2Films.length !== 13 || build2Films.some((f, i) => f.fixture_number !== i + 1))
+  ) {
+    throw new Error('Build-2 needs 13 films with consecutive fixture_number values.');
+  }
+  const allFilms = [...films, ...build2Films];
+  if (new Set(allFilms.map((f) => f.title)).size !== allFilms.length)
+    throw new Error('Duplicate seed film title');
+  for (const film of allFilms) {
+    if (
+      !film.title?.trim() ||
+      !film.synopsis?.trim() ||
+      !film.genres?.length ||
+      !Number.isInteger(film.duration_minutes) ||
+      film.duration_minutes <= 0 ||
+      !['P', 'T13', 'T16', 'T18'].includes(film.age_rating) ||
+      !film.source_url?.startsWith('https://') ||
+      !/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(film.trailer_url || '') ||
+      !film.source_release_date?.match(/^\d{4}-\d{2}-\d{2}$/) ||
+      !film.source_checked_on ||
+      !film.metadata_sources?.length ||
+      !film.trailer_verified?.title ||
+      !film.trailer_verified?.author ||
+      !film.poster_local?.startsWith('/seed-posters/') ||
+      film.poster_local.includes('..')
+    ) {
+      throw new Error('Incomplete or unsafe seed metadata: ' + film.title);
+    }
+  }
+  const posters = adminOnly ? {} : await resolvePosters([...films, ...build2Films]);
   const sql = adminOnly ? '' : await readFile(new URL('./demo.sql', import.meta.url), 'utf8');
 
   const build2Sql = build2 ? await readFile(new URL('./build2.sql', import.meta.url), 'utf8') : '';
@@ -148,6 +136,9 @@ async function main() {
       JSON.stringify(posters),
     ]);
     await client.query("SELECT set_config('cinehub_demo.build2', $1, true)", [build2 ? '1' : '0']);
+    await client.query("SELECT set_config('cinehub_demo.build2_films', $1, true)", [
+      JSON.stringify(build2Films),
+    ]);
     await client.query(sql);
     if (build2) await client.query(build2Sql);
     await client.query('COMMIT');
