@@ -58,33 +58,35 @@ export function PasswordSection({ notify }: { notify: Notify }) {
 
   return (
     <form onSubmit={onSubmit} noValidate aria-labelledby="profile-password-title">
-      <h2 id="profile-password-title" className="profile-section-title">
-        Đổi mật khẩu
-      </h2>
-      <PasswordField
-        label="Mật khẩu hiện tại"
-        autoComplete="current-password"
-        value={form.currentPassword}
-        error={errors.currentPassword}
-        onChange={set('currentPassword')}
-      />
-      <PasswordField
-        label="Mật khẩu mới"
-        autoComplete="new-password"
-        value={form.newPassword}
-        error={errors.newPassword}
-        onChange={set('newPassword')}
-      />
-      <PasswordField
-        label="Xác nhận mật khẩu mới"
-        autoComplete="new-password"
-        value={form.confirmPassword}
-        error={errors.confirmPassword}
-        onChange={set('confirmPassword')}
-      />
-      <Button type="submit" loading={busy}>
-        Cập nhật mật khẩu
-      </Button>
+      <fieldset className="auth-fields" disabled={busy}>
+        <h2 id="profile-password-title" className="profile-section-title">
+          Đổi mật khẩu
+        </h2>
+        <PasswordField
+          label="Mật khẩu hiện tại"
+          autoComplete="current-password"
+          value={form.currentPassword}
+          error={errors.currentPassword}
+          onChange={set('currentPassword')}
+        />
+        <PasswordField
+          label="Mật khẩu mới"
+          autoComplete="new-password"
+          value={form.newPassword}
+          error={errors.newPassword}
+          onChange={set('newPassword')}
+        />
+        <PasswordField
+          label="Xác nhận mật khẩu mới"
+          autoComplete="new-password"
+          value={form.confirmPassword}
+          error={errors.confirmPassword}
+          onChange={set('confirmPassword')}
+        />
+        <Button type="submit" loading={busy}>
+          Cập nhật mật khẩu
+        </Button>
+      </fieldset>
     </form>
   );
 }

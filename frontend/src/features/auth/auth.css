@@ -1,5 +1,6 @@
-/* SCRUM-147: Register and Log In (UC01, UC02). Design tokens only, see docs/design_rules.md. */
-.auth-card.auth-entry {
+/* SCRUM-147: Register and Log In (UC01, UC02); field, tab and notice
+   rules are shared with the profile card (UC03). Design tokens only, see docs/design_rules.md. */
+.auth-card:is(.auth-entry, .profile-card) {
   border-color: var(--color-border);
 }
 
@@ -15,23 +16,23 @@
 }
 
 /* 16px keeps iOS Safari from zooming in when a field gets focus. */
-.auth-entry .field input {
+:is(.auth-entry, .profile-card) .field input {
   font-size: var(--font-size-btn);
   transition:
     border-color var(--transition-base),
     background-color var(--transition-base);
 }
 
-.auth-entry .field input:focus-visible {
+:is(.auth-entry, .profile-card) .field input:focus-visible {
   background: var(--color-bg-surface);
 }
 
-.auth-entry .field input[aria-invalid='true']:focus-visible {
+:is(.auth-entry, .profile-card) .field input[aria-invalid='true']:focus-visible {
   background: var(--color-error-bg);
 }
 
-.auth-entry .field input:disabled,
-.auth-entry .auth-fields:disabled .check {
+:is(.auth-entry, .profile-card) .field input:disabled,
+:is(.auth-entry, .profile-card) .auth-fields:disabled .check {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -52,20 +53,20 @@
   min-height: var(--btn-height-lg);
 }
 
-.auth-entry .tabs {
+:is(.auth-entry, .profile-card) .tabs {
   gap: 0;
 }
 
-.auth-entry .tab {
+:is(.auth-entry, .profile-card) .tab {
   flex: 1;
   min-width: 0;
 }
 
-.auth-entry .tab:disabled {
+:is(.auth-entry, .profile-card) .tab:disabled {
   cursor: not-allowed;
 }
 
-.auth-entry .notice-info {
+:is(.auth-entry, .profile-card) .notice-info {
   background: var(--color-info-bg);
   border-color: var(--color-info-border);
   color: var(--color-info-text);

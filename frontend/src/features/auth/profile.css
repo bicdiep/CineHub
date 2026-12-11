@@ -10,7 +10,7 @@
   font-weight: var(--font-weight-extrabold);
   color: var(--color-text-deep);
 }
-.profile-hint-tight {
+.field-hint.profile-hint-tight {
   margin-top: calc(-1 * var(--space-3));
   margin-bottom: var(--space-4);
 }
@@ -89,4 +89,24 @@
 }
 .genre-picker .field-hint {
   margin-bottom: var(--space-3);
+}
+
+/* SCRUM-147: layout polish of the profile card. */
+.profile-card .checkout-actions {
+  margin-top: var(--space-6);
+}
+.profile-card [aria-labelledby='profile-password-title'] .btn {
+  width: 100%;
+  min-height: var(--btn-height-lg);
+}
+@media (max-width: 479px) {
+  .profile-card .avatar-block,
+  .profile-card .avatar-actions {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  .profile-card .avatar-actions {
+    flex-basis: auto;
+  }
 }

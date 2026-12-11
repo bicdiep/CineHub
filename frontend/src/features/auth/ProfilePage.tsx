@@ -55,14 +55,17 @@ export function ProfilePage() {
 
   if (load.state === 'loading')
     return (
-      <p className="center-note" role="status">
-        Đang tải hồ sơ…
-      </p>
+      <section className="auth-card wide profile-card" aria-labelledby="profile-title">
+        <h1 id="profile-title">Hồ sơ của tôi</h1>
+        <p className="center-note" role="status">
+          Đang tải hồ sơ…
+        </p>
+      </section>
     );
 
   if (load.state === 'error')
     return (
-      <section className="auth-card wide" aria-labelledby="profile-title">
+      <section className="auth-card wide profile-card" aria-labelledby="profile-title">
         <h1 id="profile-title">Hồ sơ của tôi</h1>
         <div className="notice notice-error" role="alert">
           <strong>
@@ -86,7 +89,7 @@ export function ProfilePage() {
   const { profile } = load;
   const status = profile.distributor?.approvalStatus;
   return (
-    <section className="auth-card wide" aria-labelledby="profile-title">
+    <section className="auth-card wide profile-card" aria-labelledby="profile-title">
       <h1 id="profile-title">Hồ sơ của tôi</h1>
       <p className="profile-role">{ROLE_LABEL[profile.role]}</p>
 

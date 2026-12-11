@@ -159,110 +159,112 @@ export function ProfileInfoForm({
 
   return (
     <form onSubmit={onSubmit} noValidate aria-labelledby="profile-info-title">
-      <h2 id="profile-info-title" className="profile-section-title">
-        {distributor ? 'Thông tin nhà phát hành' : 'Thông tin cá nhân'}
-      </h2>
-      <AvatarPicker
-        profile={profile}
-        change={avatar}
-        error={avatarError}
-        disabled={busy}
-        onChange={chooseAvatar}
-        onInvalid={setAvatarError}
-      />
-      {!distributor && (
-        <TextField
-          label={admin ? 'Tên hiển thị' : 'Họ và tên'}
-          autoComplete="name"
-          value={form.fullName}
-          error={errors.fullName}
-          onChange={set('fullName')}
+      <fieldset className="auth-fields" disabled={busy}>
+        <h2 id="profile-info-title" className="profile-section-title">
+          {distributor ? 'Thông tin nhà phát hành' : 'Thông tin cá nhân'}
+        </h2>
+        <AvatarPicker
+          profile={profile}
+          change={avatar}
+          error={avatarError}
+          disabled={busy}
+          onChange={chooseAvatar}
+          onInvalid={setAvatarError}
         />
-      )}
-      {distributor && profile.distributor && (
-        <>
+        {!distributor && (
           <TextField
-            label="Tên công ty / cá nhân"
-            value={profile.distributor.companyName}
-            readOnly
-            onChange={() => undefined}
+            label={admin ? 'Tên hiển thị' : 'Họ và tên'}
+            autoComplete="name"
+            value={form.fullName}
+            error={errors.fullName}
+            onChange={set('fullName')}
           />
-          <TextField
-            label="Người đại diện"
-            value={form.representativeName}
-            error={errors.representativeName}
-            onChange={set('representativeName')}
-          />
-        </>
-      )}
-      <TextField
-        label="Email"
-        type="email"
-        value={profile.email}
-        readOnly
-        aria-describedby="profile-email-hint"
-        onChange={() => undefined}
-      />
-      <p id="profile-email-hint" className="field-hint profile-hint-tight">
-        Email là tên đăng nhập nên không thể thay đổi.
-      </p>
-      {!admin && (
+        )}
+        {distributor && profile.distributor && (
+          <>
+            <TextField
+              label="Tên công ty / cá nhân"
+              value={profile.distributor.companyName}
+              readOnly
+              onChange={() => undefined}
+            />
+            <TextField
+              label="Người đại diện"
+              value={form.representativeName}
+              error={errors.representativeName}
+              onChange={set('representativeName')}
+            />
+          </>
+        )}
         <TextField
-          label={distributor ? 'Số điện thoại công ty' : 'Số điện thoại'}
-          type="tel"
-          autoComplete="tel"
-          inputMode="numeric"
-          maxLength={12}
-          value={form.phone}
-          error={errors.phone}
-          onChange={(v) => set('phone')(formatPhone(v))}
+          label="Email"
+          type="email"
+          value={profile.email}
+          readOnly
+          aria-describedby="profile-email-hint"
+          onChange={() => undefined}
         />
-      )}
-      {distributor && profile.distributor && (
-        <>
+        <p id="profile-email-hint" className="field-hint profile-hint-tight">
+          Email là tên đăng nhập nên không thể thay đổi.
+        </p>
+        {!admin && (
           <TextField
-            label="Mã số thuế"
-            value={profile.distributor.taxCode}
-            readOnly
-            aria-describedby="profile-tax-hint"
-            onChange={() => undefined}
+            label={distributor ? 'Số điện thoại công ty' : 'Số điện thoại'}
+            type="tel"
+            autoComplete="tel"
+            inputMode="numeric"
+            maxLength={12}
+            value={form.phone}
+            error={errors.phone}
+            onChange={(v) => set('phone')(formatPhone(v))}
           />
-          <p id="profile-tax-hint" className="field-hint profile-hint-tight">
-            Mã số thuế không thể tự thay đổi trên biểu mẫu này. Liên hệ Quản trị viên nếu cần.
-          </p>
-        </>
-      )}
-      {customer && (
-        <fieldset className="genre-picker">
-          <legend>Thể loại phim yêu thích (không bắt buộc)</legend>
-          <p className="field-hint">
-            Chúng tôi dùng các thể loại này để gợi ý phim phù hợp với bạn.
-          </p>
-          {profile.genreOptions.length === 0 ? (
-            <p className="field-hint">Hiện chưa có thể loại nào để chọn.</p>
-          ) : (
-            <div className="chip-row">
-              {profile.genreOptions.map((genre) => (
-                <FilterChip
-                  key={genre.id}
-                  active={genres.includes(genre.id)}
-                  onClick={() => toggleGenre(genre.id)}
-                >
-                  {genre.name}
-                </FilterChip>
-              ))}
-            </div>
-          )}
-        </fieldset>
-      )}
-      <div className="checkout-actions">
-        <Button type="submit" loading={busy} disabled={!dirty}>
-          Lưu thay đổi
-        </Button>
-        <Button type="button" variant="outline" disabled={busy || !dirty} onClick={reset}>
-          Hủy thay đổi
-        </Button>
-      </div>
+        )}
+        {distributor && profile.distributor && (
+          <>
+            <TextField
+              label="Mã số thuế"
+              value={profile.distributor.taxCode}
+              readOnly
+              aria-describedby="profile-tax-hint"
+              onChange={() => undefined}
+            />
+            <p id="profile-tax-hint" className="field-hint profile-hint-tight">
+              Mã số thuế không thể tự thay đổi trên biểu mẫu này. Liên hệ Quản trị viên nếu cần.
+            </p>
+          </>
+        )}
+        {customer && (
+          <fieldset className="genre-picker">
+            <legend>Thể loại phim yêu thích (không bắt buộc)</legend>
+            <p className="field-hint">
+              Chúng tôi dùng các thể loại này để gợi ý phim phù hợp với bạn.
+            </p>
+            {profile.genreOptions.length === 0 ? (
+              <p className="field-hint">Hiện chưa có thể loại nào để chọn.</p>
+            ) : (
+              <div className="chip-row">
+                {profile.genreOptions.map((genre) => (
+                  <FilterChip
+                    key={genre.id}
+                    active={genres.includes(genre.id)}
+                    onClick={() => toggleGenre(genre.id)}
+                  >
+                    {genre.name}
+                  </FilterChip>
+                ))}
+              </div>
+            )}
+          </fieldset>
+        )}
+        <div className="checkout-actions">
+          <Button type="submit" loading={busy} disabled={!dirty}>
+            Lưu thay đổi
+          </Button>
+          <Button type="button" variant="outline" disabled={busy || !dirty} onClick={reset}>
+            Hủy thay đổi
+          </Button>
+        </div>
+      </fieldset>
     </form>
   );
 }
