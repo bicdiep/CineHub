@@ -56,11 +56,15 @@ export function AdminTicketsPage() {
   const [attempt, setAttempt] = useState(0);
   const [detailAttempt, setDetailAttempt] = useState(0);
   const [listResult, setListResult] = useState<ListResult | null>(null);
-  const [loadMoreFailure, setLoadMoreFailure] = useState<{ key: string; message: string } | null>(null);
+  const [loadMoreFailure, setLoadMoreFailure] = useState<{ key: string; message: string } | null>(
+    null,
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailResult, setDetailResult] = useState<DetailResult | null>(null);
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
-  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(null);
+  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(
+    null,
+  );
   const ticketListRef = useRef<HTMLUListElement>(null);
   const loadMoreRef = useRef<HTMLLIElement>(null);
 
@@ -82,11 +86,7 @@ export function AdminTicketsPage() {
     distributorId,
     ticketType,
   ].join('|');
-  const requestKey = [
-    filterKey,
-    page,
-    attempt,
-  ].join('|');
+  const requestKey = [filterKey, page, attempt].join('|');
 
   useEffect(() => {
     if (periodError) return;
@@ -125,7 +125,10 @@ export function AdminTicketsPage() {
               key: filterKey,
               data: {
                 ...current.data,
-                items: [...current.data.items, ...data.items.filter((item) => !existingIds.has(item.ticketId))],
+                items: [
+                  ...current.data.items,
+                  ...data.items.filter((item) => !existingIds.has(item.ticketId)),
+                ],
                 page: data.page,
               },
             };
@@ -139,9 +142,10 @@ export function AdminTicketsPage() {
           navigate(`/login?next=${encodeURIComponent('/admin/tickets')}`, true);
           return;
         }
-        const message = error instanceof ApiError
-          ? error.message
-          : 'Không thể tải danh sách vé đã bán. Vui lòng thử lại.';
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : 'Không thể tải danh sách vé đã bán. Vui lòng thử lại.';
         if (page === 1) {
           setListResult({ key: filterKey, error: message });
         } else {
@@ -177,7 +181,8 @@ export function AdminTicketsPage() {
   useEffect(() => {
     const root = ticketListRef.current;
     const target = loadMoreRef.current;
-    if (!root || !target || !pageData || page >= totalPages || isLoadingMore || loadMoreError) return;
+    if (!root || !target || !pageData || page >= totalPages || isLoadingMore || loadMoreError)
+      return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -238,15 +243,16 @@ export function AdminTicketsPage() {
       await navigator.clipboard.writeText(values.join('\n'));
       setToast({ message: `${label} đã được sao chép.`, variant: 'success' });
     } catch {
-      setToast({ message: 'Không thể sao chép. Kiểm tra quyền clipboard của trình duyệt.', variant: 'error' });
+      setToast({
+        message: 'Không thể sao chép. Kiểm tra quyền clipboard của trình duyệt.',
+        variant: 'error',
+      });
     }
   }
 
   const toggleTicketSelection = (ticketId: string) =>
     setSelectedTicketIds((current) =>
-      current.includes(ticketId)
-        ? current.filter((id) => id !== ticketId)
-        : [...current, ticketId],
+      current.includes(ticketId) ? current.filter((id) => id !== ticketId) : [...current, ticketId],
     );
 
   function submitSearch(e: React.FormEvent) {
@@ -284,7 +290,10 @@ export function AdminTicketsPage() {
         </Link>
       </header>
 
-      <section className="revenue-panel admin-tickets-filters admin-inbox-toolbar" aria-label="Tìm kiếm và lọc vé">
+      <section
+        className="revenue-panel admin-tickets-filters admin-inbox-toolbar"
+        aria-label="Tìm kiếm và lọc vé"
+      >
         <form className="admin-tickets-search-row" onSubmit={submitSearch}>
           <label className="admin-tickets-keyword-label">
             Từ khóa
@@ -308,7 +317,13 @@ export function AdminTicketsPage() {
               showtimeId ||
               distributorId ||
               ticketType) && (
-              <button type="button" className="btn btn-quiet admin-icon-button" aria-label="Xóa tất cả bộ lọc" title="Xóa tất cả bộ lọc" onClick={resetFilters}>
+              <button
+                type="button"
+                className="btn btn-quiet admin-icon-button"
+                aria-label="Xóa tất cả bộ lọc"
+                title="Xóa tất cả bộ lọc"
+                onClick={resetFilters}
+              >
                 <TrashIcon />
                 Đặt lại
               </button>
@@ -354,113 +369,155 @@ export function AdminTicketsPage() {
           </div>
 
           <details className="admin-filter-disclosure">
-            <summary aria-label={`Bộ lọc nâng cao${activeAdvancedFilterCount ? `, ${activeAdvancedFilterCount} bộ lọc đang áp dụng` : ''}`}>
+            <summary
+              aria-label={`Bộ lọc nâng cao${activeAdvancedFilterCount ? `, ${activeAdvancedFilterCount} bộ lọc đang áp dụng` : ''}`}
+            >
               <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none">
-                <path d="M3 4h14l-5.3 6.1v4.4l-3.4 1.7v-6.1L3 4Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+                <path
+                  d="M3 4h14l-5.3 6.1v4.4l-3.4 1.7v-6.1L3 4Z"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinejoin="round"
+                />
               </svg>
               <span>Bộ lọc nâng cao</span>
               {activeAdvancedFilterCount > 0 && (
-                <span className="admin-filter-summary-values" aria-hidden="true">{activeAdvancedFilterCount}</span>
+                <span className="admin-filter-summary-values" aria-hidden="true">
+                  {activeAdvancedFilterCount}
+                </span>
               )}
-              <svg className="admin-filter-chevron" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none">
-                <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              <svg
+                className="admin-filter-chevron"
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                width="16"
+                height="16"
+                fill="none"
+              >
+                <path
+                  d="m5 7.5 5 5 5-5"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
             </summary>
             <div className="admin-tickets-dates">
-            <label>
-              Phim
-              <select
-                value={movieId}
-                onChange={(e) => {
-                  setMovieId(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Tất cả phim</option>
-                {(filterOptions?.movies ?? []).map((movie) => (
-                  <option key={movie.movieId} value={movie.movieId}>
-                    {movie.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Phòng
-              <select
-                value={roomId}
-                onChange={(e) => {
-                  setRoomId(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Tất cả phòng</option>
-                {(filterOptions?.rooms ?? []).map((room) => (
-                  <option key={room.roomId} value={room.roomId}>
-                    {roomLabel(room.roomName)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Loại vé
-              <select value={ticketType} onChange={(e) => { setTicketType(e.target.value as typeof ticketType); setPage(1); }}>
-                <option value="">Tất cả loại vé</option>
-                <option value="STANDARD">Thường</option>
-                <option value="VIP">VIP</option>
-                <option value="COUPLE">Đôi</option>
-              </select>
-            </label>
-            <label>
-              Từ ngày thanh toán
-              <input
-                type="date"
-                value={from}
-                aria-invalid={Boolean(periodError)}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <label>
-              Đến ngày thanh toán
-              <input
-                type="date"
-                value={to}
-                aria-invalid={Boolean(periodError)}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
+              <label>
+                Phim
+                <select
+                  value={movieId}
+                  onChange={(e) => {
+                    setMovieId(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả phim</option>
+                  {(filterOptions?.movies ?? []).map((movie) => (
+                    <option key={movie.movieId} value={movie.movieId}>
+                      {movie.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Phòng
+                <select
+                  value={roomId}
+                  onChange={(e) => {
+                    setRoomId(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả phòng</option>
+                  {(filterOptions?.rooms ?? []).map((room) => (
+                    <option key={room.roomId} value={room.roomId}>
+                      {roomLabel(room.roomName)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Loại vé
+                <select
+                  value={ticketType}
+                  onChange={(e) => {
+                    setTicketType(e.target.value as typeof ticketType);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả loại vé</option>
+                  <option value="STANDARD">Thường</option>
+                  <option value="VIP">VIP</option>
+                  <option value="COUPLE">Đôi</option>
+                </select>
+              </label>
+              <label>
+                Từ ngày thanh toán
+                <input
+                  type="date"
+                  value={from}
+                  aria-invalid={Boolean(periodError)}
+                  onChange={(e) => {
+                    setFrom(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              <label>
+                Đến ngày thanh toán
+                <input
+                  type="date"
+                  value={to}
+                  aria-invalid={Boolean(periodError)}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
             </div>
           </details>
         </div>
         {selectedTicketIds.length > 0 && (
-        <nav className="admin-selection-toolbar" aria-label="Thao tác với vé đã chọn">
-          <strong>{selectedTicketIds.length} vé đã chọn</strong>
-          <div className="admin-selection-actions">
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => void copySelectedValues(selectedTickets.map((ticket) => ticket.bookingCode), 'Mã đặt vé')}
-            >
-              <ActionIcon /> Sao chép mã
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => void copySelectedValues(selectedTickets.map((ticket) => ticket.customerEmail), 'Email khách hàng')}
-            >
-              <ActionIcon /> Sao chép email
-            </button>
-            <button type="button" className="btn btn-quiet" onClick={() => setSelectedTicketIds([])}>
-              Bỏ chọn
-            </button>
-          </div>
-        </nav>
-      )}
+          <nav className="admin-selection-toolbar" aria-label="Thao tác với vé đã chọn">
+            <strong>{selectedTicketIds.length} vé đã chọn</strong>
+            <div className="admin-selection-actions">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() =>
+                  void copySelectedValues(
+                    selectedTickets.map((ticket) => ticket.bookingCode),
+                    'Mã đặt vé',
+                  )
+                }
+              >
+                <ActionIcon /> Sao chép mã
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() =>
+                  void copySelectedValues(
+                    selectedTickets.map((ticket) => ticket.customerEmail),
+                    'Email khách hàng',
+                  )
+                }
+              >
+                <ActionIcon /> Sao chép email
+              </button>
+              <button
+                type="button"
+                className="btn btn-quiet"
+                onClick={() => setSelectedTicketIds([])}
+              >
+                Bỏ chọn
+              </button>
+            </div>
+          </nav>
+        )}
       </section>
 
       {periodError ? (
@@ -502,12 +559,20 @@ export function AdminTicketsPage() {
                 <span aria-hidden="true">|</span> Mới nhất trước
               </span>
             </div>
-            <ul ref={ticketListRef} className="admin-list" aria-label="Danh sách vé đã bán" tabIndex={0}>
+            <ul
+              ref={ticketListRef}
+              className="admin-list"
+              aria-label="Danh sách vé đã bán"
+              tabIndex={0}
+            >
               {pageData.items.map((item) => {
                 const selected = item.ticketId === selectedId;
                 return (
                   <li key={item.ticketId} className="admin-ticket-row">
-                    <label className="admin-ticket-select" aria-label={`Chọn vé ${item.bookingCode}`}>
+                    <label
+                      className="admin-ticket-select"
+                      aria-label={`Chọn vé ${item.bookingCode}`}
+                    >
                       <input
                         type="checkbox"
                         checked={selectedTicketIds.includes(item.ticketId)}
@@ -547,12 +612,21 @@ export function AdminTicketsPage() {
                   {loadMoreError ? (
                     <>
                       <span role="alert">Không tải thêm được vé: {loadMoreError}</span>
-                      <button type="button" className="btn btn-outline" onClick={() => { setLoadMoreFailure(null); setAttempt((value) => value + 1); }}>
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => {
+                          setLoadMoreFailure(null);
+                          setAttempt((value) => value + 1);
+                        }}
+                      >
                         Thử tải lại
                       </button>
                     </>
                   ) : (
-                    <span role="status">{isLoadingMore ? 'Đang tải thêm vé…' : 'Cuộn xuống để tải thêm vé'}</span>
+                    <span role="status">
+                      {isLoadingMore ? 'Đang tải thêm vé…' : 'Cuộn xuống để tải thêm vé'}
+                    </span>
                   )}
                 </li>
               )}
@@ -591,14 +665,21 @@ export function AdminTicketsPage() {
                     <button
                       type="button"
                       className="btn btn-outline"
-                      onClick={() => void copySelectedValues([currentDetail.detail.bookingCode], 'Mã đặt vé')}
+                      onClick={() =>
+                        void copySelectedValues([currentDetail.detail.bookingCode], 'Mã đặt vé')
+                      }
                     >
                       <ActionIcon /> Sao chép mã
                     </button>
                     <button
                       type="button"
                       className="btn btn-outline"
-                      onClick={() => void copySelectedValues([currentDetail.detail.customerEmail], 'Email khách hàng')}
+                      onClick={() =>
+                        void copySelectedValues(
+                          [currentDetail.detail.customerEmail],
+                          'Email khách hàng',
+                        )
+                      }
                     >
                       <ActionIcon /> Sao chép email
                     </button>
@@ -697,7 +778,9 @@ export function AdminTicketsPage() {
           </aside>
         </div>
       ) : null}
-      {toast && <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />}
+      {toast && (
+        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
+      )}
     </div>
   );
 }
@@ -706,7 +789,11 @@ function ActionIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none">
       <rect x="7" y="6" width="9" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12.5 6V4.5A1.5 1.5 0 0 0 11 3H5.5A1.5 1.5 0 0 0 4 4.5v8A1.5 1.5 0 0 0 5.5 14H7" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M12.5 6V4.5A1.5 1.5 0 0 0 11 3H5.5A1.5 1.5 0 0 0 4 4.5v8A1.5 1.5 0 0 0 5.5 14H7"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
     </svg>
   );
 }
@@ -714,7 +801,13 @@ function ActionIcon() {
 function TrashIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none">
-      <path d="M4 6h12m-10.5 0 .7 10h7.6l.7-10M8 6V4h4v2m-3 3v4m2-4v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M4 6h12m-10.5 0 .7 10h7.6l.7-10M8 6V4h4v2m-3 3v4m2-4v4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

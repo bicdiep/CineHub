@@ -653,7 +653,10 @@
   border-radius: var(--radius-input);
   list-style: none;
   cursor: pointer;
-  transition: background-color var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
 }
 
 .admin-filter-disclosure summary::-webkit-details-marker {

@@ -203,7 +203,9 @@ export function AdminStatisticsPage() {
     { length: Math.max(1, Number(today.slice(0, 4)) - FIRST_YEAR + 1) },
     (_, i) => String(FIRST_YEAR + i),
   );
-  const activeFilterCount = [movieId, roomId, showtimeId, distributorId, ticketType].filter(Boolean).length;
+  const activeFilterCount = [movieId, roomId, showtimeId, distributorId, ticketType].filter(
+    Boolean,
+  ).length;
 
   return (
     <div className="admin-portal admin-sales-portal">
@@ -220,7 +222,10 @@ export function AdminStatisticsPage() {
         </Link>
       </header>
 
-      <form className="revenue-panel revenue-filters admin-report-toolbar" onSubmit={(e) => e.preventDefault()}>
+      <form
+        className="revenue-panel revenue-filters admin-report-toolbar"
+        onSubmit={(e) => e.preventDefault()}
+      >
         <div className="portal-tabs" role="group" aria-label="Kiểu kỳ báo cáo">
           {MODES.map((item) => (
             <button
@@ -313,55 +318,111 @@ export function AdminStatisticsPage() {
               </label>
             </>
           )}
-
         </div>
         <details className="admin-filter-disclosure">
-          <summary aria-label={`Bộ lọc nâng cao${activeFilterCount ? `, ${activeFilterCount} bộ lọc đang áp dụng` : ''}`}>
+          <summary
+            aria-label={`Bộ lọc nâng cao${activeFilterCount ? `, ${activeFilterCount} bộ lọc đang áp dụng` : ''}`}
+          >
             <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none">
-              <path d="M3 4h14l-5.3 6.1v4.4l-3.4 1.7v-6.1L3 4Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              <path
+                d="M3 4h14l-5.3 6.1v4.4l-3.4 1.7v-6.1L3 4Z"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinejoin="round"
+              />
             </svg>
             <span>Bộ lọc nâng cao</span>
             {activeFilterCount > 0 && (
-              <span className="admin-filter-summary-values" aria-hidden="true">{activeFilterCount}</span>
+              <span className="admin-filter-summary-values" aria-hidden="true">
+                {activeFilterCount}
+              </span>
             )}
-            <svg className="admin-filter-chevron" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none">
-              <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              className="admin-filter-chevron"
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              width="16"
+              height="16"
+              fill="none"
+            >
+              <path
+                d="m5 7.5 5 5 5-5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </summary>
           <div className="revenue-fields admin-advanced-fields">
             <label>
               Phim
-              <select value={movieId} onChange={(e) => { setMovieId(e.target.value); setShowtimeId(''); }}>
+              <select
+                value={movieId}
+                onChange={(e) => {
+                  setMovieId(e.target.value);
+                  setShowtimeId('');
+                }}
+              >
                 <option value="">Tất cả phim</option>
-                {movies.map((m) => <option key={m.movieId} value={m.movieId}>{m.title}</option>)}
-                {movieId && !movies.some((m) => m.movieId === movieId) && <option value={movieId}>Phim đã chọn</option>}
+                {movies.map((m) => (
+                  <option key={m.movieId} value={m.movieId}>
+                    {m.title}
+                  </option>
+                ))}
+                {movieId && !movies.some((m) => m.movieId === movieId) && (
+                  <option value={movieId}>Phim đã chọn</option>
+                )}
               </select>
             </label>
             <label>
               Phòng chiếu
-              <select value={roomId} onChange={(e) => { setRoomId(e.target.value); setShowtimeId(''); }}>
+              <select
+                value={roomId}
+                onChange={(e) => {
+                  setRoomId(e.target.value);
+                  setShowtimeId('');
+                }}
+              >
                 <option value="">Tất cả phòng</option>
-                {rooms.map((r) => <option key={r.roomId} value={r.roomId}>{roomLabel(r.roomName)}</option>)}
-                {roomId && !rooms.some((r) => r.roomId === roomId) && <option value={roomId}>Phòng đã chọn</option>}
+                {rooms.map((r) => (
+                  <option key={r.roomId} value={r.roomId}>
+                    {roomLabel(r.roomName)}
+                  </option>
+                ))}
+                {roomId && !rooms.some((r) => r.roomId === roomId) && (
+                  <option value={roomId}>Phòng đã chọn</option>
+                )}
               </select>
             </label>
             <label>
               Suất chiếu
               <select value={showtimeId} onChange={(e) => setShowtimeId(e.target.value)}>
                 <option value="">Tất cả suất chiếu</option>
-                {showtimes.map((s) => <option key={s.showtimeId} value={s.showtimeId}>{showtimeText(s.startTime)}, {roomLabel(s.roomName)}, {s.movieTitle}</option>)}
+                {showtimes.map((s) => (
+                  <option key={s.showtimeId} value={s.showtimeId}>
+                    {showtimeText(s.startTime)}, {roomLabel(s.roomName)}, {s.movieTitle}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
               Nhà phân phối
               <select value={distributorId} onChange={(e) => setDistributorId(e.target.value)}>
                 <option value="">Tất cả nhà phân phối</option>
-                {(report?.options.distributors ?? []).map((item) => <option key={item.distributorId} value={item.distributorId}>{item.distributorName}</option>)}
+                {(report?.options.distributors ?? []).map((item) => (
+                  <option key={item.distributorId} value={item.distributorId}>
+                    {item.distributorName}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
               Loại vé
-              <select value={ticketType} onChange={(e) => setTicketType(e.target.value as typeof ticketType)}>
+              <select
+                value={ticketType}
+                onChange={(e) => setTicketType(e.target.value as typeof ticketType)}
+              >
                 <option value="">Tất cả loại vé</option>
                 <option value="STANDARD">Thường</option>
                 <option value="VIP">VIP</option>
@@ -369,7 +430,19 @@ export function AdminStatisticsPage() {
               </select>
             </label>
             {activeFilterCount > 0 && (
-              <button type="button" className="btn btn-quiet admin-icon-button" aria-label="Xóa bộ lọc nâng cao" title="Xóa bộ lọc nâng cao" onClick={() => { setMovieId(''); setRoomId(''); setShowtimeId(''); setDistributorId(''); setTicketType(''); }}>
+              <button
+                type="button"
+                className="btn btn-quiet admin-icon-button"
+                aria-label="Xóa bộ lọc nâng cao"
+                title="Xóa bộ lọc nâng cao"
+                onClick={() => {
+                  setMovieId('');
+                  setRoomId('');
+                  setShowtimeId('');
+                  setDistributorId('');
+                  setTicketType('');
+                }}
+              >
                 <TrashIcon />
                 Xóa bộ lọc nâng cao
               </button>
@@ -453,91 +526,108 @@ export function AdminStatisticsPage() {
 
           {report.totals.tickets > 0 && (
             <>
-              {(reportView === 'overview' || reportView === 'dates') && report.from !== report.to && (
-                <TrendChart
-                  title="Diễn biến doanh thu"
-                  points={trendPoints(report, today)}
-                  kind={trendKind}
-                  onKind={setTrendKind}
-                />
+              {(reportView === 'overview' || reportView === 'dates') &&
+                report.from !== report.to && (
+                  <TrendChart
+                    title="Diễn biến doanh thu"
+                    points={trendPoints(report, today)}
+                    kind={trendKind}
+                    onKind={setTrendKind}
+                  />
+                )}
+
+              {(reportView === 'overview' ||
+                reportView === 'movies' ||
+                reportView === 'rooms' ||
+                reportView === 'types') && (
+                <div className="revenue-grid admin-statistics-share-grid">
+                  {(reportView === 'overview' || reportView === 'movies') && !onlyMovie && (
+                    <ShareChart
+                      title="Tỷ trọng theo phim"
+                      slices={movieSlices(report)}
+                      kind={movieKind}
+                      onKind={setMovieKind}
+                    />
+                  )}
+                  {(reportView === 'overview' || reportView === 'rooms') && !onlyRoom && (
+                    <ShareChart
+                      title="Tỷ trọng theo phòng chiếu"
+                      slices={roomSlices(report)}
+                      kind={roomKind}
+                      onKind={setRoomKind}
+                    />
+                  )}
+                  {(reportView === 'overview' || reportView === 'types') && (
+                    <ShareChart
+                      title="Theo loại vé"
+                      slices={ticketTypeSlices(report)}
+                      kind={typeKind}
+                      onKind={setTypeKind}
+                    />
+                  )}
+                </div>
               )}
 
-              {(reportView === 'overview' || reportView === 'movies' || reportView === 'rooms' || reportView === 'types') && <div className="revenue-grid admin-statistics-share-grid">
-                {(reportView === 'overview' || reportView === 'movies') && !onlyMovie && (
-                  <ShareChart
-                    title="Tỷ trọng theo phim"
-                    slices={movieSlices(report)}
-                    kind={movieKind}
-                    onKind={setMovieKind}
-                  />
-                )}
-                {(reportView === 'overview' || reportView === 'rooms') && !onlyRoom && (
-                  <ShareChart
-                    title="Tỷ trọng theo phòng chiếu"
-                    slices={roomSlices(report)}
-                    kind={roomKind}
-                    onKind={setRoomKind}
-                  />
-                )}
-                {(reportView === 'overview' || reportView === 'types') && <ShareChart
-                  title="Theo loại vé"
-                  slices={ticketTypeSlices(report)}
-                  kind={typeKind}
-                  onKind={setTypeKind}
-                />}
-              </div>}
+              {(reportView === 'overview' || reportView === 'movies' || reportView === 'rooms') && (
+                <div className="revenue-grid">
+                  {(reportView === 'overview' || reportView === 'movies') && (
+                    <RevenueBreakdown
+                      title="Bảng xếp hạng phim bán chạy theo số vé"
+                      labelHeading="Phim"
+                      rows={report.byMovie.map((m, idx) => ({
+                        ...m,
+                        key: m.movieId,
+                        label: `#${idx + 1} ${m.title}`,
+                      }))}
+                    />
+                  )}
+                  {(reportView === 'overview' || reportView === 'rooms') && (
+                    <RevenueBreakdown
+                      title="Doanh thu theo phòng chiếu"
+                      labelHeading="Phòng chiếu"
+                      rows={report.byRoom.map((r) => ({
+                        ...r,
+                        key: r.roomId,
+                        label: roomLabel(r.roomName),
+                      }))}
+                    />
+                  )}
+                </div>
+              )}
 
-              {(reportView === 'overview' || reportView === 'movies' || reportView === 'rooms') && <div className="revenue-grid">
-                {(reportView === 'overview' || reportView === 'movies') &&
-                <RevenueBreakdown
-                  title="Bảng xếp hạng phim bán chạy theo số vé"
-                  labelHeading="Phim"
-                  rows={report.byMovie.map((m, idx) => ({
-                    ...m,
-                    key: m.movieId,
-                    label: `#${idx + 1} ${m.title}`,
-                  }))}
-                />}
-                {(reportView === 'overview' || reportView === 'rooms') &&
-                <RevenueBreakdown
-                  title="Doanh thu theo phòng chiếu"
-                  labelHeading="Phòng chiếu"
-                  rows={report.byRoom.map((r) => ({
-                    ...r,
-                    key: r.roomId,
-                    label: roomLabel(r.roomName),
-                  }))}
-                />}
-              </div>}
-
-              {(reportView === 'overview' || reportView === 'dates' || reportView === 'showtimes') && <div className="revenue-grid">
-                {(reportView === 'overview' || reportView === 'dates') && report.from !== report.to && (
-                  <RevenueBreakdown
-                    title="Theo ngày bán"
-                    labelHeading="Ngày"
-                    rows={report.byDate.map((d) => ({
-                      ...d,
-                      key: d.date,
-                      label: displayDate(d.date),
-                    }))}
-                  />
-                )}
-                {(reportView === 'overview' || reportView === 'showtimes') && !chosenShowtime && (
-                  <RevenueBreakdown
-                    title="Theo suất chiếu"
-                    labelHeading="Suất chiếu"
-                    rows={report.byShowtime.map((s) => ({
-                      ...s,
-                      key: s.showtimeId,
-                      label: [
-                        showtimeText(s.startTime),
-                        roomLabel(s.roomName),
-                        ...(onlyMovie ? [] : [s.movieTitle]),
-                      ].join(', '),
-                    }))}
-                  />
-                )}
-              </div>}
+              {(reportView === 'overview' ||
+                reportView === 'dates' ||
+                reportView === 'showtimes') && (
+                <div className="revenue-grid">
+                  {(reportView === 'overview' || reportView === 'dates') &&
+                    report.from !== report.to && (
+                      <RevenueBreakdown
+                        title="Theo ngày bán"
+                        labelHeading="Ngày"
+                        rows={report.byDate.map((d) => ({
+                          ...d,
+                          key: d.date,
+                          label: displayDate(d.date),
+                        }))}
+                      />
+                    )}
+                  {(reportView === 'overview' || reportView === 'showtimes') && !chosenShowtime && (
+                    <RevenueBreakdown
+                      title="Theo suất chiếu"
+                      labelHeading="Suất chiếu"
+                      rows={report.byShowtime.map((s) => ({
+                        ...s,
+                        key: s.showtimeId,
+                        label: [
+                          showtimeText(s.startTime),
+                          roomLabel(s.roomName),
+                          ...(onlyMovie ? [] : [s.movieTitle]),
+                        ].join(', '),
+                      }))}
+                    />
+                  )}
+                </div>
+              )}
             </>
           )}
         </>
@@ -549,7 +639,13 @@ export function AdminStatisticsPage() {
 function TrashIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none">
-      <path d="M4 6h12m-10.5 0 .7 10h7.6l.7-10M8 6V4h4v2m-3 3v4m2-4v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M4 6h12m-10.5 0 .7 10h7.6l.7-10M8 6V4h4v2m-3 3v4m2-4v4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
