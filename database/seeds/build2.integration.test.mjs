@@ -124,6 +124,154 @@ describe(
         1,
       );
     });
+    test('every Build-2 film has its own sourced metadata and poster, with consistent scheduled runtimes', async () => {
+      await seed();
+      const source = JSON.parse(
+        await readFile(new URL('./build2-movies-source.json', import.meta.url), 'utf8'),
+      );
+      const films = await rows(`SELECT m.*,a.new_value->>'seedKey' seed_key,
+        ARRAY(SELECT g.name FROM genres g JOIN movie_genres mg ON mg.genre_id=g.id WHERE mg.movie_id=m.id ORDER BY g.name) genres
+        FROM movies m JOIN audit_log a ON a.entity_type='MOVIE' AND a.entity_id=m.id
+        WHERE a.new_value->>'seedKey' ~ '^SCRUM-152/movie/owner/[0-9]+$'`);
+      assert.equal(films.length, 13);
+      assert.equal(new Set(films.map((f) => f.poster_path)).size, 13);
+      for (const film of films) {
+        const n = Number(film.seed_key.split('/').at(-1)),
+          expected = source[n - 1];
+        assert.equal(film.title, expected.title);
+        assert.equal(film.synopsis, expected.synopsis);
+        assert.equal(film.duration_min, expected.duration_minutes);
+        assert.equal(film.age_rating, expected.age_rating);
+        assert.equal(film.trailer_url, expected.trailer_url);
+        assert.deepEqual([...film.genres].sort(), [...expected.genres].sort());
+        assert.equal(film.poster_path, expected.poster_local);
+        const bytes = await readFile(
+          new URL('../../frontend/public' + film.poster_path, import.meta.url),
+        );
+        assert.ok(bytes.length > 5000);
+        assert.equal(bytes[0], 0xff);
+        assert.equal(bytes[1], 0xd8);
+      }
+      assert.equal(
+        (
+          await rows(`SELECT count(*)::int n FROM showtimes s JOIN movies m ON m.id=s.movie_id
+        WHERE s.end_time<>s.start_time+make_interval(mins=>m.duration_min+s.cleaning_minutes)`)
+        )[0].n,
+        0,
+      );
+      assert.equal(
+        (
+          await rows(`SELECT count(*)::int n FROM movies m
+        WHERE m.status='APPROVED' AND m.release_date<=current_date
+        AND NOT EXISTS(SELECT 1 FROM showtimes s WHERE s.movie_id=m.id AND s.status='SCHEDULED'
+          AND s.start_time>clock_timestamp())`)
+        )[0].n,
+        0,
+      );
+    });
+    test('all 25 source works have complete verified mandatory metadata and available unique poster files', async () => {
+      await seed();
+      const base = JSON.parse(
+        await readFile(new URL('./movies-source.json', import.meta.url), 'utf8'),
+      );
+      const extra = JSON.parse(
+        await readFile(new URL('./build2-movies-source.json', import.meta.url), 'utf8'),
+      );
+      const all = [...base, ...extra];
+      assert.equal(all.length, 25);
+      assert.equal(new Set(all.map((f) => f.title)).size, 25);
+      const hashes = new Set();
+      for (const f of all) {
+        assert.ok(
+          f.title && f.synopsis.length > 50 && f.genres.length > 0 && f.duration_minutes > 0,
+        );
+        assert.match(f.source_release_date, /^\d{4}-\d{2}-\d{2}$/);
+        assert.match(f.trailer_url, /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/);
+        assert.match(f.trailer_verified.title, /trailer|teaser/i);
+        assert.ok(f.trailer_verified.author && f.metadata_sources.length && f.source_checked_on);
+        const bytes = await readFile(
+          new URL('../../frontend/public' + f.poster_local, import.meta.url),
+        );
+        hashes.add(bytes.toString('base64'));
+        assert.ok(bytes.length > 5000);
+      }
+      assert.equal(hashes.size, 25);
+      assert.equal(
+        (await rows("SELECT count(*)::int n FROM movies WHERE title='Kỷ Băng Hà: Điểm Bùng Nổ'"))[0]
+          .n,
+        0,
+      );
+      assert.equal(
+        (
+          await rows(
+            "SELECT count(*)::int n FROM movies WHERE title='Lô Tô' AND status='DRAFT' AND duration_min=100 AND age_rating='T16'",
+          )
+        )[0].n,
+        1,
+      );
+    });
+    test('an unmodified legacy future draft upgrades in place, while an edited draft aborts atomically', async () => {
+      await seed();
+      const film = JSON.parse(
+        await readFile(new URL('./movies-source.json', import.meta.url), 'utf8'),
+      ).find((f) => f.legacy_title);
+      const id = (await rows('SELECT id FROM movies WHERE title=$1', [film.title]))[0].id;
+      await pool.query(
+        "UPDATE movies SET title=$2,synopsis=$3,duration_min=94,age_rating='P' WHERE id=$1",
+        [id, film.legacy_title, film.legacy_synopsis],
+      );
+      await seed();
+      assert.equal((await rows('SELECT title FROM movies WHERE id=$1', [id]))[0].title, film.title);
+      const before = await snapshot();
+      await pool.query("UPDATE movies SET title=$2,synopsis='Nội dung do tester sửa' WHERE id=$1", [
+        id,
+        film.legacy_title,
+      ]);
+      await assert.rejects(seed(), /Legacy draft has user changes/);
+      assert.deepEqual(await snapshot(), before);
+      assert.equal(
+        (await rows('SELECT synopsis FROM movies WHERE id=$1', [id]))[0].synopsis,
+        'Nội dung do tester sửa',
+      );
+    });
+    test('legacy placeholders upgrade in place without losing bookings or overriding tester edits', async () => {
+      await seed();
+      const legacy =
+        await rows(`SELECT m.id,a.new_value->>'seedKey' seed_key FROM movies m JOIN audit_log a ON a.entity_id=m.id
+        WHERE a.entity_type='MOVIE' AND a.new_value->>'seedKey' ~ '^SCRUM-152/movie/owner/[0-9]+$'`);
+      for (const m of legacy.filter((m) => /\/(1|13)$/.test(m.seed_key))) {
+        const n = Number(m.seed_key.split('/').at(-1));
+        await pool.query(
+          `UPDATE movies SET title=$2,synopsis='Dữ liệu kiểm thử phân trang và cô lập nhà phát hành.',duration_min=90 WHERE id=$1`,
+          [m.id, n === 13 ? 'Build-2 Dist-B Approved' : 'Build-2 Dist-A Film ' + n],
+        );
+        await pool.query(
+          `UPDATE showtimes SET end_time=start_time+make_interval(mins=>90+cleaning_minutes) WHERE movie_id=$1`,
+          [m.id],
+        );
+      }
+      const edited = legacy.find((m) => m.seed_key.endsWith('/1'));
+      await pool.query("UPDATE movies SET title='Tên do nhà phát hành chỉnh sửa' WHERE id=$1", [
+        edited.id,
+      ]);
+      const bookings = await rows('SELECT id,showtime_id,total_amount FROM bookings ORDER BY id');
+      await seed();
+      assert.equal(
+        (await rows("SELECT count(*)::int n FROM movies WHERE title LIKE 'Build-2 Dist-%'"))[0].n,
+        0,
+      );
+      assert.equal(
+        (await rows('SELECT title FROM movies WHERE id=$1', [edited.id]))[0].title,
+        'Tên do nhà phát hành chỉnh sửa',
+      );
+      assert.deepEqual(
+        await rows('SELECT id,showtime_id,total_amount FROM bookings ORDER BY id'),
+        bookings,
+      );
+      const before = await snapshot();
+      await seed();
+      assert.deepEqual(await snapshot(), before);
+    });
     test('Used is derived PAST; valid future, past and cancelled bookings preserve complete payment chain', async () => {
       await seed();
       const categories = await rows(`SELECT DISTINCT CASE WHEN b.status='CANCELLED' THEN 'CANCELLED'

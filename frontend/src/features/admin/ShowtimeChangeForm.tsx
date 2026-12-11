@@ -23,6 +23,20 @@ export function ShowtimeChangeForm({
   onRefresh: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const modal = dialog.current;
+    const overflow = document.body.style.overflow;
+    modal?.showModal();
+    document.body.style.overflow = 'hidden';
+    heading.current?.focus();
+    return () => {
+      modal?.close();
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, []);
   const [detail, setDetail] = useState<ShowtimeDetail | null>(null);
   const [movieId, setMovieId] = useState(''),
     [roomId, setRoomId] = useState('');
@@ -97,143 +111,174 @@ export function ShowtimeChangeForm({
   const duration = overview.movies.find((movie) => movie.id === movieId)?.durationMin;
   const start = Date.parse(`${date}T${time}:00+07:00`);
   return (
-    <section className="schedule-card" aria-labelledby="showtime-change-heading">
-      <h2 id="showtime-change-heading" tabIndex={-1} ref={heading}>
-        {mode === 'edit' ? 'Sửa' : 'Hủy'} suất chiếu #{id}
-      </h2>
-      {warning && (
-        <p role="alert" className="notice notice-error">
-          ⚠ {warning}
-        </p>
-      )}
-      {!detail && !warning && <p role="status">Đang tải suất chiếu…</p>}
-      {detail && (
-        <>
-          <p>
-            {detail.showtime.movieTitle}, {detail.showtime.roomName},{' '}
-            {formatScheduleTime(detail.showtime.startTime)}
+    <dialog
+      ref={dialog}
+      className="schedule-change-dialog"
+      aria-labelledby="showtime-change-heading"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
+      <header className="schedule-change-header">
+        <span className="schedule-change-eyebrow">QUẢN LÝ LỊCH CHIẾU</span>
+        <h2 id="showtime-change-heading" tabIndex={-1} ref={heading}>
+          {mode === 'edit' ? 'Sửa' : 'Hủy'} suất chiếu #{id}
+        </h2>
+      </header>
+      <div className="schedule-change-body">
+        {warning && (
+          <p role="alert" className="notice notice-error">
+            ⚠ {warning}
           </p>
-          {!detail.canModify && (
-            <p role="alert" className="notice notice-error">
-              ⚠ Không thể sửa hoặc hủy: {detail.held} ghế đang giữ, {detail.sold} ghế đã bán; suất
-              phải chưa bắt đầu và chưa bị hủy.
-            </p>
-          )}
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
-          >
-            <fieldset className="schedule-fields" disabled={busy || !detail.canModify}>
-              {mode === 'edit' ? (
-                <>
-                  <label>
-                    Phim thay thế
-                    <select value={movieId} onChange={(e) => setMovieId(e.target.value)} required>
-                      <option value="">Chọn phim đã duyệt</option>
-                      {overview.movies.map((movie) => (
-                        <option key={movie.id} value={movie.id}>
-                          {movie.title} ({movie.durationMin} phút)
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Phòng mới
-                    <select value={roomId} onChange={(e) => setRoomId(e.target.value)} required>
-                      <option value="">Chọn phòng đang hoạt động</option>
-                      {overview.rooms.map((room) => (
-                        <option key={room.id} value={room.id}>
-                          {room.name}, {room.screenType}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <ScheduleDateTimeInput
-                    kind="date"
-                    label="Ngày chiếu mới"
-                    value={date}
-                    onChange={setDate}
-                  />
-                  <ScheduleDateTimeInput
-                    kind="time"
-                    label="Giờ bắt đầu mới (giờ Việt Nam)"
-                    value={time}
-                    onChange={setTime}
-                  />
-                  {duration && Number.isFinite(start) ? (
-                    <p>
-                      Hết phim{' '}
-                      {formatScheduleTime(new Date(start + duration * 60000).toISOString())}; dọn
-                      xong{' '}
-                      {formatScheduleTime(
-                        new Date(
-                          start + (duration + overview.cleaningMinutesDefault) * 60000,
-                        ).toISOString(),
-                      )}{' '}
-                      (dự kiến).
-                    </p>
-                  ) : null}
-                  {detail.showtime.requestId && (
-                    <p>
-                      Suất thuộc yêu cầu #{detail.showtime.requestId}: phim và ngày mới phải nằm
-                      trong yêu cầu.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <label>
-                  Lý do hủy
-                  <input
-                    required
-                    maxLength={1000}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                </label>
-              )}
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={mode === 'cancel' && !reason.trim()}
+        )}
+        {!detail && !warning && <p role="status">Đang tải suất chiếu…</p>}
+        {detail && (
+          <>
+            <div className="schedule-current-summary">
+              <strong>Suất chiếu hiện tại</strong>
+              <p>
+                {detail.showtime.movieTitle}, {detail.showtime.roomName},{' '}
+                {formatScheduleTime(detail.showtime.startTime)}
+              </p>
+            </div>
+            {!detail.canModify && (
+              <p role="alert" className="notice notice-error">
+                ⚠ Không thể sửa hoặc hủy: {detail.held} ghế đang giữ, {detail.sold} ghế đã bán; suất
+                phải chưa bắt đầu và chưa bị hủy.
+              </p>
+            )}
+            <form
+              id="showtime-change-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <fieldset
+                className={`schedule-fields ${mode === 'edit' ? 'schedule-change-grid' : ''}`}
+                disabled={busy || !detail.canModify}
               >
-                {busy
-                  ? 'Đang kiểm tra và lưu…'
-                  : mode === 'edit'
-                    ? 'Lưu thay đổi'
-                    : 'Xác nhận hủy suất chiếu'}
-              </button>
-            </fieldset>
-          </form>
-        </>
-      )}
-      {conflict && (
-        <div role="alert" className="notice notice-error">
-          <p>
-            ⚠{' '}
-            {conflict.status === 'CONFLICT'
-              ? 'Trùng lịch phòng. Chưa lưu thay đổi.'
-              : 'Phim, phòng hoặc thời gian không hợp lệ. Chưa lưu thay đổi.'}
-          </p>
-          {conflict.conflictingShowtimes.map((show) => (
-            <p key={show.showtimeId}>
-              Trùng #{show.showtimeId}: {show.movieTitle}, {show.roomName},{' '}
-              {formatScheduleTime(show.startTime)} – {formatScheduleTime(show.occupiedUntil)} (gồm
-              dọn phòng).
-            </p>
-          ))}
-          {!!conflict.nearestAvailableStartTimes.length && (
+                {mode === 'edit' ? (
+                  <>
+                    <label>
+                      Phim thay thế
+                      <select value={movieId} onChange={(e) => setMovieId(e.target.value)} required>
+                        <option value="">Chọn phim đã duyệt</option>
+                        {overview.movies.map((movie) => (
+                          <option key={movie.id} value={movie.id}>
+                            {movie.title} ({movie.durationMin} phút)
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Phòng mới
+                      <select value={roomId} onChange={(e) => setRoomId(e.target.value)} required>
+                        <option value="">Chọn phòng đang hoạt động</option>
+                        {overview.rooms.map((room) => (
+                          <option key={room.id} value={room.id}>
+                            {room.name}, {room.screenType}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <ScheduleDateTimeInput
+                      kind="date"
+                      label="Ngày chiếu mới"
+                      value={date}
+                      onChange={setDate}
+                    />
+                    <ScheduleDateTimeInput
+                      kind="time"
+                      label="Giờ bắt đầu mới (giờ Việt Nam)"
+                      value={time}
+                      onChange={setTime}
+                    />
+                    {duration && Number.isFinite(start) ? (
+                      <p className="schedule-change-preview">
+                        <strong>Lịch dự kiến sau thay đổi</strong>
+                        <span>
+                          {overview.movies.find((movie) => movie.id === movieId)?.title} ·{' '}
+                          {overview.rooms.find((room) => room.id === roomId)?.name}
+                        </span>
+                        <span>Bắt đầu {formatScheduleTime(new Date(start).toISOString())}</span>
+                        <span>
+                          Hết phim{' '}
+                          {formatScheduleTime(new Date(start + duration * 60000).toISOString())};
+                          dọn xong{' '}
+                          {formatScheduleTime(
+                            new Date(
+                              start + (duration + overview.cleaningMinutesDefault) * 60000,
+                            ).toISOString(),
+                          )}{' '}
+                          (dự kiến).
+                        </span>
+                      </p>
+                    ) : null}
+                    {detail.showtime.requestId && (
+                      <p>
+                        Suất thuộc yêu cầu #{detail.showtime.requestId}: phim và ngày mới phải nằm
+                        trong yêu cầu.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <label>
+                    Lý do hủy
+                    <input
+                      required
+                      maxLength={1000}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </label>
+                )}
+              </fieldset>
+            </form>
+          </>
+        )}
+        {conflict && (
+          <div role="alert" className="notice notice-error">
             <p>
-              Giờ trống gợi ý:{' '}
-              {conflict.nearestAvailableStartTimes.map(formatScheduleTime).join(', ')}.
+              ⚠{' '}
+              {conflict.status === 'CONFLICT'
+                ? 'Trùng lịch phòng. Chưa lưu thay đổi.'
+                : 'Phim, phòng hoặc thời gian không hợp lệ. Chưa lưu thay đổi.'}
             </p>
-          )}
-        </div>
-      )}
-      <button type="button" className="btn btn-outline" disabled={busy} onClick={onClose}>
-        Đóng biểu mẫu
-      </button>
-    </section>
+            {conflict.conflictingShowtimes.map((show) => (
+              <p key={show.showtimeId}>
+                Trùng #{show.showtimeId}: {show.movieTitle}, {show.roomName},{' '}
+                {formatScheduleTime(show.startTime)} – {formatScheduleTime(show.occupiedUntil)} (gồm
+                dọn phòng).
+              </p>
+            ))}
+            {!!conflict.nearestAvailableStartTimes.length && (
+              <p>
+                Giờ trống gợi ý:{' '}
+                {conflict.nearestAvailableStartTimes.map(formatScheduleTime).join(', ')}.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      <footer className="schedule-change-actions">
+        <button type="button" className="btn btn-outline" disabled={busy} onClick={onClose}>
+          Đóng biểu mẫu
+        </button>
+        <button
+          type="submit"
+          form="showtime-change-form"
+          className="btn btn-primary"
+          disabled={busy || !detail?.canModify || (mode === 'cancel' && !reason.trim())}
+        >
+          {busy
+            ? 'Đang kiểm tra và lưu…'
+            : mode === 'edit'
+              ? 'Lưu thay đổi'
+              : 'Xác nhận hủy suất chiếu'}
+        </button>
+      </footer>
+    </dialog>
   );
 }

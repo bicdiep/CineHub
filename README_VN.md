@@ -95,10 +95,10 @@ Mỗi thành viên chạy app trên **project Supabase của riêng mình**, nh�
    ```bash
    npm ci
    node --env-file=.env database/seeds/demo.mjs --admin-only   # chỉ tài khoản admin
-   node --env-file=.env database/seeds/demo.mjs                # đầy đủ dữ liệu demo
+   npm run seed:build2                                       # Build-2: 25 phim, 3 phòng
    ```
 
-   Lần chạy đầy đủ đầu tiên sẽ chép poster phim vào bucket `posters`. Chạy lại không tạo dữ liệu trùng.
+   Build-2 có sẵn 25 poster trong Git; không cần tải ảnh hoặc key Storage khi seed. Chạy lại không tạo trùng.
 
 8. **Chạy app** bằng `npm run dev:api` và `npm run dev:web`, rồi đăng nhập bằng `admin@scrum84.example.test`, `customer-a@scrum84.example.test` hoặc `distributor@scrum84.example.test` với mật khẩu `CINEHUB_DEMO_PASSWORD`. Các tài khoản seed khác có trong [database/seeds/README.md](database/seeds/README.md).
 

@@ -95,10 +95,10 @@ Each team member runs the app against **their own Supabase project**; no databas
    ```bash
    npm ci
    node --env-file=.env database/seeds/demo.mjs --admin-only   # only the admin account
-   node --env-file=.env database/seeds/demo.mjs                # full demo data
+   npm run seed:build2                                       # full Build-2: 25 films, 3 rooms
    ```
 
-   The full run copies the film posters to the `posters` bucket on its first run. Running it again creates no duplicates.
+   Build-2 includes all 25 posters in Git; seeding does not need Storage keys or image downloads. Running it again creates no duplicates. The base 12-film demo is still available without `--build-2`.
 
 8. **Run the app** with `npm run dev:api` and `npm run dev:web`, and sign in as `admin@scrum84.example.test`, `customer-a@scrum84.example.test` or `distributor@scrum84.example.test` with `CINEHUB_DEMO_PASSWORD`. The other seeded accounts are listed in [database/seeds/README.md](database/seeds/README.md).
 

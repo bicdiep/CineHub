@@ -374,19 +374,34 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                         (!filterMovie || s.movieId === filterMovie),
                     )
                     .map((s) => (
-                      <tr key={s.showtimeId}>
+                      <tr
+                        key={s.showtimeId}
+                        className={
+                          change?.id === s.showtimeId ? 'schedule-row-selected' : undefined
+                        }
+                      >
                         <td>
                           {s.roomName}
                           <br />
                           {s.movieTitle}
                         </td>
-                        <td>{time(s.startTime)}</td>
-                        <td>{time(s.filmEndTime)}</td>
-                        <td>{time(s.occupiedUntil)}</td>
+                        <td className="schedule-time-cell">
+                          <strong>{time(s.startTime).split(' ')[0]}</strong>
+                          <span>{time(s.startTime).split(' ').slice(1).join(' ')}</span>
+                        </td>
+                        <td className="schedule-time-cell">
+                          <strong>{time(s.filmEndTime).split(' ')[0]}</strong>
+                          <span>{time(s.filmEndTime).split(' ').slice(1).join(' ')}</span>
+                        </td>
+                        <td className="schedule-time-cell">
+                          <strong>{time(s.occupiedUntil).split(' ')[0]}</strong>
+                          <span>{time(s.occupiedUntil).split(' ').slice(1).join(' ')}</span>
+                        </td>
                         <td className="schedule-row-actions">
                           <button
                             type="button"
                             className="btn btn-outline"
+                            aria-label={`Sửa suất #${s.showtimeId}`}
                             disabled={saving || !!change}
                             onClick={() => {
                               setError('');
@@ -394,11 +409,12 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                               setChange({ id: s.showtimeId, mode: 'edit' });
                             }}
                           >
-                            Sửa suất #{s.showtimeId}
+                            Sửa
                           </button>
                           <button
                             type="button"
                             className="btn btn-outline"
+                            aria-label={`Hủy suất #${s.showtimeId}`}
                             disabled={saving || !!change}
                             onClick={() => {
                               setError('');
@@ -406,7 +422,7 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                               setChange({ id: s.showtimeId, mode: 'cancel' });
                             }}
                           >
-                            Hủy suất #{s.showtimeId}
+                            Hủy
                           </button>
                         </td>
                       </tr>
@@ -419,8 +435,19 @@ function ScheduleForm({ requestId }: { requestId: string }) {
                 (!roomId || s.roomId === roomId) && (!filterMovie || s.movieId === filterMovie),
             ) && <p>Chưa có suất chiếu trong khoảng này.</p>}
             {!!overview.cancelledShowtimes?.length && (
-              <details>
-                <summary>Lịch sử suất đã hủy ({overview.cancelledShowtimes.length})</summary>
+              <details className="schedule-history">
+                <summary>
+                  <span>Xem lịch sử suất đã hủy</span>
+                  <span
+                    className="schedule-history-count"
+                    aria-label={`${overview.cancelledShowtimes.length} suất đã hủy`}
+                  >
+                    {overview.cancelledShowtimes.length}
+                  </span>
+                  <svg className="schedule-history-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
                 <ul>
                   {overview.cancelledShowtimes.map((show) => (
                     <li key={show.showtimeId}>

@@ -15,7 +15,8 @@
     "format:check": "prettier --check --ignore-unknown \"frontend/**/*\" \"backend/**/*\" \"db/**/*\" \"scripts/**/*\" \".github/**/*\" \"docs/**/*\" README.md package.json tsconfig.base.json eslint.config.js compose.yaml .prettierrc.json",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces"
+    "build": "npm run build --workspaces",
+    "seed:build2": "node --env-file=.env database/seeds/demo.mjs --build-2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

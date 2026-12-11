@@ -128,6 +128,24 @@ BEGIN
       WHEN film_group = 'COMING_SOON' THEN GREATEST((film ->> 'source_release_date')::date, local_day + 8)
       ELSE (film ->> 'source_release_date')::date END;
 
+    -- A source work without confirmed mandatory metadata is replaced by a verified
+    -- DRAFT work only through an exact, unmodified legacy identity with no screenings.
+    IF film ? 'legacy_title' THEN
+      SELECT id INTO movie_key FROM movies WHERE distributor_id=demo_distributor_id
+        AND title=film->>'legacy_title';
+      IF FOUND THEN
+        IF EXISTS(SELECT 1 FROM movies WHERE id=movie_key AND
+          (status<>'DRAFT' OR synopsis IS DISTINCT FROM film->>'legacy_synopsis'))
+          OR EXISTS(SELECT 1 FROM showtimes WHERE movie_id=movie_key) THEN
+          RAISE EXCEPTION 'Legacy draft has user changes or screenings; refusing to replace %',film->>'legacy_title';
+        END IF;
+        UPDATE movies SET title=film_title,synopsis=film->>'synopsis',
+          duration_min=(film->>'duration_minutes')::int,release_date=film_release,
+          age_rating=film->>'age_rating',trailer_url=film->>'trailer_url',
+          poster_path=posters->>film_title,updated_at=transaction_timestamp() WHERE id=movie_key;
+        DELETE FROM movie_genres WHERE movie_id=movie_key;
+      END IF;
+    END IF;
     movie_key := NULL;
     SELECT id INTO movie_key FROM movies
     WHERE distributor_id = demo_distributor_id AND title = film_title;
