@@ -160,7 +160,7 @@ export function ProfileInfoForm({
   return (
     <form onSubmit={onSubmit} noValidate aria-labelledby="profile-info-title">
       <h2 id="profile-info-title" className="profile-section-title">
-        {distributor ? 'Thông tin nhà phân phối' : 'Thông tin cá nhân'}
+        {distributor ? 'Thông tin nhà phát hành' : 'Thông tin cá nhân'}
       </h2>
       <AvatarPicker
         profile={profile}

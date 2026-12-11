@@ -391,7 +391,7 @@ export function DistributorPortalPage() {
       <header className="portal-header">
         <div className="portal-command-bar">
           <div className="portal-command-title">
-            <h1 className="page-title">Cổng Nhà phân phối</h1>
+            <h1 className="page-title">Cổng Nhà phát hành</h1>
             <p className="page-tagline">
               Quản lý hồ sơ phim, yêu cầu suất chiếu và theo dõi trạng thái phê duyệt.
             </p>

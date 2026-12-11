@@ -326,7 +326,7 @@ export function ShowtimeRequestPage() {
             >
               <path d="m15 18-6-6 6-6" />
             </svg>
-            <span>Cổng Nhà phân phối</span>
+            <span>Cổng Nhà phát hành</span>
           </Link>
           <h1 className="page-title">Xin suất chiếu</h1>
           <p className="page-tagline">
@@ -348,7 +348,7 @@ export function ShowtimeRequestPage() {
               {loadError}
             </p>
             <Button type="button" variant="outline" onClick={() => navigate(backPath)}>
-              Quay lại Cổng Nhà phân phối
+              Quay lại Cổng Nhà phát hành
             </Button>
           </div>
         )}
@@ -364,7 +364,7 @@ export function ShowtimeRequestPage() {
                 Gửi hồ sơ phim mới
               </Button>
               <Button type="button" variant="outline" onClick={() => navigate(backPath)}>
-                Quay lại Cổng Nhà phân phối
+                Quay lại Cổng Nhà phát hành
               </Button>
             </div>
           </div>

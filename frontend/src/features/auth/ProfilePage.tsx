@@ -19,7 +19,7 @@ type Load =
 
 const ROLE_LABEL: Record<Profile['role'], string> = {
   CUSTOMER: 'Khách hàng',
-  DISTRIBUTOR: 'Nhà phân phối',
+  DISTRIBUTOR: 'Nhà phát hành',
   ADMIN: 'Quản trị viên',
 };
 

@@ -30,7 +30,7 @@ import { matchPath, navigate, usePath } from './router.js';
 
 const ROLE_LABELS: Record<'CUSTOMER' | 'DISTRIBUTOR' | 'ADMIN', string> = {
   CUSTOMER: 'Khách hàng',
-  DISTRIBUTOR: 'Nhà phân phối',
+  DISTRIBUTOR: 'Nhà phát hành',
   ADMIN: 'Quản trị viên',
 };
 
@@ -106,7 +106,7 @@ function Header() {
             className={navClass(path.startsWith('/distributor'))}
             aria-current={path.startsWith('/distributor') ? 'page' : undefined}
           >
-            Cổng Nhà phân phối
+            Cổng Nhà phát hành
           </Link>
         )}
         {session?.role === 'ADMIN' && (
@@ -391,7 +391,7 @@ function Footer() {
             )}
             {session?.role === 'DISTRIBUTOR' && (
               <li>
-                <Link to="/distributor">Cổng Nhà phân phối</Link>
+                <Link to="/distributor">Cổng Nhà phát hành</Link>
               </li>
             )}
             {session?.role === 'ADMIN' && (
