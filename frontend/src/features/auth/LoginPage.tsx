@@ -64,7 +64,7 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
   const nextParam = safeNextPath(new URLSearchParams(window.location.search).get('next'));
 
   return (
-    <section className="auth-card">
+    <section className="auth-card auth-entry">
       <h1>Đăng nhập</h1>
       {nextParam && !registered && (
         <p className="notice notice-info" role="status">
@@ -87,33 +87,35 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
         </p>
       )}
       <form onSubmit={onSubmit} noValidate>
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          spellCheck={false}
-          value={form.email}
-          error={errors.email}
-          onChange={(email) => setForm({ ...form, email })}
-        />
-        <PasswordField
-          label="Mật khẩu"
-          autoComplete="current-password"
-          value={form.password}
-          error={errors.password}
-          onChange={(password) => setForm({ ...form, password })}
-        />
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
+        <fieldset className="auth-fields" disabled={busy}>
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            spellCheck={false}
+            value={form.email}
+            error={errors.email}
+            onChange={(email) => setForm({ ...form, email })}
           />
-          Ghi nhớ đăng nhập
-        </label>
-        <Button type="submit" loading={busy}>
-          Đăng nhập
-        </Button>
+          <PasswordField
+            label="Mật khẩu"
+            autoComplete="current-password"
+            value={form.password}
+            error={errors.password}
+            onChange={(password) => setForm({ ...form, password })}
+          />
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+            />
+            Ghi nhớ đăng nhập
+          </label>
+          <Button type="submit" loading={busy}>
+            Đăng nhập
+          </Button>
+        </fieldset>
       </form>
       <p className="auth-alt">
         Chưa có tài khoản? <Link to="/register">Đăng ký</Link>

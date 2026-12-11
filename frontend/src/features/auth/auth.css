@@ -1,0 +1,77 @@
+/* SCRUM-147: Register and Log In (UC01, UC02). Design tokens only, see docs/design_rules.md. */
+.auth-card.auth-entry {
+  border-color: var(--color-border);
+}
+
+.auth-entry h1 {
+  text-align: center;
+}
+
+.auth-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* 16px keeps iOS Safari from zooming in when a field gets focus. */
+.auth-entry .field input {
+  font-size: var(--font-size-btn);
+  transition:
+    border-color var(--transition-base),
+    background-color var(--transition-base);
+}
+
+.auth-entry .field input:focus-visible {
+  background: var(--color-bg-surface);
+}
+
+.auth-entry .field input[aria-invalid='true']:focus-visible {
+  background: var(--color-error-bg);
+}
+
+.auth-entry .field input:disabled,
+.auth-entry .auth-fields:disabled .check {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.auth-entry .check {
+  cursor: pointer;
+}
+
+.auth-entry .check input {
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  accent-color: var(--color-primary-dark);
+}
+
+.auth-entry .btn {
+  width: 100%;
+  min-height: var(--btn-height-lg);
+}
+
+.auth-entry .tabs {
+  gap: 0;
+}
+
+.auth-entry .tab {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-entry .tab:disabled {
+  cursor: not-allowed;
+}
+
+.auth-entry .notice-info {
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
+}
+
+.auth-entry .auth-alt {
+  margin-bottom: 0;
+  text-align: center;
+}
