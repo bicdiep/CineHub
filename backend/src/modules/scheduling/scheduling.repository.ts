@@ -72,14 +72,16 @@ export class PgSchedulingRepository {
     return rows[0];
   }
   async movie(tx: PoolClient, id: string, lock = false): Promise<MovieRow | undefined> {
-    // Lock both rows contributing to distributor access; UC15 can change the profile concurrently.
+    // Lock movies and users rows; LEFT JOIN distributor_profiles so missing profiles surface as
+    // DISTRIBUTOR_NOT_ACTIVE (403) instead of MOVIE_NOT_APPROVED (422) during UC19 handoff.
     const { rows } = await tx.query<MovieRow>(
       `SELECT m.id::text, m.title, m.duration_min, m.status,
-      m.distributor_id::text, (u.status = 'ACTIVE' AND dp.approval_status = 'ACTIVE') AS distributor_active,
+      m.distributor_id::text,
+      COALESCE(u.status = 'ACTIVE' AND dp.approval_status = 'ACTIVE', false) AS distributor_active,
       COALESCE(dp.company_name,u.full_name) AS distributor_name, m.poster_path
       FROM movies m JOIN users u ON u.id = m.distributor_id
-      JOIN distributor_profiles dp ON dp.user_id = u.id WHERE m.id = $1
-      ${lock ? 'FOR SHARE OF m, u, dp' : ''}`,
+      LEFT JOIN distributor_profiles dp ON dp.user_id = u.id WHERE m.id = $1
+      ${lock ? 'FOR SHARE OF m, u' : ''}`,
       [id],
     );
     return rows[0];
