@@ -1,9 +1,4 @@
 /* CH-101: Manage Profile (UC03). Tokens only, see docs/design_rules.md §2.1. */
-.profile-role {
-  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
-  color: var(--color-text-secondary);
-  font-weight: var(--font-weight-bold);
-}
 .profile-section-title {
   margin: 0 0 var(--space-4);
   font-size: var(--font-size-title-section);
@@ -95,18 +90,108 @@
 .profile-card .checkout-actions {
   margin-top: var(--space-6);
 }
-.profile-card [aria-labelledby='profile-password-title'] .btn {
-  width: 100%;
-  min-height: var(--btn-height-lg);
+/* Member card (UC03): the profile is read from the card; a form opens under it. */
+.auth-card.profile-card.has-card {
+  max-width: 34rem;
 }
-@media (max-width: 479px) {
-  .profile-card .avatar-block,
-  .profile-card .avatar-actions {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-  }
-  .profile-card .avatar-actions {
-    flex-basis: auto;
-  }
+.member-column {
+  width: 100%;
+  max-width: 24rem;
+  margin: 0 auto var(--space-6);
+}
+.profile-details {
+  margin: 0;
+  text-align: center;
+}
+.profile-details > div + div {
+  margin-top: var(--space-3);
+}
+.profile-details dt {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+.profile-details dd {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-deep);
+  overflow-wrap: anywhere;
+}
+.member-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  aspect-ratio: 1.586;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-modal);
+  box-shadow: var(--shadow-card-hover);
+}
+/* The darker the card, the more the role can manage. */
+.member-card-customer {
+  background: linear-gradient(135deg, var(--color-bg-canvas), var(--color-primary-light));
+  color: var(--color-text-deep);
+}
+.member-card-distributor {
+  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary-hover));
+  color: var(--color-text-inverse);
+}
+.member-card-admin {
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--color-text-deep));
+  color: var(--color-text-inverse);
+}
+.member-card p {
+  margin: 0;
+}
+.member-card-logo {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-title-section);
+  font-weight: var(--font-weight-black);
+}
+.member-card-holder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* Sized from the card, so it stays in proportion on a phone. */
+.member-card .avatar {
+  width: 30%;
+  height: auto;
+  aspect-ratio: 1;
+  border-color: var(--color-bg-surface);
+}
+.member-card .avatar-initials {
+  font-size: calc(var(--font-size-title-page) * 1.5);
+}
+.member-card .avatar-initials {
+  background: var(--color-bg-surface);
+}
+.member-card-text {
+  min-width: 0;
+  font-size: var(--font-size-caption);
+}
+.member-card-name {
+  font-size: var(--font-size-title-section);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+.member-card-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The picker keeps its buttons and notes; the picture itself is on the card. */
+.member-column .avatar-block {
+  justify-content: center;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+.member-column .avatar-block > .avatar {
+  display: none;
+}
+.member-column .avatar-actions {
+  flex-basis: 100%;
+  justify-content: center;
 }

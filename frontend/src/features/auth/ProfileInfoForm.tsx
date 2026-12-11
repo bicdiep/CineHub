@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { FilterChip } from '../../shared/components/Chip/FilterChip.js';
 import { TextField } from '../../shared/components/Input/TextField.js';
 import { AvatarPicker } from './AvatarPicker.js';
 import type { AvatarChange } from './AvatarPicker.js';
-import { removeAvatar, updateProfile, uploadAvatar } from './profileApi.js';
+import { MemberCard } from './MemberCard.js';
+import { avatarSrc, removeAvatar, updateProfile, uploadAvatar } from './profileApi.js';
 import type { Profile, ProfileChanges } from './profileApi.js';
 import {
   invalidFields,
@@ -44,10 +46,17 @@ export function ProfileInfoForm({
   profile,
   onSaved,
   notify,
+  cardSlot,
+  editing,
+  onClose,
 }: {
   profile: Profile;
   onSaved: (profile: Profile) => void;
   notify: Notify;
+  cardSlot: HTMLElement | null;
+  /** False while the profile is only being read: the avatar buttons are hidden. */
+  editing: boolean;
+  onClose: () => void;
 }) {
   const customer = profile.role === 'CUSTOMER';
   const distributor = profile.role === 'DISTRIBUTOR';
@@ -145,6 +154,7 @@ export function ProfileInfoForm({
       chooseAvatar(KEEP);
       onSaved(next);
       notify('success', PROFILE_MSG.profileUpdated);
+      onClose();
     } catch (err) {
       if (isSessionEnded(err)) return navigate(PROFILE_LOGIN_PATH, true);
       // UC03 A1: the avatar change is cancelled and the previous avatar is kept.
@@ -163,14 +173,36 @@ export function ProfileInfoForm({
         <h2 id="profile-info-title" className="profile-section-title">
           {distributor ? 'Thông tin nhà phát hành' : 'Thông tin cá nhân'}
         </h2>
-        <AvatarPicker
-          profile={profile}
-          change={avatar}
-          error={avatarError}
-          disabled={busy}
-          onChange={chooseAvatar}
-          onInvalid={setAvatarError}
-        />
+        {/* Outside the form on screen, but its values and the chosen avatar stay here. */}
+        {cardSlot &&
+          createPortal(
+            <>
+              <MemberCard
+                role={profile.role}
+                name={distributor ? form.representativeName : form.fullName}
+                email={profile.email}
+                phone={admin ? '' : form.phone}
+                avatar={
+                  avatar.kind === 'replace'
+                    ? avatar.previewUrl
+                    : avatar.kind === 'keep' && profile.avatarVersion
+                      ? avatarSrc(profile.avatarVersion)
+                      : null
+                }
+              />
+              {editing && (
+                <AvatarPicker
+                  profile={profile}
+                  change={avatar}
+                  error={avatarError}
+                  disabled={busy}
+                  onChange={chooseAvatar}
+                  onInvalid={setAvatarError}
+                />
+              )}
+            </>,
+            cardSlot,
+          )}
         {!distributor && (
           <TextField
             label={admin ? 'Tên hiển thị' : 'Họ và tên'}
@@ -260,8 +292,16 @@ export function ProfileInfoForm({
           <Button type="submit" loading={busy} disabled={!dirty}>
             Lưu thay đổi
           </Button>
-          <Button type="button" variant="outline" disabled={busy || !dirty} onClick={reset}>
-            Hủy thay đổi
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              reset();
+              onClose();
+            }}
+          >
+            Hủy
           </Button>
         </div>
       </fieldset>

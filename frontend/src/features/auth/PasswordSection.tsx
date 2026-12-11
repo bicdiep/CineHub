@@ -19,7 +19,7 @@ import type { Errors } from './validation.js';
 const EMPTY: PasswordFields = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 /** UC03 A2: Change Password tab. The server signs the account out of every other device. */
-export function PasswordSection({ notify }: { notify: Notify }) {
+export function PasswordSection({ notify, onClose }: { notify: Notify; onClose: () => void }) {
   const [form, setForm] = useState<PasswordFields>(EMPTY);
   const [errors, setErrors] = useState<Errors<PasswordFields>>({});
   const [busy, setBusy] = useState(false);
@@ -37,6 +37,7 @@ export function PasswordSection({ notify }: { notify: Notify }) {
       await changePassword(form);
       setForm(EMPTY);
       notify('success', PROFILE_MSG.passwordChanged);
+      onClose();
     } catch (err) {
       if (isSessionEnded(err)) return navigate(PROFILE_LOGIN_PATH, true);
       const code = profileErrorCode(err);
@@ -83,9 +84,23 @@ export function PasswordSection({ notify }: { notify: Notify }) {
           error={errors.confirmPassword}
           onChange={set('confirmPassword')}
         />
-        <Button type="submit" loading={busy}>
-          Cập nhật mật khẩu
-        </Button>
+        <div className="checkout-actions">
+          <Button type="submit" loading={busy}>
+            Cập nhật mật khẩu
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              setForm(EMPTY);
+              setErrors({});
+              onClose();
+            }}
+          >
+            Hủy
+          </Button>
+        </div>
       </fieldset>
     </form>
   );
