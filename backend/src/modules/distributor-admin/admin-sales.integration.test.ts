@@ -96,6 +96,15 @@ describe(
         paidAt: '2026-12-02 09:00+07',
         booking: 'CANCELLED',
       });
+      const payment = await pool.query<{ id: string }>(
+        `INSERT INTO payments(user_id,showtime_id,hold_id,booking_id,amount,method,status)
+         VALUES (1,1,3,3,80000,'SIMULATED','SUCCESS') RETURNING id`,
+      );
+      await pool.query(
+        `INSERT INTO refunds(payment_id,booking_id,amount,status,created_at)
+         VALUES ($1,3,80000,'COMPLETED','2026-12-02 10:00+07')`,
+        [payment.rows[0]!.id],
+      );
       sales = new PgBookingSalesRead(pool);
     });
 
@@ -114,6 +123,8 @@ describe(
         movieId: null,
         roomId: null,
         showtimeId: null,
+        distributorId: null,
+        ticketType: null,
       });
       assert.deepEqual(summary.totals, { tickets: 3 - 1, revenue: '230000' });
       assert.deepEqual(
@@ -132,6 +143,8 @@ describe(
         movieId: null,
         roomId: null,
         showtimeId: null,
+        distributorId: null,
+        ticketType: null,
         from: null,
         to: null,
         page: 1,
@@ -146,6 +159,8 @@ describe(
         movieId: null,
         roomId: null,
         showtimeId: null,
+        distributorId: null,
+        ticketType: null,
         from: null,
         to: null,
         page: 1,
@@ -154,9 +169,54 @@ describe(
       assert.equal(cancelled.items.length, 1);
       assert.equal(cancelled.items[0]!.status, 'CANCELLED');
 
+      const byEmailAndMovie = await sales.listAdminTickets({
+        keyword: 'a@example.test',
+        status: null,
+        movieId: '1',
+        roomId: '1',
+        showtimeId: null,
+        distributorId: null,
+        ticketType: null,
+        from: null,
+        to: null,
+        page: 1,
+        size: 20,
+      });
+      assert.equal(byEmailAndMovie.totalItems, 2);
+      assert.equal(
+        byEmailAndMovie.items.every((item) => item.movieId === '1' && item.roomId === '1'),
+        true,
+      );
+
+      const secondPage = await sales.listAdminTickets({
+        keyword: null,
+        status: null,
+        movieId: null,
+        roomId: null,
+        showtimeId: null,
+        distributorId: null,
+        ticketType: null,
+        from: null,
+        to: null,
+        page: 2,
+        size: 2,
+      });
+      assert.equal(secondPage.items.length, 1);
+
       const detail = await sales.getAdminTicketById('2');
       assert.equal(detail?.seatLabel, 'B1');
       assert.equal(detail?.roomName, 'R2');
+      assert.equal(detail?.paymentStatus, null);
+
+      const cancelledDetail = await sales.getAdminTicketById('3');
+      assert.equal(cancelledDetail?.paymentStatus, 'SUCCESS');
+      assert.deepEqual(
+        cancelledDetail?.refund && {
+          amount: cancelledDetail.refund.amount,
+          status: cancelledDetail.refund.status,
+        },
+        { amount: '80000', status: 'COMPLETED' },
+      );
     });
   },
 );

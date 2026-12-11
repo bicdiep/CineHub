@@ -73,20 +73,24 @@ function Header() {
         </span>
       </Link>
       <nav aria-label="Điều hướng chính">
-        <Link
-          to="/"
-          className={navClass(path === '/')}
-          aria-current={path === '/' ? 'page' : undefined}
-        >
-          Trang chủ
-        </Link>
-        <Link
-          to="/search"
-          className={navClass(path.startsWith('/search'))}
-          aria-current={path.startsWith('/search') ? 'page' : undefined}
-        >
-          Tìm phim
-        </Link>
+        {session?.role !== 'ADMIN' && (
+          <>
+            <Link
+              to="/"
+              className={navClass(path === '/')}
+              aria-current={path === '/' ? 'page' : undefined}
+            >
+              Trang chủ
+            </Link>
+            <Link
+              to="/search"
+              className={navClass(path.startsWith('/search'))}
+              aria-current={path.startsWith('/search') ? 'page' : undefined}
+            >
+              Tìm phim
+            </Link>
+          </>
+        )}
         {session?.role === 'CUSTOMER' && (
           <Link
             to="/history"

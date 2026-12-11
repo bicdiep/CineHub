@@ -32,6 +32,8 @@ const salesQuerySchema = z.object({
   movieId: id.optional(),
   roomId: id.optional(),
   showtimeId: id.optional(),
+  distributorId: id.optional(),
+  ticketType: z.enum(['STANDARD', 'VIP', 'COUPLE']).optional(),
 });
 
 const ticketsQuerySchema = z.object({
@@ -40,6 +42,8 @@ const ticketsQuerySchema = z.object({
   movieId: id.optional(),
   roomId: id.optional(),
   showtimeId: id.optional(),
+  distributorId: id.optional(),
+  ticketType: z.enum(['STANDARD', 'VIP', 'COUPLE']).optional(),
   from: day.optional(),
   to: day.optional(),
   page: z.coerce.number().int().min(1).max(10000).optional(),
@@ -78,7 +82,16 @@ export function parseAdminSalesQuery(raw: unknown, now = new Date()): CinemaSale
       parsed.error.issues.map((issue) => String(issue.path[0] ?? 'query')),
     );
   }
-  const { period, from, to, movieId = null, roomId = null, showtimeId = null } = parsed.data;
+  const {
+    period,
+    from,
+    to,
+    movieId = null,
+    roomId = null,
+    showtimeId = null,
+    distributorId = null,
+    ticketType = null,
+  } = parsed.data;
   if ((from === undefined) !== (to === undefined)) {
     throw new AdminSalesError(
       400,
@@ -104,10 +117,10 @@ export function parseAdminSalesQuery(raw: unknown, now = new Date()): CinemaSale
       ['from', 'to'],
     );
   }
-  return { ...range, movieId, roomId, showtimeId };
+  return { ...range, movieId, roomId, showtimeId, distributorId, ticketType };
 }
 
-export function parseAdminTicketsQuery(raw: unknown): AdminTicketsCriteria {
+export function parseAdminTicketsQuery(raw: unknown, now = new Date()): AdminTicketsCriteria {
   const parsed = ticketsQuerySchema.safeParse(raw);
   if (!parsed.success) {
     throw new AdminSalesError(
@@ -123,6 +136,8 @@ export function parseAdminTicketsQuery(raw: unknown): AdminTicketsCriteria {
     movieId = null,
     roomId = null,
     showtimeId = null,
+    distributorId = null,
+    ticketType = null,
     from,
     to,
     page = 1,
@@ -144,14 +159,17 @@ export function parseAdminTicketsQuery(raw: unknown): AdminTicketsCriteria {
       ['from', 'to'],
     );
   }
+  const period = from !== undefined && to !== undefined ? { from, to } : currentMonth(now);
   return {
     keyword: keyword && keyword.length > 0 ? keyword : null,
     status,
     movieId,
     roomId,
     showtimeId,
-    from: from ?? null,
-    to: to ?? null,
+    distributorId,
+    ticketType,
+    from: period.from,
+    to: period.to,
     page,
     size,
   };

@@ -16,6 +16,8 @@ const row = (over: Partial<CinemaSalesRow>): CinemaSalesRow => ({
   start_time: new Date('2026-12-05T12:00:00Z'),
   room_id: '1',
   room_name: 'R1',
+  distributor_id: '10',
+  distributor_name: 'Nhà phát hành A',
   sale_date: '2026-12-02',
   seat_type: 'STANDARD',
   tickets: 1,
@@ -53,6 +55,8 @@ describe('UC21 admin sales query parsing', () => {
       movieId: null,
       roomId: null,
       showtimeId: null,
+      distributorId: null,
+      ticketType: null,
     });
     assert.deepEqual(parseAdminSalesQuery({ period: 'MONTH' }, mon), {
       from: '2026-12-01',
@@ -60,6 +64,8 @@ describe('UC21 admin sales query parsing', () => {
       movieId: null,
       roomId: null,
       showtimeId: null,
+      distributorId: null,
+      ticketType: null,
     });
     assert.deepEqual(parseAdminSalesQuery({ period: 'YEAR' }, mon), {
       from: '2026-01-01',
@@ -67,6 +73,8 @@ describe('UC21 admin sales query parsing', () => {
       movieId: null,
       roomId: null,
       showtimeId: null,
+      distributorId: null,
+      ticketType: null,
     });
   });
 
@@ -94,6 +102,8 @@ describe('UC21 cinema sales summary', () => {
     row({
       movie_id: '2',
       movie_title: 'Phim B',
+      distributor_id: '11',
+      distributor_name: 'Nhà phát hành B',
       room_id: '2',
       room_name: 'R2',
       showtime_id: '20',
@@ -105,11 +115,17 @@ describe('UC21 cinema sales summary', () => {
   ];
 
   test('computes byMovie, byRoom, byDate, byTicketType with BIGINT precision', () => {
-    const summary = summarizeCinemaSales(rows, { movieId: null, roomId: null, showtimeId: null });
+    const summary = summarizeCinemaSales(rows, {
+      movieId: null,
+      roomId: null,
+      showtimeId: null,
+      distributorId: null,
+      ticketType: null,
+    });
     assert.deepEqual(summary.totals, { tickets: 4, revenue: '9007199255020993' });
     assert.deepEqual(
       summary.byMovie.map((m) => m.title),
-      ['Phim B', 'Phim A'],
+      ['Phim A', 'Phim B'],
     );
     assert.deepEqual(
       summary.byRoom.map((r) => [r.roomName, r.tickets, r.revenue]),
@@ -123,27 +139,72 @@ describe('UC21 cinema sales summary', () => {
   });
 
   test('roomId filter narrows totals while keeping filter options complete', () => {
-    const summary = summarizeCinemaSales(rows, { movieId: null, roomId: '1', showtimeId: null });
+    const summary = summarizeCinemaSales(rows, {
+      movieId: null,
+      roomId: '1',
+      showtimeId: null,
+      distributorId: null,
+      ticketType: null,
+    });
     assert.deepEqual(summary.totals, { tickets: 2, revenue: '160000' });
     assert.equal(summary.byRoom.length, 1);
     assert.equal(summary.options.rooms.length, 2);
     assert.equal(summary.options.movies.length, 2);
   });
-});
 
-describe('UC25 admin tickets query parsing', () => {
-  test('defaults to page 1 and 20 items per page', () => {
-    assert.deepEqual(parseAdminTicketsQuery({ keyword: '  CH-BKG  ', status: 'VALID' }), {
-      keyword: 'CH-BKG',
-      status: 'VALID',
+  test('ticket count defines best-selling order and distributor and ticket-type filters narrow totals', () => {
+    const rowsWithDistributor = [
+      row({ movie_id: '1', tickets: 1, revenue: '200000' }),
+      row({
+        movie_id: '2',
+        movie_title: 'Phim B',
+        distributor_id: '11',
+        distributor_name: 'Nhà phát hành B',
+        seat_type: 'VIP',
+        tickets: 2,
+        revenue: '160000',
+      }),
+    ];
+    const summary = summarizeCinemaSales(rowsWithDistributor, {
       movieId: null,
       roomId: null,
       showtimeId: null,
-      from: null,
-      to: null,
-      page: 1,
-      size: 20,
+      distributorId: null,
+      ticketType: null,
     });
+    assert.equal(summary.byMovie[0]?.title, 'Phim B');
+    const filtered = summarizeCinemaSales(rowsWithDistributor, {
+      movieId: null,
+      roomId: null,
+      showtimeId: null,
+      distributorId: '11',
+      ticketType: 'VIP',
+    });
+    assert.deepEqual(filtered.totals, { tickets: 2, revenue: '160000' });
+  });
+});
+
+describe('UC25 admin tickets query parsing', () => {
+  test('defaults to current month, page 1, and 20 items per page', () => {
+    assert.deepEqual(
+      parseAdminTicketsQuery(
+        { keyword: '  CH-BKG  ', status: 'VALID' },
+        new Date('2026-12-10T00:00:00Z'),
+      ),
+      {
+        keyword: 'CH-BKG',
+        status: 'VALID',
+        movieId: null,
+        roomId: null,
+        showtimeId: null,
+        distributorId: null,
+        ticketType: null,
+        from: '2026-12-01',
+        to: '2026-12-31',
+        page: 1,
+        size: 20,
+      },
+    );
   });
 
   test('rejects page size > 20, bad status, and inverted date range', () => {

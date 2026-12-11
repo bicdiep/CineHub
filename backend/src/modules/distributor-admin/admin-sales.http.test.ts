@@ -12,6 +12,7 @@ import type {
   CinemaSalesCriteria,
 } from '../booking-ticketing/booking-sales.read.js';
 import { adminSalesErrorHandler, createAdminSalesRouter } from './admin-sales.routes.js';
+import { currentMonth } from './revenue.types.js';
 
 const ACCOUNTS: Record<string, AuthContext> = {
   admin: { userId: '1', jti: 'j-1', role: 'ADMIN', distributorStatus: null },
@@ -45,6 +46,8 @@ const SAMPLE_DETAIL: AdminTicketDetail = {
   paidAt: '2026-12-09T09:00:00.000Z',
   cancelledAt: null,
   paymentMethod: 'SIMULATED',
+  paymentStatus: 'SUCCESS',
+  refund: null,
 };
 
 describe('UC21 & UC25 Admin Sales and Tickets HTTP routes', () => {
@@ -80,6 +83,7 @@ describe('UC21 & UC25 Admin Sales and Tickets HTTP routes', () => {
               size: criteria.size,
               totalItems: 1,
               counts: { VALID: 1, CANCELLED: 0 },
+              options: { movies: [], rooms: [] },
             };
           },
           getAdminTicketById: async (ticketId) => (ticketId === '101' ? SAMPLE_DETAIL : undefined),
@@ -128,17 +132,21 @@ describe('UC21 & UC25 Admin Sales and Tickets HTTP routes', () => {
   });
 
   test('UC25 GET /admin/tickets returns 20/page list and detail, never cancellation', async () => {
-    const list = await req('/admin/tickets?keyword=CH-BKG&status=VALID&page=2');
+    const list = await req(
+      '/admin/tickets?keyword=CH-BKG&status=VALID&page=2&movieId=4&roomId=2&distributorId=5&ticketType=VIP',
+    );
     assert.equal(list.status, 200);
     assert.equal(list.headers.get('cache-control'), 'no-store');
     assert.deepEqual(ticketCalls.at(-1), {
       keyword: 'CH-BKG',
       status: 'VALID',
-      movieId: null,
-      roomId: null,
+      movieId: '4',
+      roomId: '2',
       showtimeId: null,
-      from: null,
-      to: null,
+      distributorId: '5',
+      ticketType: 'VIP',
+      from: currentMonth(new Date()).from,
+      to: currentMonth(new Date()).to,
       page: 2,
       size: 20,
     });

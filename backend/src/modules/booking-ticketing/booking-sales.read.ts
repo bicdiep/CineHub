@@ -64,12 +64,15 @@ export interface RoomSales extends SalesFigures {
 
 export interface CinemaSalesCriteria extends SalesCriteria {
   roomId: string | null;
+  distributorId: string | null;
+  ticketType: SeatTypeCode | null;
 }
 
 export interface CinemaSalesSummary extends SalesSummary {
   byRoom: RoomSales[];
   options: SalesSummary['options'] & {
     rooms: { roomId: string; roomName: string }[];
+    distributors: { distributorId: string; distributorName: string }[];
   };
 }
 
@@ -81,6 +84,8 @@ export interface AdminTicketsCriteria {
   movieId: string | null;
   roomId: string | null;
   showtimeId: string | null;
+  distributorId: string | null;
+  ticketType: SeatTypeCode | null;
   from: string | null;
   to: string | null;
   page: number;
@@ -116,6 +121,8 @@ export interface AdminTicketDetail extends AdminTicketItem {
   ticketStatus: TicketAuditStatus;
   endTime: string;
   paymentMethod: string | null;
+  paymentStatus: 'SUCCESS' | 'FAILURE' | 'CANCELLED' | null;
+  refund: { amount: string; status: 'PENDING' | 'COMPLETED'; createdAt: string } | null;
 }
 
 export interface AdminTicketsPage {
@@ -126,6 +133,10 @@ export interface AdminTicketsPage {
   counts: {
     VALID: number;
     CANCELLED: number;
+  };
+  options: {
+    movies: { movieId: string; title: string }[];
+    rooms: { roomId: string; roomName: string }[];
   };
 }
 
@@ -151,6 +162,8 @@ export interface SalesRow {
 
 export interface CinemaSalesRow extends SalesRow {
   room_id: string;
+  distributor_id: string;
+  distributor_name: string;
 }
 
 const SEAT_TYPES: SeatTypeCode[] = ['STANDARD', 'VIP', 'COUPLE'];
@@ -249,15 +262,26 @@ export function summarizeSales(
 
 export function summarizeCinemaSales(
   rows: CinemaSalesRow[],
-  filter: Pick<CinemaSalesCriteria, 'movieId' | 'roomId' | 'showtimeId'>,
+  filter: Pick<
+    CinemaSalesCriteria,
+    'movieId' | 'roomId' | 'showtimeId' | 'distributorId' | 'ticketType'
+  >,
 ): CinemaSalesSummary {
   const selected = rows.filter(
     (row) =>
       (filter.movieId === null || row.movie_id === filter.movieId) &&
       (filter.roomId === null || row.room_id === filter.roomId) &&
-      (filter.showtimeId === null || row.showtime_id === filter.showtimeId),
+      (filter.showtimeId === null || row.showtime_id === filter.showtimeId) &&
+      (filter.distributorId === null || row.distributor_id === filter.distributorId) &&
+      (filter.ticketType === null || row.seat_type === filter.ticketType),
   );
   const base = summarizeSales(selected, { movieId: null, showtimeId: null });
+  base.byMovie.sort((a, b) => {
+    if (a.tickets !== b.tickets) return b.tickets - a.tickets;
+    const revenueA = BigInt(a.revenue);
+    const revenueB = BigInt(b.revenue);
+    return revenueA === revenueB ? 0 : revenueA < revenueB ? 1 : -1;
+  });
   const movieInfo = (row: CinemaSalesRow) => ({ movieId: row.movie_id, title: row.movie_title });
   const roomInfo = (row: CinemaSalesRow) => ({ roomId: row.room_id, roomName: row.room_name });
 
@@ -273,6 +297,16 @@ export function summarizeCinemaSales(
       rooms: groupBy(rows, (row) => row.room_id, roomInfo)
         .map((bucket) => bucket.info)
         .sort((a, b) => a.roomName.localeCompare(b.roomName, 'vi')),
+      distributors: groupBy(
+        rows,
+        (row) => row.distributor_id,
+        (row) => ({
+          distributorId: row.distributor_id,
+          distributorName: row.distributor_name,
+        }),
+      )
+        .map((bucket) => bucket.info)
+        .sort((a, b) => a.distributorName.localeCompare(b.distributorName, 'vi')),
       showtimes: groupBy(rows, (row) => row.showtime_id, showtimeInfo)
         .map((bucket) => bucket.info)
         .sort((a, b) => a.startTime.localeCompare(b.startTime)),
@@ -305,6 +339,10 @@ interface AdminTicketSqlRow {
   paid_at: Date;
   cancelled_at: Date | null;
   payment_method?: string | null;
+  payment_status?: 'SUCCESS' | 'FAILURE' | 'CANCELLED' | null;
+  refund_amount?: string | null;
+  refund_status?: 'PENDING' | 'COMPLETED' | null;
+  refund_created_at?: Date | null;
 }
 
 function escapeLike(input: string): string {
@@ -375,6 +413,8 @@ export class PgBookingSalesRead implements IBookingSalesRead {
     const { rows } = await this.pool.query<CinemaSalesRow>(
       `SELECT m.id::text AS movie_id,
               m.title AS movie_title,
+              m.distributor_id::text AS distributor_id,
+              u.full_name AS distributor_name,
               s.id::text AS showtime_id,
               s.start_time,
               r.id::text AS room_id,
@@ -384,6 +424,7 @@ export class PgBookingSalesRead implements IBookingSalesRead {
               count(*)::int AS tickets,
               sum(t.unit_price)::text AS revenue
          FROM movies m
+         JOIN users u ON u.id = m.distributor_id
          JOIN showtimes s ON s.movie_id = m.id
          JOIN tickets t ON t.showtime_id = s.id AND t.status = 'VALID'
          JOIN bookings b ON b.id = t.booking_id AND b.status = 'VALID'
@@ -391,7 +432,7 @@ export class PgBookingSalesRead implements IBookingSalesRead {
          JOIN seat_types st ON st.id = t.seat_type_id
         WHERE b.created_at >= ($1::date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
           AND b.created_at <  ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
-        GROUP BY m.id, m.title, s.id, s.start_time, r.id, r.name, sale_date, st.code`,
+        GROUP BY m.id, m.title, m.distributor_id, u.full_name, s.id, s.start_time, r.id, r.name, sale_date, st.code`,
       [criteria.from, criteria.to],
     );
     return summarizeCinemaSales(rows, criteria);
@@ -424,6 +465,14 @@ export class PgBookingSalesRead implements IBookingSalesRead {
     if (criteria.showtimeId) {
       params.push(criteria.showtimeId);
       baseWhere.push(`s.id = $${params.length}`);
+    }
+    if (criteria.distributorId) {
+      params.push(criteria.distributorId);
+      baseWhere.push(`m.distributor_id = $${params.length}`);
+    }
+    if (criteria.ticketType) {
+      params.push(criteria.ticketType);
+      baseWhere.push(`st.code = $${params.length}`);
     }
     if (criteria.from && criteria.to) {
       params.push(criteria.from);
@@ -467,6 +516,14 @@ export class PgBookingSalesRead implements IBookingSalesRead {
       VALID: countResult.rows[0]?.valid_count ?? 0,
       CANCELLED: countResult.rows[0]?.cancelled_count ?? 0,
     };
+    const [movieOptions, roomOptions] = await Promise.all([
+      this.pool.query<{ movie_id: string; title: string }>(
+        `SELECT id::text AS movie_id, title FROM movies ORDER BY title`,
+      ),
+      this.pool.query<{ room_id: string; room_name: string }>(
+        `SELECT id::text AS room_id, name AS room_name FROM rooms ORDER BY name`,
+      ),
+    ]);
     const totalItems =
       criteria.status === 'VALID'
         ? counts.VALID
@@ -513,6 +570,10 @@ export class PgBookingSalesRead implements IBookingSalesRead {
       size: criteria.size,
       totalItems,
       counts,
+      options: {
+        movies: movieOptions.rows.map((row) => ({ movieId: row.movie_id, title: row.title })),
+        rooms: roomOptions.rows.map((row) => ({ roomId: row.room_id, roomName: row.room_name })),
+      },
     };
   }
 
@@ -542,7 +603,11 @@ export class PgBookingSalesRead implements IBookingSalesRead {
               b.total_amount::text AS booking_total_amount,
               b.created_at AS paid_at,
               b.cancelled_at,
-              p.method AS payment_method
+              p.method AS payment_method,
+              p.status AS payment_status,
+              rf.amount::text AS refund_amount,
+              rf.status AS refund_status,
+              rf.created_at AS refund_created_at
          FROM tickets t
          JOIN bookings b ON b.id = t.booking_id
          JOIN users u ON u.id = b.user_id
@@ -552,6 +617,7 @@ export class PgBookingSalesRead implements IBookingSalesRead {
          JOIN seats se ON se.id = t.seat_id
          JOIN seat_types st ON st.id = t.seat_type_id
          LEFT JOIN payments p ON p.booking_id = b.id
+         LEFT JOIN refunds rf ON rf.booking_id = b.id
         WHERE t.id = $1`,
       [ticketId],
     );
@@ -565,6 +631,14 @@ export class PgBookingSalesRead implements IBookingSalesRead {
       ticketStatus: row.ticket_status,
       endTime: row.end_time!.toISOString(),
       paymentMethod: row.payment_method ?? null,
+      paymentStatus: row.payment_status ?? null,
+      refund: row.refund_status
+        ? {
+            amount: row.refund_amount ?? '0',
+            status: row.refund_status,
+            createdAt: row.refund_created_at!.toISOString(),
+          }
+        : null,
     };
   }
 }

@@ -8,10 +8,13 @@ export interface RoomSales extends SalesFigures {
 
 export interface CinemaSalesReport extends RevenueReport {
   roomId: string | null;
+  distributorId: string | null;
+  ticketType: 'STANDARD' | 'VIP' | 'COUPLE' | null;
   byRoom: RoomSales[];
   options: {
     movies: { movieId: string; title: string }[];
     rooms: { roomId: string; roomName: string }[];
+    distributors: { distributorId: string; distributorName: string }[];
     showtimes: ShowtimeOption[];
   };
 }
@@ -22,6 +25,8 @@ export interface CinemaSalesQuery {
   movieId: string;
   roomId: string;
   showtimeId: string;
+  distributorId: string;
+  ticketType: '' | 'STANDARD' | 'VIP' | 'COUPLE';
 }
 
 export type TicketAuditStatus = 'VALID' | 'CANCELLED';
@@ -55,6 +60,8 @@ export interface AdminTicketDetail extends AdminTicketItem {
   ticketStatus: TicketAuditStatus;
   endTime: string;
   paymentMethod: string | null;
+  paymentStatus: 'SUCCESS' | 'FAILURE' | 'CANCELLED' | null;
+  refund: { amount: string; status: 'PENDING' | 'COMPLETED'; createdAt: string } | null;
 }
 
 export interface AdminTicketsPage {
@@ -66,6 +73,10 @@ export interface AdminTicketsPage {
     VALID: number;
     CANCELLED: number;
   };
+  options: {
+    movies: { movieId: string; title: string }[];
+    rooms: { roomId: string; roomName: string }[];
+  };
 }
 
 export interface AdminTicketsQuery {
@@ -74,6 +85,11 @@ export interface AdminTicketsQuery {
   from: string;
   to: string;
   page: number;
+  movieId?: string;
+  roomId?: string;
+  showtimeId?: string;
+  distributorId?: string;
+  ticketType?: '' | 'STANDARD' | 'VIP' | 'COUPLE';
 }
 
 /** UC21: cinema-wide sales statistics. Empty filters are omitted. */
@@ -89,6 +105,11 @@ export function fetchAdminTickets(query: AdminTicketsQuery): Promise<AdminTicket
   const params = new URLSearchParams();
   if (query.keyword.trim()) params.set('keyword', query.keyword.trim());
   if (query.status) params.set('status', query.status);
+  for (const key of ['movieId', 'roomId', 'showtimeId', 'distributorId'] as const) {
+    const value = query[key];
+    if (value) params.set(key, value);
+  }
+  if (query.ticketType) params.set('ticketType', query.ticketType);
   if (query.from && query.to) {
     params.set('from', query.from);
     params.set('to', query.to);
