@@ -5,6 +5,7 @@ import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AdminShowtimesPage } from '../features/admin/AdminShowtimesPage.js';
 import { AdminStatisticsPage } from '../features/admin/AdminStatisticsPage.js';
 import { AdminTicketsPage } from '../features/admin/AdminTicketsPage.js';
+import { AuthLayout } from '../features/auth/AuthShowcase.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
@@ -225,16 +226,20 @@ function Header() {
           </div>
         ) : (
           <>
-            <Link
-              to="/login"
-              className={`header-auth-link${path === '/login' ? ' is-active' : ''}`}
-              aria-current={path === '/login' ? 'page' : undefined}
-            >
-              Đăng nhập
-            </Link>
-            <Link to="/register" className="btn btn-primary nav-cta">
-              Đăng ký
-            </Link>
+            {path !== '/login' && (
+              <Link
+                to="/login"
+                className={`header-auth-link${path === '/login' ? ' is-active' : ''}`}
+                aria-current={path === '/login' ? 'page' : undefined}
+              >
+                Đăng nhập
+              </Link>
+            )}
+            {path !== '/register' && (
+              <Link to="/register" className="btn btn-primary nav-cta">
+                Đăng ký
+              </Link>
+            )}
           </>
         )}
       </div>
@@ -304,8 +309,17 @@ function Routes() {
       </p>
     );
   if (path === '/login')
-    return <LoginPage registered={window.location.search.includes('registered=1')} />;
-  if (path === '/register') return <RegisterPage />;
+    return (
+      <AuthLayout key="login" variant="login">
+        <LoginPage registered={window.location.search.includes('registered=1')} />
+      </AuthLayout>
+    );
+  if (path === '/register')
+    return (
+      <AuthLayout key="register" variant="register">
+        <RegisterPage />
+      </AuthLayout>
+    );
   // UC05: search and filter movies (no login needed).
   if (path === '/search' || path === '/search/') return <SearchPage />;
   if (adminRooms) {

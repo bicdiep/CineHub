@@ -76,3 +76,131 @@
   margin-bottom: 0;
   text-align: center;
 }
+
+/* From 1024px the page is one cinema ticket: poster stub, tear line, form. Below that only the
+   form card is shown. */
+.auth-showcase {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .auth-split {
+    --ticket-notch: var(--space-4);
+    display: grid;
+    grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+    max-width: 56rem;
+    margin: 0 auto;
+    /* A drop shadow follows the notches; box-shadow would be cut off by the mask. */
+    filter: drop-shadow(0 12px 24px var(--color-border-dashed));
+  }
+
+  /* A bite out of each corner of both halves: together they make the ticket outline. */
+  .auth-showcase,
+  .auth-split-form {
+    --bite: transparent var(--ticket-notch), black calc(var(--ticket-notch) + 0.5px);
+    mask:
+      radial-gradient(circle at 0 0, var(--bite)) top left / 51% 51% no-repeat,
+      radial-gradient(circle at 100% 0, var(--bite)) top right / 51% 51% no-repeat,
+      radial-gradient(circle at 0 100%, var(--bite)) bottom left / 51% 51% no-repeat,
+      radial-gradient(circle at 100% 100%, var(--bite)) bottom right / 51% 51% no-repeat;
+  }
+
+  .auth-showcase {
+    display: block;
+    min-width: 0;
+    background: var(--color-text-deep);
+    color: var(--color-text-inverse);
+  }
+
+  .auth-split-form {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    background: var(--color-bg-surface);
+    border-left: 2px dashed var(--color-border);
+  }
+
+  .auth-split-form .auth-card.auth-entry {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: var(--space-8) var(--space-10);
+    max-width: none;
+  }
+}
+
+/* 2:3 like the posters, so nothing is cropped; stays in view while a long form scrolls. */
+.auth-showcase-poster {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--space-6));
+  display: grid;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+}
+
+.auth-showcase-slide {
+  grid-area: 1 / 1;
+  min-height: 0;
+  opacity: 0;
+  transition: opacity var(--transition-smooth);
+}
+
+.auth-showcase-slide.is-active {
+  opacity: 1;
+}
+
+.auth-showcase-slide .poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.auth-showcase-caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-5) var(--space-6);
+  text-align: center;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-text-deep) 88%, transparent) 35%,
+    var(--color-text-deep) 100%
+  );
+}
+
+.auth-showcase .auth-showcase-title {
+  margin: 0;
+  font-size: var(--font-size-title-section);
+  color: var(--color-text-inverse);
+}
+
+.auth-showcase-info p {
+  margin: 0;
+}
+
+.auth-showcase-movie {
+  font-weight: var(--font-weight-extrabold);
+}
+
+.auth-showcase-meta {
+  font-size: var(--font-size-caption);
+}
+
+.auth-showcase-logo {
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: calc(var(--font-size-title-page) * 2);
+  font-weight: var(--font-weight-black);
+}
