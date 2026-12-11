@@ -56,8 +56,7 @@ export function AdminTicketsPage() {
   const [attempt, setAttempt] = useState(0);
   const [detailAttempt, setDetailAttempt] = useState(0);
   const [listResult, setListResult] = useState<ListResult | null>(null);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [loadMoreError, setLoadMoreError] = useState('');
+  const [loadMoreFailure, setLoadMoreFailure] = useState<{ key: string; message: string } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailResult, setDetailResult] = useState<DetailResult | null>(null);
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
@@ -93,12 +92,7 @@ export function AdminTicketsPage() {
     if (periodError) return;
     let active = true;
     if (page === 1) {
-      setIsLoadingMore(false);
-      setLoadMoreError('');
       ticketListRef.current?.scrollTo({ top: 0 });
-    } else {
-      setIsLoadingMore(true);
-      setLoadMoreError('');
     }
     fetchAdminTickets({
       keyword,
@@ -116,6 +110,7 @@ export function AdminTicketsPage() {
         if (!active) return;
         if (page === 1) {
           setListResult({ key: filterKey, data });
+          setLoadMoreFailure(null);
           setSelectedTicketIds([]);
           setSelectedId((prev) =>
             prev && data.items.some((item) => item.ticketId === prev)
@@ -135,7 +130,6 @@ export function AdminTicketsPage() {
               },
             };
           });
-          setIsLoadingMore(false);
         }
       })
       .catch((error: unknown) => {
@@ -151,8 +145,7 @@ export function AdminTicketsPage() {
         if (page === 1) {
           setListResult({ key: filterKey, error: message });
         } else {
-          setLoadMoreError(message);
-          setIsLoadingMore(false);
+          setLoadMoreFailure({ key: filterKey, message });
         }
       });
     return () => {
@@ -161,6 +154,7 @@ export function AdminTicketsPage() {
   }, [
     periodError,
     requestKey,
+    filterKey,
     keyword,
     status,
     from,
@@ -177,6 +171,8 @@ export function AdminTicketsPage() {
   const currentList = listResult?.key === filterKey ? listResult : null;
   const pageData = currentList && 'data' in currentList ? currentList.data : null;
   const totalPages = pageData ? Math.max(1, Math.ceil(pageData.totalItems / pageData.size)) : 1;
+  const isLoadingMore = Boolean(pageData && page > pageData.page);
+  const loadMoreError = loadMoreFailure?.key === filterKey ? loadMoreFailure.message : '';
 
   useEffect(() => {
     const root = ticketListRef.current;
@@ -186,7 +182,6 @@ export function AdminTicketsPage() {
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           observer.disconnect();
-          setIsLoadingMore(true);
           setPage((currentPage) => currentPage + 1);
         }
       },
@@ -194,7 +189,7 @@ export function AdminTicketsPage() {
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [pageData?.items.length, page, totalPages, isLoadingMore, loadMoreError]);
+  }, [pageData, page, totalPages, isLoadingMore, loadMoreError]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -552,7 +547,7 @@ export function AdminTicketsPage() {
                   {loadMoreError ? (
                     <>
                       <span role="alert">Không tải thêm được vé: {loadMoreError}</span>
-                      <button type="button" className="btn btn-outline" onClick={() => setAttempt((value) => value + 1)}>
+                      <button type="button" className="btn btn-outline" onClick={() => { setLoadMoreFailure(null); setAttempt((value) => value + 1); }}>
                         Thử tải lại
                       </button>
                     </>
