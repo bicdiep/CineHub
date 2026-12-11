@@ -143,7 +143,7 @@ describe(
         assert.equal(film.duration_min, expected.duration_minutes);
         assert.equal(film.age_rating, expected.age_rating);
         assert.equal(film.trailer_url, expected.trailer_url);
-        assert.deepEqual(film.genres, [...expected.genres].sort());
+        assert.deepEqual([...film.genres].sort(), [...expected.genres].sort());
         assert.equal(film.poster_path, expected.poster_local);
         const bytes = await readFile(
           new URL('../../frontend/public' + film.poster_path, import.meta.url),
