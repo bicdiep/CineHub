@@ -477,6 +477,9 @@ function SeatChart({
         <span className="seat-screen-curve" />
         Màn hình chiếu
       </div>
+      {map.showtime.gridCols >= 6 && (
+        <p className="seat-scroll-hint">Vuốt ngang để xem hết các ghế trong hàng.</p>
+      )}
       <div className="seat-chart-scroll">
         <div
           className="seat-chart"

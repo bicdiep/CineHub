@@ -429,3 +429,17 @@
 .empty-state .btn {
   margin-top: var(--space-4);
 }
+
+/* SCRUM-147: UC07 a wide room does not fit a phone, so say that the chart scrolls sideways. */
+.seat-scroll-hint {
+  display: none;
+  margin: 0 0 var(--space-2);
+  text-align: center;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+@media (max-width: 479px) {
+  .seat-scroll-hint {
+    display: block;
+  }
+}
