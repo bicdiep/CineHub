@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CineHub — PA5 Presentation (Sprint 5)</title>
+  <title>CineHub — Thuyết trình PA5 (Sprint 5)</title>
   <link rel="stylesheet" href="./assets/fonts/fonts.css" />
   <script src="./assets/tailwindcss.min.js"></script>
   <style>
@@ -547,7 +547,7 @@
   <!-- Minimal bottom-right navigation controls -->
   <div class="fixed bottom-4 right-6 z-40 nav-pill px-2.5 py-1.5 flex items-center gap-1" aria-label="Slide navigation">
     <button type="button" id="btn-prev" class="nav-btn" aria-label="Previous slide">←</button>
-    <span id="slide-counter" class="px-3 text-sm font-extrabold text-[#020B38] tabular-nums">1 / 19</span>
+    <span id="slide-counter" class="px-3 text-sm font-extrabold text-[#020B38] tabular-nums">1 / 20</span>
     <button type="button" id="btn-next" class="nav-btn" aria-label="Next slide">→</button>
     <button type="button" id="btn-fs" class="nav-btn text-sm" aria-label="Fullscreen (F)" title="Fullscreen (F)">⛶</button>
   </div>
@@ -573,10 +573,10 @@
     const SLIDES = [
       {
         num: 1,
-        sectionCode: 'Cover',
-        section: 'PA5 Project Report',
+        sectionCode: 'Bìa',
+        section: 'Báo cáo đồ án PA5',
         range: 'Slide 1',
-        minutes: '0.25 min',
+        minutes: '0,25 phút',
         presenter: 'Uyên',
         layout: 'cover',
         title: 'Unified Movie Ticketing and Cinema Management System',
@@ -584,109 +584,154 @@
       },
       {
         num: 2,
-        sectionCode: 'Agenda',
-        section: 'Presentation Roadmap',
+        sectionCode: 'Nội dung',
+        section: 'Lộ trình thuyết trình',
         range: 'Slide 2',
-        minutes: '0.25 min',
+        minutes: '0,25 phút',
         presenter: 'Uyên',
         layout: 'agenda',
-        title: 'Presentation Structure, Presenters & Time Allocation',
-        subtitle: '19 slides across 6 PA5 sections with assigned presenters — 15.0 minutes total'
+        title: 'Nội dung, người trình bày và thời lượng',
+        subtitle: '20 slide, 6 phần của PA5, tổng thời lượng 15 phút'
       },
       {
         num: 3,
-        sectionCode: 'Section 1',
-        section: 'Problem, Positioning & Users',
-        range: 'Slides 3–5',
-        minutes: '2.5 min',
+        sectionCode: 'Phần 1',
+        section: 'Vấn đề, định vị và người dùng',
+        range: 'Slide 3–6',
+        minutes: '2,5 phút',
         presenter: 'Uyên',
         layout: 'three-cards',
-        title: 'Real-World Problem & Current Bottlenecks',
-        subtitle: 'Three common barriers in traditional cinema ticketing and theater operations',
+        title: 'Phát biểu vấn đề',
+        subtitle: 'Ba nhóm người dùng, ba vấn đề khác nhau',
         cards: [
-          { tag: 'Problem 01', heading: 'Fragmented Mobile Experience', body: 'Legacy interfaces overflow horizontally on 360px–393px screens, with tiny tap targets and multi-step checkout friction.' },
-          { tag: 'Problem 02', heading: 'Seat Conflicts & Ghost Holds', body: 'Lack of strict seat-hold timers lets multiple users select the same prime seats or hold slots indefinitely.' },
-          { tag: 'Problem 03', heading: 'Disconnected Operations', body: 'Distributors and cinema admins lack a unified portal to submit films, approve showtimes, and track box-office revenue.' }
+          { tag: 'Khách hàng', heading: 'Mua vé chậm, bấp bênh', body: 'Xếp hàng tại quầy, không phải lúc nào cũng thấy ghế trống, một ghế có thể bị bán hai lần, đọc đánh giá thì dễ bị lộ nội dung.' },
+          { tag: 'Nhà phát hành', heading: 'Thiếu kênh gửi phim theo dõi được', body: 'Gửi phim và đề xuất suất chiếu qua điện thoại, email, bảng tính: không biết trạng thái duyệt, số liệu doanh thu đến muộn.' },
+          { tag: 'Quản lý rạp', heading: 'Điều phối thủ công', body: 'Xếp lịch bằng tay dễ trùng suất chiếu (phòng cần 15 phút dọn dẹp), số liệu doanh thu có thể sai.' }
         ]
       },
       {
         num: 4,
-        sectionCode: 'Section 1',
-        section: 'Problem, Positioning & Users',
-        range: 'Slides 3–5',
-        minutes: '2.5 min',
+        sectionCode: 'Phần 1',
+        section: 'Vấn đề, định vị và người dùng',
+        range: 'Slide 3–6',
+        minutes: '2,5 phút',
         presenter: 'Uyên',
         layout: 'split',
-        title: 'Product Positioning & Core Value',
-        subtitle: 'A unified three-portal ecosystem enhanced with AI movie summaries',
-        leftTitle: 'Core Value Delivered',
+        title: 'Định vị sản phẩm',
+        subtitle: 'Một hệ thống web cho đặt vé, đề xuất của nhà phát hành và vận hành rạp',
+        leftTitle: 'CineHub',
         leftBullets: [
-          'Fast mobile-first ticket booking in under 60 seconds',
-          'Strict 10-minute seat hold with live countdown and automatic release',
-          'AI-powered spoiler-free movie summaries and recommendations (UC11–UC12)',
-          'End-to-end workflow from Distributor film submission to Admin scheduling'
+          '<strong>Đối tượng:</strong> khách hàng, nhà phát hành phim và quản lý rạp',
+          '<strong>Nhu cầu:</strong> mua vé trực tuyến, phát hành phim và bán suất chiếu mà không phải điều phối thủ công',
+          '<strong>Sản phẩm:</strong> hệ thống web quản lý rạp và đặt vé có hỗ trợ AI',
+          '<strong>Chức năng chính:</strong> đặt ghế và nhận vé QR, duyệt phim, xếp lịch không trùng, gợi ý bằng AI không lộ nội dung'
         ],
-        rightTitle: 'Positioning Statement',
-        rightQuote: 'For moviegoers, film distributors, and cinema operations teams in Vietnam, CineHub unifies WCAG 2.1 AA ticket booking with multi-role theater management on a single web platform.'
+        rightTitle: 'Điểm khác biệt',
+        rightQuote: 'Khác với ứng dụng của các chuỗi rạp (CGV, Lotte, Galaxy) và ví điện tử như MoMo vốn tập trung vào bán vé, CineHub đưa thêm quy trình giữa nhà phát hành với rạp và trợ lý phim AI vào cùng một hệ thống.'
       },
       {
         num: 5,
-        sectionCode: 'Section 1',
-        section: 'Problem, Positioning & Users',
-        range: 'Slides 3–5',
-        minutes: '2.5 min',
+        sectionCode: 'Phần 1',
+        section: 'Vấn đề, định vị và người dùng',
+        range: 'Slide 3–6',
+        minutes: '2,5 phút',
         presenter: 'Uyên',
         layout: 'three-cards',
-        title: 'Target Users & Market Segments',
-        subtitle: 'Three primary user groups mapped directly to three dedicated portals',
+        title: 'Các bên liên quan và người dùng',
+        subtitle: 'Ba vai trò người dùng; giảng viên, nhóm phát triển và nhà cung cấp AI cũng là bên liên quan',
         cards: [
-          { tag: 'Customer (B2C)', heading: 'Moviegoers', body: 'Mobile-first audiences looking for AI movie summaries, intuitive seat selection, and instant QR e-tickets.' },
-          { tag: 'Partner (B2B)', heading: 'Film Distributors', body: 'Partner studios submitting new films, proposing showtime slots, tracking approval status, and reviewing revenue.' },
-          { tag: 'Internal Ops', heading: 'Cinema Administrators', body: 'Theater staff managing screening rooms, seat maps, ticket pricing, film approvals, and theater-wide schedules.' }
+          { tag: 'Khách hàng', heading: 'Người xem phim', body: 'Khoảng 500 tài khoản (dữ liệu demo), tối đa 100 người cùng lúc. Chủ yếu dùng điện thoại; một lần đặt vé mất 3–5 phút.' },
+          { tag: 'Nhà phát hành', heading: 'Hãng phim, đơn vị phát hành', body: '5–10 tài khoản. Đăng ký bằng mã số thuế; gửi phim, đề xuất suất chiếu, theo dõi trạng thái duyệt và doanh thu.' },
+          { tag: 'Quản trị viên', heading: 'Ban quản lý rạp', body: '1–3 tài khoản, dùng hằng ngày. Duyệt nhà phát hành và phim, quản lý phòng và giá vé, xếp lịch chiếu, xem thống kê.' }
         ]
       },
       {
         num: 6,
-        sectionCode: 'Section 2',
-        section: 'Project Management & Team',
-        range: 'Slides 6–7',
-        minutes: '2.0 min',
+        sectionCode: 'Phần 1',
+        section: 'Vấn đề, định vị và người dùng',
+        range: 'Slide 3–6',
+        minutes: '2,5 phút',
         presenter: 'Uyên',
         layout: 'table',
-        title: 'Team Structure & Responsibility Matrix',
-        subtitle: 'Clear Scrum role ownership across development, QA, and cross-review (Group 10)',
-        columns: ['Member', 'Primary Role', 'Modules & Key Deliverables', 'Review Focus'],
+        title: 'Giải pháp thay thế và cạnh tranh',
+        subtitle: 'Cách làm hiện nay so với CineHub',
+        columns: ['Khả năng', 'Mua tại quầy', 'Ứng dụng chuỗi rạp', 'Ví điện tử / trang tổng hợp', 'Làm thủ công', 'CineHub'],
         rows: [
-          ['Nguyễn Thanh Hạ Uyên', 'Team Lead & PM / Dev', 'Vision, Backlog, Movie Catalog & AI Suggestions (UC23)', 'Requirement alignment & user flows'],
-          ['Ngô Thành Khang', 'Requirements & Docs / Dev', 'Use-Case Specs (UC01–UC27), NFRs, English & Doc QA', 'W3C compliance & English standards'],
-          ['Dương Thị Bích Diệp', 'Config & Build Lead / Dev', 'Git/CI, Design Tokens (CH-65), SAD, PA5 Slides (CH-123)', 'Code quality & UI consistency'],
-          ['Đoàn Hàm Triêm', 'QA Lead / Dev', 'Test Plan, Unit/E2E Suites, Katalon & Bug Tracking', 'Test coverage & defect control'],
-          ['Nguyễn Quốc Đạt', 'Tech & AI Lead / Dev', 'Architecture, AI Integration, Backend & Live Demo (5.5.6)', 'End-to-end stability & AI safety']
+          ['Đặt vé không xếp hàng', 'Không', 'Có', 'Có', 'Không', 'Có'],
+          ['Chọn ghế trên sơ đồ', 'Không', 'Có', 'Tùy nơi', 'Không', 'Có'],
+          ['Nhà phát hành gửi phim, đề xuất', 'Không', 'Không', 'Không', 'Một phần (email, gọi)', 'Có'],
+          ['Tự kiểm tra trùng phòng', 'Không', 'Không rõ (nội bộ)', 'Không', 'Không', 'Có'],
+          ['Nhà phát hành xem trạng thái, doanh thu', 'Không', 'Không', 'Không', 'Một phần (báo cáo)', 'Có'],
+          ['Tóm tắt, gợi ý AI không lộ nội dung', 'Không', 'Không chú trọng', 'Không chú trọng', 'Không', 'Có'],
+          ['Thanh toán thật', 'Có (tại quầy)', 'Có', 'Có', 'Không', 'Không (mô phỏng)']
         ]
       },
       {
         num: 7,
-        sectionCode: 'Section 2',
-        section: 'Project Management & Team',
-        range: 'Slides 6–7',
-        minutes: '2.0 min',
+        sectionCode: 'Phần 2',
+        section: 'Quản lý dự án và nhóm',
+        range: 'Slide 7–8',
+        minutes: '2 phút',
         presenter: 'Uyên',
-        layout: 'timeline',
-        title: 'Sprint Roadmap & Delivery Control',
-        subtitle: 'Five-sprint execution from Inception to final PA5 delivery (SDP Section 5.5)',
-        steps: [
-          { label: 'Sprint 1–2', title: 'Inception & Specs', desc: 'Defined problem scope, Vision, SDP, UC01–UC27 use-case models, and NFR baseline.' },
-          { label: 'Sprint 3', title: 'Prototypes & SAD', desc: 'Completed Customer (CH-40) & Admin (CH-46) UI prototypes and SAD v1.2.' },
-          { label: 'Sprint 4', title: 'Build & Tokenization', desc: 'Applied Design Tokens (CH-65), built 3 role portals, and integrated REST APIs.' },
-          { label: 'Sprint 5', title: 'QA, AI & PA5 Report', desc: 'Integrated AI features, ran E2E & W3C audits, finalized slides, and rehearsed demo.' }
+        layout: 'table',
+        title: 'Nhóm, vai trò và công sức',
+        subtitle: 'Nhóm 10: ai cũng làm cả front-end và back-end; quyết định theo đồng thuận, khi cần trưởng nhóm chốt',
+        columns: ['Thành viên', 'Vai trò (kiêm lập trình)', 'Trách nhiệm chính', 'Sprint 2', 'Sprint 4', 'Sprint 5'],
+        rows: [
+          [
+            'Nguyễn Thanh Hạ Uyên',
+            'Trưởng nhóm, PM',
+            'Kế hoạch, Vision, backlog Jira, liên hệ giảng viên',
+            '19,5 h',
+            '26,75 h',
+            '≈&nbsp;42,5&nbsp;h'
+          ],
+          ['Dương Thị Bích Diệp', 'Cấu hình & Build', 'Quy tắc Git, review code, tạo bản build', '18 h', '30 h', '≈&nbsp;42,5&nbsp;h'],
+          [
+            'Ngô Thành Khang',
+            'Yêu cầu & Tài liệu',
+            'Đặc tả use case, chất lượng tài liệu',
+            '17,5 h',
+            '26,75 h',
+            '≈&nbsp;42,5&nbsp;h'
+          ],
+          ['Đoàn Hàm Triêm', 'Trưởng nhóm kiểm thử', 'Test plan, test case, theo dõi lỗi', '16,5 h', '27,5 h', '≈&nbsp;42,5&nbsp;h'],
+          [
+            'Nguyễn Quốc Đạt',
+            'Trưởng kỹ thuật & AI',
+            'Kiến trúc, cơ sở dữ liệu, tích hợp AI',
+            '16 h',
+            '26,5 h',
+            '≈&nbsp;42,5&nbsp;h'
+          ]
         ]
       },
       {
         num: 8,
-        sectionCode: 'Section 3',
-        section: 'Requirements & NFRs',
-        range: 'Slides 8–10',
-        minutes: '2.5 min',
+        sectionCode: 'Phần 2',
+        section: 'Quản lý dự án và nhóm',
+        range: 'Slide 7–8',
+        minutes: '2 phút',
+        presenter: 'Uyên',
+        layout: 'timeline',
+        title: 'Sprint, bản build và quy trình',
+        subtitle: 'Năm sprint, mỗi sprint kết thúc bằng một lần nộp bài (PA1–PA5)',
+        steps: [
+          { label: 'Sprint 1', title: 'Khởi tạo', desc: '05/10–18/10 · PA1. Vision, kế hoạch phát triển, thiết lập Jira và Git.' },
+          { label: 'Sprint 2', title: 'Chi tiết hóa I', desc: '19/10–01/11 · PA2. Use case, kiến trúc và bản thử giữ ghế.' },
+          { label: 'Sprint 3', title: 'Chi tiết hóa II', desc: '02/11–08/11 · PA3. Kiến trúc phần mềm và sơ đồ lớp.' },
+          { label: 'Sprint 4', title: 'Xây dựng I', desc: '09/11–25/11 · PA4. Build 1: đăng nhập, phim, đặt ghế, vé QR.' },
+          { label: 'Sprint 5', title: 'Xây dựng II', desc: '26/11–22/12 · PA5. Build 2 (10/12), bản cuối Build 2.1 (13/12).' }
+        ],
+        flowTitle: 'Quy trình Jira & Git',
+        flow: ['Jira', 'Nhánh feature', 'Pull request + CI', 'Review chéo', 'Merge main', 'Gắn tag build']
+      },
+      {
+        num: 9,
+        sectionCode: 'Phần 3',
+        section: 'Yêu cầu phần mềm',
+        range: 'Slide 9–11',
+        minutes: '2,5 phút',
         presenter: 'Khang',
         layout: 'three-cards',
         title: 'Use-Case Model Overview (UC01–UC27)',
@@ -698,11 +743,11 @@
         ]
       },
       {
-        num: 9,
-        sectionCode: 'Section 3',
-        section: 'Requirements & NFRs',
-        range: 'Slides 8–10',
-        minutes: '2.5 min',
+        num: 10,
+        sectionCode: 'Phần 3',
+        section: 'Yêu cầu phần mềm',
+        range: 'Slide 9–11',
+        minutes: '2,5 phút',
         presenter: 'Khang',
         layout: 'split',
         title: 'Core Business Rules & Scope Boundaries',
@@ -718,11 +763,11 @@
         rightQuote: 'Authentication uses Email/Phone + Password only (no third-party OAuth). Checkout runs in simulated payment mode (MoMo, ZaloPay/VNPAY QR, domestic ATM) without storing real card data.'
       },
       {
-        num: 10,
-        sectionCode: 'Section 3',
-        section: 'Requirements & NFRs',
-        range: 'Slides 8–10',
-        minutes: '2.5 min',
+        num: 11,
+        sectionCode: 'Phần 3',
+        section: 'Yêu cầu phần mềm',
+        range: 'Slide 9–11',
+        minutes: '2,5 phút',
         presenter: 'Khang',
         layout: 'metrics',
         title: 'Key Non-Functional Requirements (NFRs)',
@@ -735,22 +780,22 @@
         ]
       },
       {
-        num: 11,
-        sectionCode: 'Section 4',
-        section: 'Analysis, Design & Tech',
-        range: 'Slides 11–13',
-        minutes: '2.5 min',
+        num: 12,
+        sectionCode: 'Phần 4',
+        section: 'Phân tích, thiết kế và công nghệ',
+        range: 'Slide 12–14',
+        minutes: '2,5 phút',
         presenter: 'Diệp',
         layout: 'architecture',
         title: 'Overall System Architecture (SAD v1.2)',
         subtitle: 'Clean separation between feature-based UI modules, business APIs, and relational storage'
       },
       {
-        num: 12,
-        sectionCode: 'Section 4',
-        section: 'Analysis, Design & Tech',
-        range: 'Slides 11–13',
-        minutes: '2.5 min',
+        num: 13,
+        sectionCode: 'Phần 4',
+        section: 'Phân tích, thiết kế và công nghệ',
+        range: 'Slide 12–14',
+        minutes: '2,5 phút',
         presenter: 'Diệp',
         layout: 'three-cards',
         title: 'Tech Stack & Engineering Decisions',
@@ -762,11 +807,11 @@
         ]
       },
       {
-        num: 13,
-        sectionCode: 'Section 4',
-        section: 'Analysis, Design & Tech',
-        range: 'Slides 11–13',
-        minutes: '2.5 min',
+        num: 14,
+        sectionCode: 'Phần 4',
+        section: 'Phân tích, thiết kế và công nghệ',
+        range: 'Slide 12–14',
+        minutes: '2,5 phút',
         presenter: 'Diệp',
         layout: 'split',
         title: 'Unified Design System (design_rules.md)',
@@ -782,11 +827,11 @@
         rightQuote: 'Every component includes :focus-visible keyboard rings, prefers-reduced-motion support, semantic ARIA attributes, and a minimum 44×44px interactive touch footprint.'
       },
       {
-        num: 14,
-        sectionCode: 'Section 5',
-        section: 'Testing & Automation',
-        range: 'Slides 14–16',
-        minutes: '2.5 min',
+        num: 15,
+        sectionCode: 'Phần 5',
+        section: 'Kiểm thử và tự động hóa',
+        range: 'Slide 15–17',
+        minutes: '2,5 phút',
         presenter: 'Triêm',
         layout: 'three-cards',
         title: 'Test Environment & Verification Matrix',
@@ -798,11 +843,11 @@
         ]
       },
       {
-        num: 15,
-        sectionCode: 'Section 5',
-        section: 'Testing & Automation',
-        range: 'Slides 14–16',
-        minutes: '2.5 min',
+        num: 16,
+        sectionCode: 'Phần 5',
+        section: 'Kiểm thử và tự động hóa',
+        range: 'Slide 15–17',
+        minutes: '2,5 phút',
         presenter: 'Triêm',
         layout: 'table',
         title: 'Test Plan & Scenario Coverage',
@@ -816,11 +861,11 @@
         ]
       },
       {
-        num: 16,
-        sectionCode: 'Section 5',
-        section: 'Testing & Automation',
-        range: 'Slides 14–16',
-        minutes: '2.5 min',
+        num: 17,
+        sectionCode: 'Phần 5',
+        section: 'Kiểm thử và tự động hóa',
+        range: 'Slide 15–17',
+        minutes: '2,5 phút',
         presenter: 'Triêm',
         layout: 'metrics',
         title: 'Test Results & CI Automation',
@@ -833,11 +878,11 @@
         ]
       },
       {
-        num: 17,
-        sectionCode: 'Section 6',
-        section: 'Live Demo & Wrap-up',
-        range: 'Slides 17–19',
-        minutes: '2.5 min',
+        num: 18,
+        sectionCode: 'Phần 6',
+        section: 'Demo và tổng kết',
+        range: 'Slide 18–20',
+        minutes: '2,5 phút',
         presenter: 'Đạt',
         layout: 'timeline',
         title: 'Live Demo Script: End-to-End Booking Flow',
@@ -850,11 +895,11 @@
         ]
       },
       {
-        num: 18,
-        sectionCode: 'Section 6',
-        section: 'Live Demo & Wrap-up',
-        range: 'Slides 17–19',
-        minutes: '2.5 min',
+        num: 19,
+        sectionCode: 'Phần 6',
+        section: 'Demo và tổng kết',
+        range: 'Slide 18–20',
+        minutes: '2,5 phút',
         presenter: 'Đạt',
         layout: 'three-cards',
         title: 'Key Technical Highlights in the Demo',
@@ -866,11 +911,11 @@
         ]
       },
       {
-        num: 19,
-        sectionCode: 'Section 6',
-        section: 'Live Demo & Wrap-up',
-        range: 'Slides 17–19',
-        minutes: '2.5 min',
+        num: 20,
+        sectionCode: 'Phần 6',
+        section: 'Demo và tổng kết',
+        range: 'Slide 18–20',
+        minutes: '2,5 phút',
         presenter: 'Đạt',
         layout: 'closing',
         title: 'Thank You for Your Attention',
@@ -911,7 +956,7 @@
             <span class="text-base font-bold text-[#334155] truncate">${s.section}</span>
           </div>
           <div class="flex items-center gap-2.5 shrink-0">
-            <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-[#EFF6FF]/90 text-[#0077B6] border border-[#BAE6FD]/70">Presenter: ${s.presenter}</span>
+            <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-[#EFF6FF]/90 text-[#0077B6] border border-[#BAE6FD]/70">Trình bày: ${s.presenter}</span>
             <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-white/75 text-[#334155] border border-white/80 tabular-nums">${s.range}</span>
             <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-[#ECFDF5]/90 text-[#166534] border border-[#BBF7D0]/70 tabular-nums">${s.minutes}</span>
           </div>
@@ -924,7 +969,7 @@
       return `
         <footer class="mt-auto shrink-0 relative z-10">
           <div class="px-10 py-2.5 bg-white/55 backdrop-blur-xl border-t border-white/75 flex items-center justify-between text-sm font-semibold text-[#475569]">
-            <span>CineHub — PA5 Presentation (Sprint 5)</span>
+            <span>CineHub — Thuyết trình PA5 (Sprint 5)</span>
             <span class="tabular-nums">Slide ${s.num} / ${SLIDES.length}</span>
           </div>
           <div class="w-full h-1 bg-white/60">
@@ -985,10 +1030,10 @@
         ];
 
         const pillars = [
-          { num: '#01', label: 'Problem & Positioning', target: 2 },
-          { num: '#02', label: 'Use-Cases & NFRs', target: 7 },
-          { num: '#03', label: 'Architecture & Design', target: 10 },
-          { num: '#04', label: 'Testing & Demo', target: 13 }
+          { num: '#01', label: 'Vấn đề & Định vị', target: 2 },
+          { num: '#02', label: 'Use case & Yêu cầu', target: 8 },
+          { num: '#03', label: 'Kiến trúc & Thiết kế', target: 11 },
+          { num: '#04', label: 'Kiểm thử & Demo', target: 14 }
         ];
 
         return `
@@ -1068,7 +1113,7 @@
             <!-- Top Corner Metadata (Matched to Web Navbar Glass Pills) -->
             <div class="w-full px-6 sm:px-10 flex flex-wrap items-center justify-between gap-3 fx-subtitle">
               <div class="web-glass-pill rounded-full px-5 py-2 text-xs sm:text-sm font-bold text-[#334155]">
-                Course: Introduction to Software Engineering (CQ2024/4)
+                Môn học: Nhập môn Công nghệ Phần mềm (CQ2024/4)
               </div>
               <div class="flex items-center gap-2.5">
                 <div class="web-glass-pill rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-[#334155] tabular-nums">
@@ -1076,7 +1121,7 @@
                 </div>
                 <div class="web-glass-pill rounded-full pl-2 pr-4 py-1.5 inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#020B38]">
                   <span class="w-7 h-7 rounded-full bg-gradient-to-br from-[#60A5FA] to-[#3B82F6] text-white flex items-center justify-center text-xs font-black">10</span>
-                  <span>Group 10 — CineHub</span>
+                  <span>Nhóm 10 — CineHub</span>
                 </div>
               </div>
             </div>
@@ -1089,14 +1134,14 @@
               <h1 class="text-4xl sm:text-5xl lg:text-[54px] ch-hero-title m-0 fx-title">
                 <span class="cinehub-wordmark inline-block pb-1">CineHub</span>
                 <span class="block text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-[#020B38] mt-0.5 leading-snug pb-1">
-                  Cinema Management &amp; Ticketing System
+                  Hệ thống quản lý rạp chiếu phim và đặt vé
                 </span>
               </h1>
               <p class="mt-2 mb-0 px-4 py-1.5 rounded-full web-glass-pill text-xs sm:text-[13px] font-bold text-[#334155] fx-subtitle">
-                Team: Nguyễn Thanh Hạ Uyên, Dương Thị Bích Diệp, Ngô Thành Khang, Đoàn Hàm Triêm, Nguyễn Quốc Đạt
+                Thành viên: Nguyễn Thanh Hạ Uyên, Dương Thị Bích Diệp, Ngô Thành Khang, Đoàn Hàm Triêm, Nguyễn Quốc Đạt
               </p>
               <button type="button" data-goto="1" class="web-glass-btn pl-6 pr-2 py-2 mt-3 inline-flex items-center gap-4 text-sm font-bold text-[#475569] cursor-pointer fx-subtitle">
-                <span>View Presentation Roadmap</span>
+                <span>Xem lộ trình thuyết trình</span>
                 <span class="w-8 h-8 rounded-full bg-gradient-to-br from-[#38BDF8] to-[#2596FF] text-white shadow-[0_4px_12px_rgba(37,150,255,0.35)] flex items-center justify-center text-sm font-black">→</span>
               </button>
             </div>
@@ -1133,13 +1178,13 @@
 
       if (s.layout === 'agenda') {
         const rows = [
-          ['Intro', 'Cover & Presentation Agenda', 'Slides 1–2 (2)', 'Uyên', '0.5 min'],
-          ['1', 'Problem, Product Positioning & Target Users', 'Slides 3–5 (3)', 'Uyên', '2.5 min'],
-          ['2', 'Project Management: Team & Sprint Roadmap', 'Slides 6–7 (2)', 'Uyên', '2.0 min'],
-          ['3', 'Requirements Specification: Use-Cases & NFRs', 'Slides 8–10 (3)', 'Khang', '2.5 min'],
-          ['4', 'Analysis & Design: Architecture & Design System', 'Slides 11–13 (3)', 'Diệp', '2.5 min'],
-          ['5', 'Testing: Environment, Coverage & CI Automation', 'Slides 14–16 (3)', 'Triêm', '2.5 min'],
-          ['6', 'Main Scenario Live Demo & Wrap-up', 'Slides 17–19 (3)', 'Đạt', '2.5 min']
+          ['Mở đầu', 'Trang bìa và nội dung trình bày', 'Slide 1–2 (2)', 'Uyên', '0,5 phút'],
+          ['1', 'Vấn đề, định vị sản phẩm và người dùng', 'Slide 3–6 (4)', 'Uyên', '2,5 phút'],
+          ['2', 'Quản lý dự án: nhóm và lộ trình sprint', 'Slide 7–8 (2)', 'Uyên', '2 phút'],
+          ['3', 'Đặc tả yêu cầu: use case và yêu cầu phi chức năng', 'Slide 9–11 (3)', 'Khang', '2,5 phút'],
+          ['4', 'Phân tích và thiết kế: kiến trúc và hệ thống thiết kế', 'Slide 12–14 (3)', 'Diệp', '2,5 phút'],
+          ['5', 'Kiểm thử: môi trường, độ phủ và CI', 'Slide 15–17 (3)', 'Triêm', '2,5 phút'],
+          ['6', 'Demo kịch bản chính và tổng kết', 'Slide 18–20 (3)', 'Đạt', '2,5 phút']
         ];
         return `
           ${headerBar(s)}
@@ -1150,11 +1195,11 @@
               <table class="w-full text-left border-collapse text-base">
                 <thead>
                   <tr class="bg-[#E0F2FE]/85 text-[#0369A1] border-b border-[#BAE6FD]">
-                    <th class="py-3 px-5 font-extrabold">Section</th>
-                    <th class="py-3 px-5 font-extrabold">Presentation Content (PA5)</th>
-                    <th class="py-3 px-5 font-extrabold">Slide Scope</th>
-                    <th class="py-3 px-5 font-extrabold">Presenter</th>
-                    <th class="py-3 px-5 font-extrabold text-right">Duration</th>
+                    <th class="py-3 px-5 font-extrabold">Phần</th>
+                    <th class="py-3 px-5 font-extrabold">Nội dung (PA5)</th>
+                    <th class="py-3 px-5 font-extrabold">Slide</th>
+                    <th class="py-3 px-5 font-extrabold">Người trình bày</th>
+                    <th class="py-3 px-5 font-extrabold text-right">Thời lượng</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E2E8F0]/80 fx-stagger">
@@ -1251,9 +1296,9 @@
           <div class="flex-1 px-12 py-5 flex flex-col justify-center max-w-6xl w-full mx-auto fx-stage">
             <h2 class="text-3xl sm:text-4xl ch-slide-title m-0 fx-title">${s.title}</h2>
             <p class="text-lg sm:text-xl ch-subtitle mt-2 mb-6 fx-subtitle">${s.subtitle}</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 fx-stagger">
+            <div class="grid grid-cols-1 sm:grid-cols-2 ${s.steps.length === 5 ? 'lg:grid-cols-5 gap-4' : 'lg:grid-cols-4 gap-5'} fx-stagger">
               ${s.steps.map((st, idx) => `
-                <div class="ch-card p-6 flex flex-col gap-3">
+                <div class="ch-card ${s.steps.length === 5 ? 'p-5' : 'p-6'} flex flex-col gap-3">
                   <div class="flex items-center justify-between">
                     <span class="px-3.5 py-1 rounded-full text-sm font-extrabold bg-[#E0F2FE]/90 text-[#0369A1] border border-[#7DD3FC]/50">${st.label}</span>
                     <span class="text-base font-black text-[#0284C7] tabular-nums">0${idx + 1}</span>
@@ -1263,6 +1308,12 @@
                 </div>
               `).join('')}
             </div>
+            ${s.flow ? `
+              <div class="ch-card mt-5 px-5 py-3.5 flex flex-wrap items-center justify-center gap-2.5 text-sm font-bold text-[#334155] fx-subtitle">
+                <span class="font-black text-[#020B38] mr-1">${s.flowTitle}</span>
+                ${s.flow.map(f => `<span class="px-3 py-1 rounded-full bg-[#E0F2FE]/90 text-[#0369A1] border border-[#7DD3FC]/50">${f}</span>`).join('<span class="text-[#0284C7]">→</span>')}
+              </div>
+            ` : ''}
           </div>
           ${footerBar(s)}
         `;
