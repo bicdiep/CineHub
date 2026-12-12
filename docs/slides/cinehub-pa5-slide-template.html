@@ -538,6 +538,76 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+    /* ========================================================================
+       Section 6 (Slides 18–20) Scoped Styles — 100% :root CSS Tokens Only
+       ======================================================================== */
+    .s6-step-card {
+      border-top: 4px solid var(--color-sky);
+    }
+    .s6-step-card.is-ai {
+      border-top-color: var(--color-primary-cobalt);
+    }
+    .s6-step-card.is-hold {
+      border-top-color: var(--color-primary-dark);
+    }
+    .s6-step-badge {
+      background: var(--color-bg-canvas);
+      color: var(--color-primary-hover);
+      border: 1px solid var(--color-border);
+    }
+    .s6-step-num {
+      color: var(--color-primary-dark);
+    }
+    .s6-route-chip {
+      background: var(--color-bg-surface);
+      color: var(--color-text-deep);
+      border: 1px solid var(--color-border-subtle);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .s6-admin-banner {
+      background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary-hover));
+      color: var(--color-bg-surface);
+      border: 1.5px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-glass);
+    }
+    .s6-pill-yellow {
+      background: var(--color-accent-yellow);
+      color: var(--color-text-deep);
+      border: 1px solid var(--color-border-subtle);
+    }
+    .s6-pill-sky {
+      background: var(--color-primary-hover);
+      color: var(--color-bg-surface);
+    }
+    .s6-seed-card {
+      border-left: 5px solid var(--color-primary);
+    }
+    .s6-highlight-card {
+      border-top: 5px solid var(--color-primary-dark);
+    }
+    .s6-highlight-card.is-ai {
+      border-top-color: var(--color-primary-cobalt);
+    }
+    .s6-highlight-card.is-sched {
+      border-top-color: var(--color-sky);
+    }
+    .s6-metric-chip {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      color: var(--color-text-main);
+    }
+    .s6-fallback-card {
+      border-left: 5px solid var(--color-primary-cobalt);
+    }
+    .s6-text-deep { color: var(--color-text-deep); }
+    .s6-text-main { color: var(--color-text-main); }
+    .s6-text-primary-dark { color: var(--color-primary-dark); }
+    .s6-text-primary-hover { color: var(--color-primary-hover); }
+    .s6-divider { color: var(--color-border); }
+    @media (min-width: 1700px) { .s6-stage { zoom: 1.25; } }
+    @media (min-width: 2200px) { .s6-stage { zoom: 1.6; } }
   </style>
 </head>
 <body>
@@ -882,32 +952,135 @@
         sectionCode: 'Phần 6',
         section: 'Demo và tổng kết',
         range: 'Slide 18–20',
-        minutes: '2,5 phút',
+        minutes: '2,5–3 phút',
         presenter: 'Đạt',
-        layout: 'timeline',
-        title: 'Live Demo Script: End-to-End Booking Flow',
-        subtitle: 'Walkthrough of the customer journey from movie discovery to QR e-ticket',
+        layout: 'demo-flow',
+        title: 'Kịch bản Demo trực tiếp: Đặt vé trọn luồng & Trợ lý AI',
+        subtitle: 'Slide 18–19 (0:20) · Luồng lõi Khách hàng (02:00) · Slide 20 (0:10) = 02:30 | + Điểm nhấn Quản trị (0:30) = 03:00',
         steps: [
-          { label: 'Step 1 (0:30)', title: 'Discover & Filter', desc: 'Home catalog, genre/format filters, and instant keyword search (UC03–UC05).' },
-          { label: 'Step 2 (0:30)', title: 'Details & AI Summary', desc: 'Inspect movie details, spoiler-free AI summary, and pick a showtime (UC06, UC11).' },
-          { label: 'Step 3 (0:45)', title: 'Seat Map & Hold Timer', desc: 'Select Standard/VIP/Couple seats, track 10:00 countdown & summary (UC07).' },
-          { label: 'Step 4 (0:45)', title: 'Checkout & QR Ticket', desc: 'Apply voucher, complete simulated payment, issue QR e-ticket & history (UC08–UC10).' }
-        ]
+          {
+            num: '01',
+            time: '0:20–0:40',
+            uc: 'UC04 · UC05',
+            icon: 'search',
+            variant: '',
+            title: 'Khám phá & Tìm phim',
+            route: '/ → /search',
+            desc: 'Mở Trang chủ (có Gợi ý dành cho bạn UC23), vào Tìm phim nhập "Interstellar", chọn INTERSTELLAR (CHIẾU LẠI) (169 phút, T13).'
+          },
+          {
+            num: '02',
+            time: '0:40–1:00',
+            uc: 'UC06 · UC22',
+            icon: 'sparkle',
+            variant: 'is-ai',
+            title: 'Chi tiết & Tóm tắt AI',
+            route: '/movies/:id',
+            desc: 'Nhấn "Tóm tắt nội dung bằng AI" → hiện tóm tắt ≤ 150 từ gắn nhãn "Tóm tắt do AI tạo", không lộ nội dung (dự phòng an toàn).'
+          },
+          {
+            num: '03',
+            time: '1:00–1:30',
+            uc: 'UC06 · UC07',
+            icon: 'clock',
+            variant: 'is-hold',
+            title: 'Chọn ghế & Giữ 10:00',
+            route: '/showtimes/:id/seats',
+            desc: 'Suất 18:00 Phòng Demo R1 (2D): chọn A3 (90.000 đ) + B3 (120.000 đ) = 210.000 đ → nhấn Tiếp tục kích hoạt đếm ngược 10:00.'
+          },
+          {
+            num: '04',
+            time: '1:30–2:00',
+            uc: 'UC08',
+            icon: 'qr',
+            variant: '',
+            title: 'Thanh toán & Vé QR',
+            route: '/checkout/:holdId',
+            desc: 'Chọn Ví MoMo (thanh toán mô phỏng, không nhập thẻ) → Xác nhận thanh toán → nhận 2 mã vé điện tử QR riêng theo từng ghế.'
+          },
+          {
+            num: '05',
+            time: '2:00–2:20',
+            uc: 'UC09 · UC10',
+            icon: 'ticket',
+            variant: '',
+            title: 'Lịch sử & Chi tiết vé',
+            route: '/history',
+            desc: 'Mở Vé của tôi: đơn mới nằm đầu danh sách với nhãn "✓ Còn hiệu lực"; xem Chi tiết đơn vé có QR và nút "Hủy đơn vé" (≥ 2 giờ).'
+          }
+        ],
+        adminHighlight: {
+          badge: '02:20–02:50 · Tùy chọn (+30s)',
+          uc: 'UC20 · UC27 & UC21',
+          title: 'Điểm nhấn Quản trị rạp (Chống trùng phòng & Doanh thu)',
+          detail: 'Tại /admin/showtimes, xếp thử 18:30 Phòng Demo R1 (+1 ngày) → trùng suất 18:00–21:04 (đã gồm 15 phút dọn phòng), hệ thống từ chối nguyên tử và gợi ý 3 giờ trống; xem nhanh /admin/reports (PR #48). Bỏ qua nếu chốt tròn 02:30.'
+        },
+        seedCard: {
+          badge: 'Dữ liệu Build-2 (build2.sql)',
+          items: [
+            'Khách: customer-a@scrum84.example.test',
+            'Quản trị: admin@scrum84.example.test',
+            '25 phim · 3 phòng · lịch chiếu rolling 14 ngày tới'
+          ]
+        }
       },
       {
         num: 19,
         sectionCode: 'Phần 6',
         section: 'Demo và tổng kết',
         range: 'Slide 18–20',
-        minutes: '2,5 phút',
+        minutes: '2,5–3 phút',
         presenter: 'Đạt',
-        layout: 'three-cards',
-        title: 'Key Technical Highlights in the Demo',
-        subtitle: 'Real-time behaviors verified live in the browser',
+        layout: 'demo-highlights',
+        title: 'Điểm nhấn Kỹ thuật & Kế hoạch Đảm bảo Demo An toàn',
+        subtitle: 'Các ràng buộc cốt lõi kiểm chứng trực tiếp trên trình duyệt cùng bộ dữ liệu seed chuẩn và phương án dự phòng < 5 giây',
         cards: [
-          { tag: 'Highlight 01', heading: 'Clear Error Feedback', body: 'Empty searches, invalid vouchers, or missing seat selections trigger WCAG-compliant role="alert" Toasts.' },
-          { tag: 'Highlight 02', heading: 'Strict 10-Minute Hold', body: 'Stable tabular-nums countdown timer with no extension bypass and automatic seat release on expiry.' },
-          { tag: 'Highlight 03', heading: 'Responsive Precision', body: 'Consistent layout from 393px mobile bottom navigation to 1280px desktop 65/35 split checkout.' }
+          {
+            tag: 'UC07 · UC08 · NFR3',
+            icon: 'clock',
+            variant: '',
+            heading: 'Khóa ghế nguyên tử 10:00',
+            points: [
+              'Đồng hồ đếm ngược tabular-nums đồng bộ từ server, không cho gia hạn lách luật.',
+              'Tối đa 8 ghế/đơn (ghế đôi = 1 ghế, xuất 1 mã QR); hết hạn tự động nhả ghế.',
+              'Thanh toán mô phỏng và phát hành vé QR hoàn tất nguyên tử trong 1 transaction.'
+            ]
+          },
+          {
+            tag: 'UC22 · UC23 · NFR7',
+            icon: 'sparkle',
+            variant: 'is-ai',
+            heading: 'Trợ lý AI an toàn, không chặn đặt vé',
+            points: [
+              'Gọi Gemini phía server ngoài DB transaction, thời gian chờ tối đa 10 giây.',
+              'Giới hạn 5 lượt/khách và 1.000 lượt/hệ thống mỗi ngày (cache hit không trừ lượt).',
+              'Nếu lỗi/hết lượt (A1/A6), tự động hiển thị "Mô tả gốc từ nhà phát hành" kèm cảnh báo.'
+            ]
+          },
+          {
+            tag: 'UC20 · UC27 · NFR1/10',
+            icon: 'calendar',
+            variant: 'is-sched',
+            heading: 'Chống trùng phòng & Chuẩn tiếng Việt',
+            points: [
+              'Giờ kết thúc = bắt đầu + thời lượng + 15 phút dọn phòng; gợi ý tối đa 3 giờ trống.',
+              '100% tiếng Việt: DD/MM/YYYY, 24h, giá 90.000 đ / 120.000 đ / 200.000 đ.',
+              'Responsive từ 360px, WCAG 2.1 AA (role="alert" và ký hiệu ✓/●/✕ đi kèm màu).'
+            ]
+          }
+        ],
+        fixturesTitle: 'Bộ dữ liệu xác thực từ npm run seed:build2',
+        fixtures: [
+          { k: 'Phim chính', v: 'INTERSTELLAR (CHIẾU LẠI) · 18:00 Phòng Demo R1 (15/15 trống)' },
+          { k: 'Phim dự phòng', v: 'Ebenezer Phép Màu Đêm Giáng Sinh · 10:00 Phòng Demo R2 (15/15 trống)' },
+          { k: 'Ghế & giá mẫu', v: 'A3 (90.000 đ) + B3 (120.000 đ) = 210.000 đ · Thanh toán mô phỏng' },
+          { k: 'Mẫu trùng phòng', v: 'Xếp 18:30 Phòng Demo R1 (+1 ngày) → Xung đột suất 18:00–21:04' }
+        ],
+        fallbackTitle: 'Phương án dự phòng tức thì (< 5 giây)',
+        fallbacks: [
+          'AI chạm hạn mức hoặc quá 10 giây (A1/A6): giải thích trực tiếp nhãn dự phòng "Mô tả gốc từ nhà phát hành" theo NFR7 và tiếp tục đặt vé bình thường.',
+          'Ghế đã bị giữ/bán trong lúc chạy thử: chọn cặp ghế A4–B4, suất ngày kế tiếp (+2..+14) hoặc phim dự phòng 10:00 Phòng Demo R2.',
+          'Mất kết nối mạng / sự cố máy chủ: chuyển ngay sang video quay màn hình 1080p dự phòng (quay trên bản phát hành build-2.1).'
         ]
       },
       {
@@ -915,11 +1088,18 @@
         sectionCode: 'Phần 6',
         section: 'Demo và tổng kết',
         range: 'Slide 18–20',
-        minutes: '2,5 phút',
+        minutes: '2,5–3 phút',
         presenter: 'Đạt',
-        layout: 'closing',
-        title: 'Thank You for Your Attention',
-        subtitle: 'CineHub — Sprint 5 Release | Ready for Live Demo & Q&A'
+        layout: 'demo-closing',
+        badge: 'Kết thúc thuyết trình · Nhóm 10 (CQ2024/4)',
+        title: 'Cảm ơn Thầy/Cô và các bạn đã lắng nghe',
+        subtitle: 'CineHub — Phiên bản Sprint 5 (Build 2 / Build 2.1) · Sẵn sàng Demo trực tiếp & Hỏi đáp (Q&A)',
+        highlights: [
+          { num: '27 UC', label: '3 cổng vai trò tích hợp đầy đủ' },
+          { num: '10:00 · +15p', label: 'Khóa ghế nguyên tử & Chống trùng phòng' },
+          { num: 'AI Fallback', label: 'Tóm tắt & Gợi ý AI không chặn đặt vé' }
+        ],
+        portals: ['Cổng Khách hàng', 'Cổng Nhà phân phối', 'Cổng Quản trị', 'Sẵn sàng Hỏi đáp (Q&A)']
       }
     ];
 
@@ -1398,6 +1578,141 @@
               <span>Admin Portal</span>
               <span class="text-[#7DD3FC]">|</span>
               <span class="text-[#0284C7]">Ready for Live Demo</span>
+            </div>
+          </div>
+          ${footerBar(s)}
+        `;
+      }
+
+      if (s.layout === 'demo-flow' || s.layout === 'demo-highlights') {
+        const s6Icons = {
+          search: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
+          sparkle: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/></svg>`,
+          clock: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+          qr: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>`,
+          ticket: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8z"/><path d="M13 6v12"/></svg>`,
+          shield: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9.5 12.2l1.8 1.8 3.6-4"/></svg>`,
+          calendar: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>`
+        };
+
+        if (s.layout === 'demo-flow') {
+          return `
+            ${headerBar(s)}
+            <div class="flex-1 px-8 py-3 flex flex-col justify-center max-w-[1240px] w-full mx-auto fx-stage s6-stage min-h-0">
+              <h2 class="text-[28px] sm:text-[32px] ch-slide-title m-0 fx-title">${s.title}</h2>
+              <p class="text-[15px] sm:text-[16px] ch-subtitle mt-1 mb-3.5 fx-subtitle">${s.subtitle}</p>
+              <div class="grid grid-cols-1 md:grid-cols-5 gap-3 fx-stagger">
+                ${s.steps.map(st => `
+                  <article class="ch-card s6-step-card ${st.variant} p-3.5 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold s6-step-badge tabular-nums">
+                        ${s6Icons[st.icon]}
+                        <span>${st.time}</span>
+                      </span>
+                      <span class="text-sm font-black s6-step-num tabular-nums">${st.num}</span>
+                    </div>
+                    <div>
+                      <div class="text-[11.5px] font-extrabold s6-text-primary-hover tracking-wide">${st.uc}</div>
+                      <h3 class="text-[16px] font-black s6-text-deep m-0 mt-0.5 leading-snug">${st.title}</h3>
+                    </div>
+                    <p class="text-[13px] ch-body m-0 leading-snug flex-1">${st.desc}</p>
+                    <div class="pt-1">
+                      <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold s6-route-chip">${st.route}</span>
+                    </div>
+                  </article>
+                `).join('')}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 mt-3.5 fx-subtitle">
+                <section class="md:col-span-8 s6-admin-banner px-5 py-3 flex flex-col justify-center gap-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-black s6-pill-yellow tabular-nums">${s.adminHighlight.badge}</span>
+                    <span class="text-xs font-extrabold tracking-wide opacity-95">${s.adminHighlight.uc}</span>
+                    <h3 class="text-[15px] font-black m-0 ml-1">${s.adminHighlight.title}</h3>
+                  </div>
+                  <p class="text-[13px] font-semibold m-0 leading-snug opacity-95">${s.adminHighlight.detail}</p>
+                </section>
+                <section class="md:col-span-4 ch-card s6-seed-card px-4 py-3 flex flex-col justify-center gap-1.5">
+                  <span class="self-start px-2.5 py-0.5 rounded-full text-xs font-extrabold s6-step-badge">${s.seedCard.badge}</span>
+                  <ul class="m-0 pl-4 list-disc space-y-0.5 text-[12.5px] font-bold s6-text-main leading-snug">
+                    ${s.seedCard.items.map(it => `<li>${it}</li>`).join('')}
+                  </ul>
+                </section>
+              </div>
+            </div>
+            ${footerBar(s)}
+          `;
+        }
+
+        return `
+          ${headerBar(s)}
+          <div class="flex-1 px-8 py-3 flex flex-col justify-center max-w-[1240px] w-full mx-auto fx-stage s6-stage min-h-0">
+            <h2 class="text-[28px] sm:text-[32px] ch-slide-title m-0 fx-title">${s.title}</h2>
+            <p class="text-[15px] sm:text-[16px] ch-subtitle mt-1 mb-3.5 fx-subtitle">${s.subtitle}</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 fx-stagger">
+              ${s.cards.map(c => `
+                <article class="ch-card s6-highlight-card ${c.variant} p-4 flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-extrabold s6-step-badge">
+                      ${s6Icons[c.icon]}
+                      <span>${c.tag}</span>
+                    </span>
+                  </div>
+                  <h3 class="text-[18px] font-black s6-text-deep m-0 leading-snug">${c.heading}</h3>
+                  <ul class="m-0 pl-4 list-disc space-y-1.5 text-[13.5px] ch-body leading-snug">
+                    ${c.points.map(pt => `<li>${pt}</li>`).join('')}
+                  </ul>
+                </article>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-3.5 fx-subtitle">
+              <section class="md:col-span-7 ch-card s6-seed-card p-3.5 flex flex-col gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-extrabold s6-pill-sky">
+                    ${s6Icons.shield}
+                    <span>${s.fixturesTitle}</span>
+                  </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${s.fixtures.map(fx => `
+                    <div class="rounded-xl px-3 py-1.5 s6-metric-chip text-[12.5px] leading-snug">
+                      <span class="font-black s6-text-deep">${fx.k}:</span>
+                      <span class="font-semibold s6-text-main"> ${fx.v}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+              <section class="md:col-span-5 ch-card s6-fallback-card p-3.5 flex flex-col gap-1.5">
+                <span class="self-start px-3 py-0.5 rounded-full text-xs font-black s6-pill-yellow">${s.fallbackTitle}</span>
+                <ul class="m-0 pl-4 list-disc space-y-1 text-[12.5px] font-semibold s6-text-main leading-snug">
+                  ${s.fallbacks.map(fb => `<li>${fb}</li>`).join('')}
+                </ul>
+              </section>
+            </div>
+          </div>
+          ${footerBar(s)}
+        `;
+      }
+
+      if (s.layout === 'demo-closing') {
+        return `
+          ${headerBar(s)}
+          <div class="flex-1 px-10 py-6 flex flex-col items-center justify-center text-center max-w-5xl w-full mx-auto fx-stage s6-stage min-h-0">
+            <span class="web-glass-pill px-5 py-1.5 rounded-full text-sm font-extrabold s6-text-primary-hover mb-4">${s.badge}</span>
+            <h2 class="text-4xl sm:text-5xl ch-hero-title m-0 fx-title">${s.title}</h2>
+            <p class="text-lg sm:text-xl ch-subtitle mt-3 mb-6 fx-subtitle">${s.subtitle}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-4xl mb-6 fx-stagger">
+              ${s.highlights.map(h => `
+                <div class="ch-card px-5 py-4 flex flex-col items-center gap-1">
+                  <span class="text-2xl font-black s6-text-primary-dark tabular-nums">${h.num}</span>
+                  <span class="text-sm font-bold s6-text-main">${h.label}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="web-glass-pill rounded-full px-7 py-3.5 flex flex-wrap items-center justify-center gap-5 text-[15px] font-extrabold s6-text-deep fx-subtitle">
+              ${s.portals.map((p, idx) => `
+                ${idx > 0 ? '<span class="s6-divider" aria-hidden="true">|</span>' : ''}
+                <span class="${idx === s.portals.length - 1 ? 's6-text-primary-dark' : ''}">${p}</span>
+              `).join('')}
             </div>
           </div>
           ${footerBar(s)}
