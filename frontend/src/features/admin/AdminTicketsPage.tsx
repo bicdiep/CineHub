@@ -3,7 +3,6 @@ import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { ApiError } from '../../shared/api/http.js';
 import { QrCode } from '../../shared/components/QrCode/QrCode.js';
-import { Toast } from '../../shared/components/Toast/Toast.js';
 import { formatShowtime, formatVnd, roomLabel, seatTypeLabel } from '../../shared/utils/format.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { fetchAdminTicketDetail, fetchAdminTickets } from './adminSalesApi.js';
@@ -20,6 +19,34 @@ function TicketStatusBadge({ status }: { status: TicketAuditStatus }) {
     return <span className="status-badge is-approved">✓ Hợp lệ</span>;
   }
   return <span className="status-badge is-rejected">✕ Đã hủy</span>;
+}
+
+function paymentStatusLabel(status: AdminTicketDetail['paymentStatus']): string {
+  switch (status) {
+    case 'SUCCESS':
+      return 'Thành công';
+    case 'FAILURE':
+      return 'Thất bại';
+    case 'CANCELLED':
+      return 'Đã hủy';
+    default:
+      return 'Chưa có kết quả';
+  }
+}
+
+function paymentMethodLabel(method: string): string {
+  const labels: Record<string, string> = {
+    SIMULATED: 'Mô phỏng',
+    VNPAY: 'VNPay',
+    MOMO: 'MoMo',
+    ZALOPAY: 'ZaloPay',
+    CASH: 'Tiền mặt',
+  };
+  return labels[method] ?? method;
+}
+
+function refundStatusLabel(status: NonNullable<AdminTicketDetail['refund']>['status']): string {
+  return status === 'COMPLETED' ? 'Đã hoàn tiền' : 'Đang xử lý';
 }
 
 type ListResult = { key: string } & ({ data: AdminTicketsPageData } | { error: string });
@@ -61,10 +88,6 @@ export function AdminTicketsPage() {
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailResult, setDetailResult] = useState<DetailResult | null>(null);
-  const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
-  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(
-    null,
-  );
   const ticketListRef = useRef<HTMLUListElement>(null);
   const loadMoreRef = useRef<HTMLLIElement>(null);
 
@@ -111,7 +134,6 @@ export function AdminTicketsPage() {
         if (page === 1) {
           setListResult({ key: filterKey, data });
           setLoadMoreFailure(null);
-          setSelectedTicketIds([]);
           setSelectedId((prev) =>
             prev && data.items.some((item) => item.ticketId === prev)
               ? prev
@@ -227,8 +249,6 @@ export function AdminTicketsPage() {
   const lastCounts =
     listResult && 'data' in listResult ? listResult.data.counts : { VALID: 0, CANCELLED: 0 };
   const currentDetail = detailResult?.ticketId === selectedId ? detailResult : null;
-  const selectedTickets =
-    pageData?.items.filter((item) => selectedTicketIds.includes(item.ticketId)) ?? [];
   const activeAdvancedFilterCount = [
     movieId,
     roomId,
@@ -237,23 +257,6 @@ export function AdminTicketsPage() {
     ticketType,
     from !== defaultPeriod.from || to !== defaultPeriod.to ? 'custom-period' : '',
   ].filter(Boolean).length;
-
-  async function copySelectedValues(values: string[], label: string) {
-    try {
-      await navigator.clipboard.writeText(values.join('\n'));
-      setToast({ message: `${label} đã được sao chép.`, variant: 'success' });
-    } catch {
-      setToast({
-        message: 'Không thể sao chép. Kiểm tra quyền clipboard của trình duyệt.',
-        variant: 'error',
-      });
-    }
-  }
-
-  const toggleTicketSelection = (ticketId: string) =>
-    setSelectedTicketIds((current) =>
-      current.includes(ticketId) ? current.filter((id) => id !== ticketId) : [...current, ticketId],
-    );
 
   function submitSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -480,44 +483,6 @@ export function AdminTicketsPage() {
             </div>
           </details>
         </div>
-        {selectedTicketIds.length > 0 && (
-          <nav className="admin-selection-toolbar" aria-label="Thao tác với vé đã chọn">
-            <strong>{selectedTicketIds.length} vé đã chọn</strong>
-            <div className="admin-selection-actions">
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() =>
-                  void copySelectedValues(
-                    selectedTickets.map((ticket) => ticket.bookingCode),
-                    'Mã đặt vé',
-                  )
-                }
-              >
-                <ActionIcon /> Sao chép mã
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() =>
-                  void copySelectedValues(
-                    selectedTickets.map((ticket) => ticket.customerEmail),
-                    'Email khách hàng',
-                  )
-                }
-              >
-                <ActionIcon /> Sao chép email
-              </button>
-              <button
-                type="button"
-                className="btn btn-quiet"
-                onClick={() => setSelectedTicketIds([])}
-              >
-                Bỏ chọn
-              </button>
-            </div>
-          </nav>
-        )}
       </section>
 
       {periodError ? (
@@ -549,7 +514,7 @@ export function AdminTicketsPage() {
         </div>
       ) : pageData ? (
         <div className="admin-split">
-          <div className="admin-list-col">
+          <section className="admin-list-col" aria-label="Danh sách vé đã bán">
             <div className="admin-list-heading">
               <strong>{pageData.totalItems} vé</strong>
               <span>
@@ -569,16 +534,6 @@ export function AdminTicketsPage() {
                 const selected = item.ticketId === selectedId;
                 return (
                   <li key={item.ticketId} className="admin-ticket-row">
-                    <label
-                      className="admin-ticket-select"
-                      aria-label={`Chọn vé ${item.bookingCode}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedTicketIds.includes(item.ticketId)}
-                        onChange={() => toggleTicketSelection(item.ticketId)}
-                      />
-                    </label>
                     <button
                       type="button"
                       className={`admin-list-item${selected ? ' is-selected' : ''}`}
@@ -631,7 +586,7 @@ export function AdminTicketsPage() {
                 </li>
               )}
             </ul>
-          </div>
+          </section>
 
           <aside className="revenue-panel admin-detail-card" aria-label="Chi tiết vé đã bán">
             {!selectedId ? (
@@ -660,29 +615,6 @@ export function AdminTicketsPage() {
                   <div>
                     <h2>Chi tiết vé #{currentDetail.detail.ticketId}</h2>
                     <p className="admin-ticket-code">{currentDetail.detail.bookingCode}</p>
-                  </div>
-                  <div className="admin-ticket-context-actions">
-                    <button
-                      type="button"
-                      className="btn btn-outline"
-                      onClick={() =>
-                        void copySelectedValues([currentDetail.detail.bookingCode], 'Mã đặt vé')
-                      }
-                    >
-                      <ActionIcon /> Sao chép mã
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-outline"
-                      onClick={() =>
-                        void copySelectedValues(
-                          [currentDetail.detail.customerEmail],
-                          'Email khách hàng',
-                        )
-                      }
-                    >
-                      <ActionIcon /> Sao chép email
-                    </button>
                   </div>
                   <TicketStatusBadge status={currentDetail.detail.status} />
                 </div>
@@ -732,9 +664,9 @@ export function AdminTicketsPage() {
                   <div>
                     <dt>Thanh toán</dt>
                     <dd>
-                      {currentDetail.detail.paymentStatus ?? 'Chưa có kết quả'}
+                      {paymentStatusLabel(currentDetail.detail.paymentStatus)}
                       {currentDetail.detail.paymentMethod
-                        ? ` (${currentDetail.detail.paymentMethod})`
+                        ? ` (${paymentMethodLabel(currentDetail.detail.paymentMethod)})`
                         : ''}
                       , {showtimeText(currentDetail.detail.paidAt)}
                     </dd>
@@ -750,7 +682,7 @@ export function AdminTicketsPage() {
                       <dt>Hoàn tiền</dt>
                       <dd>
                         {currentDetail.detail.refund
-                          ? `${formatVnd(currentDetail.detail.refund.amount)} (${currentDetail.detail.refund.status}, ${showtimeText(currentDetail.detail.refund.createdAt)})`
+                          ? `${formatVnd(currentDetail.detail.refund.amount)} (${refundStatusLabel(currentDetail.detail.refund.status)}, ${showtimeText(currentDetail.detail.refund.createdAt)})`
                           : 'Chưa có bản ghi hoàn tiền'}
                       </dd>
                     </div>
@@ -778,23 +710,7 @@ export function AdminTicketsPage() {
           </aside>
         </div>
       ) : null}
-      {toast && (
-        <Toast message={toast.message} variant={toast.variant} onDismiss={() => setToast(null)} />
-      )}
     </div>
-  );
-}
-
-function ActionIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none">
-      <rect x="7" y="6" width="9" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M12.5 6V4.5A1.5 1.5 0 0 0 11 3H5.5A1.5 1.5 0 0 0 4 4.5v8A1.5 1.5 0 0 0 5.5 14H7"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-    </svg>
   );
 }
 

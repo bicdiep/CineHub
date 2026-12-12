@@ -14,4 +14,8 @@ scheduling, and cinema-wide sales reporting (UC15, UC16, UC17, UC18, UC19, UC20,
   UC27).
 - Cinema-wide sales statistics, revenue reports, and chart analytics (UC21).
 - Search and audit sold tickets with customer and QR status details (UC25).
+- UC25 ticket browsing intentionally uses continuous scrolling, loading 20 records per API request
+  as the administrator scrolls. The list remains a single scrollable area to help locate tickets
+  without page navigation; this is a UI/UX choice pending reviewer approval because UCS specifies
+  20 items per page.
 - Edit or cancel upcoming showtimes that have no held or sold seats (UC26).
