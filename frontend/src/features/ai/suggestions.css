@@ -35,3 +35,8 @@
 .suggestions-skeleton .btn {
   pointer-events: none;
 }
+
+/* SCRUM-147: the retry button of the error state no longer touches the text above it. */
+.suggestions .notice .btn {
+  margin-top: var(--space-3);
+}
