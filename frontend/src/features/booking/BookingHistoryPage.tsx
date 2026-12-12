@@ -66,10 +66,16 @@ export function BookingHistoryPage() {
         </>
       )}
       {load.state === 'ready' && load.bookings.length === 0 && (
-        <p className="center-note">
-          {/* UC09 A1: no booking yet. */}
-          Bạn chưa có vé nào. <Link to="/">Xem phim đang chiếu</Link>
-        </p>
+        // UC09 A1: no booking yet.
+        <div className="empty-state" role="status">
+          <span className="empty-icon" aria-hidden="true">
+            🎟️
+          </span>
+          <p>Bạn chưa có vé nào.</p>
+          <Link to="/" className="btn btn-primary">
+            Xem phim đang chiếu
+          </Link>
+        </div>
       )}
       {load.state === 'ready' && load.bookings.length > 0 && (
         <ul className="booking-list">

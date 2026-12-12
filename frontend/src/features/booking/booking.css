@@ -424,3 +424,8 @@
 .seat-timer.is-urgent strong {
   color: var(--color-warning-text);
 }
+
+/* SCRUM-147: UC09 empty history gets the same state as the other lists, with a way forward. */
+.empty-state .btn {
+  margin-top: var(--space-4);
+}
