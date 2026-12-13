@@ -37,6 +37,7 @@ const MODES: { key: PeriodMode; label: string }[] = [
 ];
 
 const FIRST_YEAR = 2026;
+const SHOWTIME_PAGE_SIZE = 10;
 
 const vietnamToday = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -615,6 +616,7 @@ export function AdminStatisticsPage() {
                     <RevenueBreakdown
                       title="Theo suất chiếu"
                       labelHeading="Suất chiếu"
+                      pageSize={SHOWTIME_PAGE_SIZE}
                       rows={report.byShowtime.map((s) => ({
                         ...s,
                         key: s.showtimeId,
