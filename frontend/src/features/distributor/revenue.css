@@ -329,3 +329,18 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* SCRUM-147: a long chart title wraps inside its own space, so the chart type buttons always stay
+   on the right of the title (same place in every panel) instead of dropping below it. */
+.revenue-panel .portal-section-head {
+  flex-wrap: nowrap;
+}
+.revenue-panel .portal-section-head h2 {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+.revenue-panel .portal-section-head .portal-tabs {
+  flex: none;
+  flex-wrap: nowrap;
+}
