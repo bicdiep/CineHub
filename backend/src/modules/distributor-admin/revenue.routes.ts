@@ -23,7 +23,10 @@ const revenueErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
  *
  * The distributor is always the signed-in account, never a request parameter.
  */
-export function createRevenueRouter(sales: IBookingSalesRead, mw: RevenueAuthGuards): Router {
+export function createRevenueRouter(
+  sales: Pick<IBookingSalesRead, 'getOwnedRevenue'>,
+  mw: RevenueAuthGuards,
+): Router {
   const router = Router();
 
   router.get(

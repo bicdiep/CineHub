@@ -21,6 +21,7 @@ import { FilmSubmissionService } from './film-submission.service.js';
 import type { FileStore } from '../../storage/file-store.js';
 import { PosterStorage } from './poster.storage.js';
 import { createRevenueRouter } from './revenue.routes.js';
+import { adminSalesErrorHandler, createAdminSalesRouter } from './admin-sales.routes.js';
 import { PgShowtimeRequestRepository } from './showtime-request.repository.js';
 import {
   createShowtimeRequestRouter,
@@ -84,18 +85,26 @@ export function createDistributorAdminModule(
   const showtimeRequestService = new ShowtimeRequestService(deps.pool, showtimeRequestRepository);
   const showtimeRequestRouter = createShowtimeRequestRouter(showtimeRequestService, deps.accounts);
 
+  const bookingSalesRead = new PgBookingSalesRead(deps.pool);
   const router = Router();
   router.use(approvalRouter);
   router.use(filmSubmissionRouter);
   router.use(showtimeRequestRouter);
-  router.use(createRevenueRouter(new PgBookingSalesRead(deps.pool), deps.accounts));
+  router.use(createRevenueRouter(bookingSalesRead, deps.accounts));
+  router.use(createAdminSalesRouter(bookingSalesRead, deps.accounts));
 
   const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     approvalErrorHandler(error, req, res, (nextError?: unknown) => {
       if (nextError !== undefined) {
         filmSubmissionErrorHandler(nextError, req, res, (thirdError?: unknown) => {
           if (thirdError !== undefined) {
-            showtimeRequestErrorHandler(thirdError, req, res, next);
+            showtimeRequestErrorHandler(thirdError, req, res, (fourthError?: unknown) => {
+              if (fourthError !== undefined) {
+                adminSalesErrorHandler(fourthError, req, res, next);
+              } else {
+                next();
+              }
+            });
           } else {
             next();
           }
