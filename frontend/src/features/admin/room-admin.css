@@ -675,7 +675,7 @@
 .room-mode-btn.is-selected {
   color: var(--color-text-inverse);
   background: var(--color-primary-dark);
-  box-shadow: 0 2px 8px rgba(0, 119, 182, 0.24);
+  box-shadow: var(--shadow-seat-active);
 }
 
 .room-mode-icon {
@@ -872,7 +872,7 @@
   background: var(--color-bg-surface);
   border: 1.5px solid var(--color-border-subtle);
   border-radius: 10px;
-  box-shadow: 2px 0 6px rgba(2, 11, 56, 0.06);
+  box-shadow: var(--shadow-sticky-col);
   cursor: pointer;
   transition:
     background var(--transition-base),
@@ -1254,7 +1254,7 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--color-badge-on-primary);
   font-size: var(--font-size-micro);
   font-weight: var(--font-weight-black);
   font-variant-numeric: tabular-nums;
@@ -1340,7 +1340,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: rgba(2, 11, 56, 0.56);
+  background: var(--color-modal-backdrop);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   overscroll-behavior: contain;

@@ -7,6 +7,7 @@ import {
   AIProviderError,
   DEFAULT_AI_OUTPUT_POLICY,
   type AIGenerateTextRequest,
+  type AIOutputPolicy,
   type AIProvider,
   type GenerationFailureReason,
   type GenerationState,
@@ -381,7 +382,7 @@ class FakeCoordinator implements SuggestionCoordinator {
   }
 }
 
-function setup() {
+function setup(policyOverrides: Partial<AIOutputPolicy> = {}) {
   const repo = new FakeRepo();
   const coordinator = new FakeCoordinator();
   const sql: string[] = [];
@@ -439,7 +440,7 @@ function setup() {
     coordinator,
     usagePolicy: usage,
     provider: provider as unknown as AIProvider,
-    outputPolicy: DEFAULT_AI_OUTPUT_POLICY,
+    outputPolicy: { ...DEFAULT_AI_OUTPUT_POLICY, ...policyOverrides },
     logger: { warn: (...a: unknown[]) => void warnings.push(a), error: () => undefined },
   });
   return { service, repo, coordinator, usage, provider, requests, sql, warnings, db };
@@ -684,7 +685,7 @@ describe('AISuggestionService: the general list (fallback, never called personal
       ['INVALID_OUTPUT', 'INVALID_OUTPUT'],
       ['PROVIDER_ERROR', 'AI_UNAVAILABLE'],
     ] as const) {
-      const t = setup();
+      const t = setup({ failureCooldownMs: 60_000 });
       t.coordinator.failure = { failureReason, finishedAt: new Date() };
       const view = await fallbackOf(t);
       assert.equal(view.fallbackReason, expected);
