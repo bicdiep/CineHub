@@ -87,10 +87,10 @@ export function ETicketPage({ bookingId }: { bookingId: string }) {
         )}
         <h1 id="eticket-title">{booking.movieTitle}</h1>
         <p className="checkout-meta">
-          {formatShowtime(booking.startTime)} · {roomLabel(booking.roomName)} ({booking.screenType})
+          {formatShowtime(booking.startTime)}, {roomLabel(booking.roomName)} ({booking.screenType})
         </p>
         <p className="checkout-meta">
-          Mã đặt vé <strong>{booking.bookingCode}</strong> · Tổng cộng{' '}
+          Mã đặt vé <strong>{booking.bookingCode}</strong>, Tổng cộng{' '}
           <strong>{formatVnd(booking.totalAmount)}</strong>
         </p>
 

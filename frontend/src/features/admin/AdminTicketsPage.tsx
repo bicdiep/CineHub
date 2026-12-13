@@ -12,7 +12,7 @@ import type {
   TicketAuditStatus,
 } from './adminSalesApi.js';
 
-const showtimeText = (iso: string) => formatShowtime(iso).replace(' · ', ' ');
+const showtimeText = (iso: string) => formatShowtime(iso).replace(', ', ' ');
 
 function TicketStatusBadge({ status }: { status: TicketAuditStatus }) {
   if (status === 'VALID') {

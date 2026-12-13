@@ -91,11 +91,11 @@ export function BookingHistoryPage() {
                   <StatusBadge status={b.displayStatus} />
                 </div>
                 <p className="checkout-meta">
-                  {formatShowtime(b.startTime)} · {roomLabel(b.roomName)} ({b.screenType})
+                  {formatShowtime(b.startTime)}, {roomLabel(b.roomName)} ({b.screenType})
                 </p>
                 <p className="checkout-meta">Ghế {b.seats.join(', ')}</p>
                 <p className="checkout-meta">
-                  Mã {b.bookingCode} · {b.ticketCount} vé · {formatVnd(b.totalAmount)}
+                  Mã {b.bookingCode}, {b.ticketCount} vé, {formatVnd(b.totalAmount)}
                 </p>
               </div>
               <Link

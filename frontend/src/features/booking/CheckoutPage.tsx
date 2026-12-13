@@ -222,7 +222,7 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
 
         <p className="checkout-movie">{summary.movieTitle}</p>
         <p className="checkout-meta">
-          {formatShowtime(summary.startTime)} · {roomLabel(summary.roomName)} ({summary.screenType})
+          {formatShowtime(summary.startTime)}, {roomLabel(summary.roomName)} ({summary.screenType})
         </p>
 
         <p
@@ -237,7 +237,7 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
           {summary.items.map((item) => (
             <li key={item.seatId}>
               <span>
-                Ghế {item.seatLabel} · {seatTypeLabel(item.seatType)}
+                Ghế {item.seatLabel}, {seatTypeLabel(item.seatType)}
               </span>
               <span>{formatVnd(item.unitPrice)}</span>
             </li>

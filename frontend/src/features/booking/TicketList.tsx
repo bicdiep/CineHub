@@ -15,7 +15,7 @@ export function TicketList({ tickets }: { tickets: Ticket[] }) {
           <div className="ticket-stub-info">
             <p className="ticket-seat">Ghế {ticket.seatLabel}</p>
             <p className="checkout-meta">
-              {seatTypeLabel(ticket.seatType)} · {formatVnd(ticket.unitPrice)}
+              {seatTypeLabel(ticket.seatType)}, {formatVnd(ticket.unitPrice)}
             </p>
             {ticket.status !== 'VALID' && (
               <p className="field-error">

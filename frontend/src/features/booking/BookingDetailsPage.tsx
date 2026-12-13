@@ -114,10 +114,10 @@ export function BookingDetailsPage({ bookingId }: { bookingId: string }) {
       )}
 
       <p className="checkout-meta">
-        {formatShowtime(booking.startTime)} · {roomLabel(booking.roomName)} ({booking.screenType})
+        {formatShowtime(booking.startTime)}, {roomLabel(booking.roomName)} ({booking.screenType})
       </p>
       <p className="checkout-meta">
-        Mã đặt vé <strong>{booking.bookingCode}</strong> · Đặt lúc{' '}
+        Mã đặt vé <strong>{booking.bookingCode}</strong>, Đặt lúc{' '}
         {formatShowtime(booking.createdAt)}
       </p>
       <p className="checkout-meta">

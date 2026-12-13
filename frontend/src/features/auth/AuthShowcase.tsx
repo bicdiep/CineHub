@@ -72,7 +72,7 @@ function AuthShowcase({ variant }: { variant: Variant }) {
             <div className="auth-showcase-info">
               <p className="auth-showcase-movie">{movie.title}</p>
               <p className="auth-showcase-meta">
-                {[`${movie.durationMin} phút`, movie.genres.join(', ')].filter(Boolean).join(' · ')}
+                {[`${movie.durationMin} phút`, movie.genres.join(', ')].filter(Boolean).join(', ')}
               </p>
             </div>
           )}

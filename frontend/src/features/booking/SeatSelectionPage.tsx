@@ -333,10 +333,10 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
       <StepIndicator current={3} />
       <p className="seat-showtime">
         <span>
-          {showtime.movieTitle ?? 'Suất chiếu'} · {showtime.screenType}
+          {showtime.movieTitle ?? 'Suất chiếu'}, {showtime.screenType}
         </span>
         <span>
-          {formatDate(showtime.date)} · {showtime.time} · {roomLabel(showtime.roomName)}
+          {formatDate(showtime.date)}, {showtime.time}, {roomLabel(showtime.roomName)}
         </span>
       </p>
 
@@ -551,7 +551,7 @@ const SEAT_TYPE_SHORT: Record<SeatMapSeat['seatType'], string> = {
   COUPLE: 'Đôi',
 };
 
-/** Wireframe 06 legend: seat types with prices, then Đã bán · Đang chọn · Đang được giữ. */
+/** Wireframe 06 legend: seat types with prices, then Đã bán, Đang chọn, Đang được giữ. */
 function SeatLegend({ seats }: { seats: SeatMapSeat[] }) {
   return (
     <div className="seat-legend" role="group" aria-label="Chú thích">
@@ -620,7 +620,7 @@ function heldLines(hold: Hold, seats: SeatMapSeat[]): Line[] {
   });
 }
 
-/** "2 Thường × 90.000 đ · 1 VIP × 120.000 đ" (ticket type = seat type, UC07 step 4). */
+/** "2 Thường × 90.000 đ, 1 VIP × 120.000 đ" (ticket type = seat type, UC07 step 4). */
 function breakdown(lines: Line[]): string {
   const groups = new Map<string, { line: Line; count: number }>();
   for (const line of lines) {
@@ -631,7 +631,7 @@ function breakdown(lines: Line[]): string {
   }
   return [...groups.values()]
     .map(({ line, count }) => `${count} ${SEAT_TYPE_SHORT[line.seatType]} × ${vnd(line.price)}`)
-    .join(' · ');
+    .join(', ');
 }
 
 /**

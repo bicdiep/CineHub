@@ -129,8 +129,7 @@ export function CancelBookingAction({ booking, reload }: BookingActionProps) {
       <ul className="cancel-tickets">
         {booking.tickets.map((ticket) => (
           <li key={ticket.ticketId}>
-            Ghế {ticket.seatLabel} · {seatTypeLabel(ticket.seatType)} ·{' '}
-            {formatVnd(ticket.unitPrice)}
+            Ghế {ticket.seatLabel}, {seatTypeLabel(ticket.seatType)}, {formatVnd(ticket.unitPrice)}
           </li>
         ))}
       </ul>

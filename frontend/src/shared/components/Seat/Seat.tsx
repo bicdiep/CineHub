@@ -99,7 +99,7 @@ export function Seat({
       aria-checked={status === 'selected' || status === 'mine'}
       aria-disabled={!interactive || undefined}
       aria-label={`Ghế ${label}, ${description}, ${STATUS_TEXT[status]}`}
-      title={`${label} · ${description} · ${STATUS_TEXT[status]}`}
+      title={`${label}, ${description}, ${STATUS_TEXT[status]}`}
       className={`seat seat-${variant.toLowerCase()} is-${status}`}
       style={{ gridRow, gridColumn: `${gridColumn} / span ${colSpan}` }}
       onClick={interactive ? onToggle : undefined}

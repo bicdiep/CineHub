@@ -79,7 +79,7 @@ function ShowtimePicker({ movie, showtimes }: { movie: MovieDetails; showtimes: 
           <p className="movie-strip-title">{movie.title}</p>
           <p className="details-meta">
             {formatDuration(movie.durationMin)}
-            {formatsOf(showtimes).length > 0 && ` · ${formatsOf(showtimes).join(' · ')}`}
+            {formatsOf(showtimes).length > 0 && `, ${formatsOf(showtimes).join(', ')}`}
           </p>
         </div>
       </section>
@@ -169,7 +169,7 @@ function ShowtimePicker({ movie, showtimes }: { movie: MovieDetails; showtimes: 
                 <>
                   <span className="sticky-caption">Suất đã chọn</span>
                   <strong>
-                    {selected.time} · {formatDate(selected.date)} · {roomLabel(selected.room.name)}
+                    {selected.time}, {formatDate(selected.date)}, {roomLabel(selected.room.name)}
                   </strong>
                 </>
               ) : (

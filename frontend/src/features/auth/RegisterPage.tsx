@@ -69,7 +69,7 @@ export function RegisterPage() {
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
       if (code === 'EMAIL_ALREADY_REGISTERED' || code === 'TAX_CODE_ALREADY_REGISTERED') {
-        // UC01 A1 – 'Duplicate Email or Tax Code'
+        // UC01 A1 - 'Duplicate Email or Tax Code'
         setServerError(
           code === 'EMAIL_ALREADY_REGISTERED'
             ? 'Email đã được đăng ký.'

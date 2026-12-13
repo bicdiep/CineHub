@@ -31,7 +31,7 @@ const vietnamToday = () =>
 const displayDate = (isoDate: string) => isoDate.split('-').reverse().join('/');
 
 /** `14:00 08/12/2026`: this page writes showtimes without the middle dot. */
-const showtimeText = (iso: string) => formatShowtime(iso).replace(' · ', ' ');
+const showtimeText = (iso: string) => formatShowtime(iso).replace(', ', ' ');
 
 /** `2026-02` -> its first and last day. */
 function monthRange(month: string): { from: string; to: string } {
@@ -291,7 +291,7 @@ export function RevenuePage() {
                   Kỳ báo cáo:{' '}
                   {report.from === report.to
                     ? displayDate(report.from)
-                    : `${displayDate(report.from)} – ${displayDate(report.to)}`}
+                    : `${displayDate(report.from)} - ${displayDate(report.to)}`}
                   {onlyMovie && `, phim ${onlyMovie.title}`}
                   {chosenShowtime && `, suất ${showtimeText(chosenShowtime.startTime)}`}
                 </p>

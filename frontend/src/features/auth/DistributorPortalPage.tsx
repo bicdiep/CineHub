@@ -823,7 +823,7 @@ export function DistributorPortalPage() {
                           </div>
                           <div className="sr-request-meta">
                             <span className="sr-meta-item">
-                              {formatViDate(req.dateFrom)} – {formatViDate(req.dateTo)}
+                              {formatViDate(req.dateFrom)} - {formatViDate(req.dateTo)}
                             </span>
                             <span className="sr-meta-item sr-tabular">
                               {req.showingsPerDay} suất/ngày
@@ -871,7 +871,7 @@ export function DistributorPortalPage() {
                           {(req.reviewedByName || req.reviewedAt) && (
                             <p className="sr-request-reviewer">
                               {req.reviewedByName ? `Người duyệt: ${req.reviewedByName}` : ''}
-                              {req.reviewedByName && req.reviewedAt ? ' — ' : ''}
+                              {req.reviewedByName && req.reviewedAt ? ', ' : ''}
                               {req.reviewedAt
                                 ? `Ngày duyệt: ${formatViDateTime(req.reviewedAt)}`
                                 : ''}

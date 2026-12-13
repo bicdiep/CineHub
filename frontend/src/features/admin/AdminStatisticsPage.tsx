@@ -43,7 +43,7 @@ const vietnamToday = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 const displayDate = (isoDate: string) => isoDate.split('-').reverse().join('/');
-const showtimeText = (iso: string) => formatShowtime(iso).replace(' · ', ' ');
+const showtimeText = (iso: string) => formatShowtime(iso).replace(', ', ' ');
 
 function weekRange(isoDate: string): { from: string; to: string } {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -482,7 +482,7 @@ export function AdminStatisticsPage() {
               Kỳ báo cáo:{' '}
               {report.from === report.to
                 ? displayDate(report.from)
-                : `${displayDate(report.from)} – ${displayDate(report.to)}`}
+                : `${displayDate(report.from)} - ${displayDate(report.to)}`}
               {onlyMovie && `, phim ${onlyMovie.title}`}
               {onlyRoom && `, ${roomLabel(onlyRoom.roomName)}`}
               {chosenShowtime && `, suất ${showtimeText(chosenShowtime.startTime)}`}
