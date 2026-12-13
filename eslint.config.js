@@ -12,6 +12,8 @@ export default tseslint.config(
       '_design-preview/**',
       // Katalon test-suite .ts files contain XML, not TypeScript source.
       'tests/katalon/Test Suites/**/*.ts',
+      // Vendored minified Tailwind runtime for offline PA5 slides.
+      'docs/slides/assets/**',
     ],
   },
   eslint.configs.recommended,

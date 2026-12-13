@@ -790,9 +790,9 @@
         range: 'Slide 12–14',
         minutes: '2,5 phút',
         presenter: 'Diệp',
-        layout: 'architecture',
-        title: 'Overall System Architecture (SAD v1.2)',
-        subtitle: 'Clean separation between feature-based UI modules, business APIs, and relational storage'
+        layout: 'arch-overview',
+        title: 'Kiến trúc N-Tier, Modular Monolith & 6 Components',
+        subtitle: 'Tách 3 tầng logic rõ ràng; 6 module nghiệp vụ giao tiếp in-process qua TypeScript interfaces (SAD v1.1)'
       },
       {
         num: 13,
@@ -801,14 +801,9 @@
         range: 'Slide 12–14',
         minutes: '2,5 phút',
         presenter: 'Diệp',
-        layout: 'three-cards',
-        title: 'Tech Stack & Engineering Decisions',
-        subtitle: 'Technology choices focused on type safety, concurrency control, and maintainability',
-        cards: [
-          { tag: 'Frontend', heading: 'React + TypeScript + CSS Tokens', body: 'Feature-sliced modules (catalog, booking, auth, admin, distributor) sharing a single design-tokens.css source.' },
-          { tag: 'Backend & Data', heading: 'REST API + PostgreSQL / Supabase', body: 'Transactional seat locking, automatic 10-minute hold expiration, and strict role-based access control.' },
-          { tag: 'Code Quality', heading: 'Automated Tests & W3C Audit', body: 'TypeScript strict checks, integration/E2E suites, and contrast & keyboard audits across viewports.' }
-        ]
+        layout: 'class-example',
+        title: 'Ví dụ Class Diagram: Booking & Ticketing (SAD §4.3)',
+        subtitle: 'Lõi giao dịch giữ ghế 10 phút, khóa hàng chống bán trùng và thanh toán nguyên tử'
       },
       {
         num: 14,
@@ -817,18 +812,9 @@
         range: 'Slide 12–14',
         minutes: '2,5 phút',
         presenter: 'Diệp',
-        layout: 'split',
-        title: 'Unified Design System (design_rules.md)',
-        subtitle: 'Zero hardcoded colors or dimensions inside individual UI components',
-        leftTitle: 'Design Token Architecture',
-        leftBullets: [
-          'Single source of truth: frontend/src/shared/styles/design-tokens.css',
-          'Core palette: #079BEA sky, #0077B6 CTA, #020B38 deep headings, #DDF6FF canvas',
-          'Shared primitives: Button, TextField, FilterChip, MovieCard, Seat, Toast',
-          'Desktop adaptation: 65/35 split on seat checkout and 240px sidebar for Admin'
-        ],
-        rightTitle: 'Accessible by Default (A11y)',
-        rightQuote: 'Every component includes :focus-visible keyboard rings, prefers-reduced-motion support, semantic ARIA attributes, and a minimum 44×44px interactive touch footprint.'
+        layout: 'deploy-tech',
+        title: 'Kiến trúc Triển khai (Deployment) & Công nghệ',
+        subtitle: 'Đóng gói đồng nhất bằng Docker Compose; tách riêng nhánh DB và Google Gemini API ngoài DB transaction'
       },
       {
         num: 15,
@@ -1186,7 +1172,7 @@
           ['1', 'Vấn đề, định vị sản phẩm và người dùng', 'Slide 3–6 (4)', 'Uyên', '2,5 phút'],
           ['2', 'Quản lý dự án: nhóm và lộ trình sprint', 'Slide 7–8 (2)', 'Uyên', '2 phút'],
           ['3', 'Đặc tả yêu cầu: use case và yêu cầu phi chức năng', 'Slide 9–11 (3)', 'Khang', '2,5 phút'],
-          ['4', 'Phân tích và thiết kế: kiến trúc và hệ thống thiết kế', 'Slide 12–14 (3)', 'Diệp', '2,5 phút'],
+          ['4', 'Phân tích và thiết kế: kiến trúc, triển khai và công nghệ', 'Slide 12–14 (3)', 'Diệp', '2,5 phút'],
           ['5', 'Kiểm thử: môi trường, độ phủ và CI', 'Slide 15–17 (3)', 'Triêm', '2,5 phút'],
           ['6', 'Demo kịch bản chính và tổng kết', 'Slide 18–20 (3)', 'Đạt', '2,5 phút']
         ];
@@ -1452,6 +1438,267 @@
                   </div>
                   <div class="text-lg font-extrabold text-[#020B38]">${m.label}</div>
                   <div class="text-base font-semibold text-[#334155] leading-relaxed">${m.detail}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          ${footerBar(s)}
+        `;
+      }
+
+      if (s.layout === 'arch-overview') {
+        const comps = [
+          { code: '4.1', name: 'Accounts & Permissions', uc: 'UC01–03, 24', desc: 'HttpOnly JWT, bcrypt, phân quyền RBAC' },
+          { code: '4.2', name: 'Movie Catalog', uc: 'UC04–06', desc: 'Tra cứu phim và lịch chiếu' },
+          { code: '4.3', name: 'Booking & Ticketing', uc: 'UC07–10', desc: 'Giữ ghế 10 phút, QR, hủy vé 2 giờ', accent: true },
+          { code: '4.4', name: 'Distributor & Admin', uc: 'UC11–19, 21, 25', desc: 'Duyệt phim, phòng chiếu, doanh thu' },
+          { code: '4.5', name: 'Scheduling & Conflict', uc: 'UC20, 26, 27', desc: 'Xếp lịch và chặn trùng phòng' },
+          { code: '4.6', name: 'AI Assistant', uc: 'UC22–23', desc: 'Tóm tắt và gợi ý qua Gemini' }
+        ];
+        return `
+          ${headerBar(s)}
+          <div class="flex-1 px-10 py-2 flex flex-col justify-center max-w-[1340px] w-full mx-auto fx-stage">
+            <h2 class="text-3xl sm:text-[34px] ch-slide-title m-0 fx-title">${s.title}</h2>
+            <p class="text-base sm:text-lg ch-subtitle mt-1 mb-2.5 fx-subtitle">${s.subtitle}</p>
+            <div class="flex flex-col gap-1.5 fx-stagger">
+              <!-- Tier 1: Presentation -->
+              <div class="ch-card px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="px-3 py-0.5 rounded-full text-xs font-extrabold bg-[#E0F2FE] text-[#005F92]">Tầng 1 - Trình diễn</span>
+                  <span class="text-lg font-black text-[#020B38]">React 19 SPA + TypeScript + Vite</span>
+                </div>
+                <span class="text-sm sm:text-[15px] font-bold text-[#334155]">3 cổng giao diện (Khách hàng, Nhà phát hành, Quản trị) - Responsive ≥ 360 px</span>
+              </div>
+
+              <div class="flex items-center justify-center text-xs sm:text-sm font-extrabold text-[#005F92] leading-none py-0.5">
+                <span>↕ HTTPS / REST JSON (HttpOnly JWT + CSRF)</span>
+              </div>
+
+              <!-- Tier 2: Application (Modular Monolith enclosing the 6 components) -->
+              <div class="rounded-[18px] border-2 border-[#0077B6] bg-[#E0F2FE]/35 px-4 py-3 shadow-[0_8px_24px_rgba(0,119,182,0.10)]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-0.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="px-3 py-0.5 rounded-full text-xs font-extrabold bg-[#0077B6] text-white whitespace-nowrap">Tầng 2 - Ứng dụng (Modular Monolith)</span>
+                    <span class="text-lg font-black text-[#020B38]">Node.js 24 + Express 5 + SeatHoldExpiryWorker</span>
+                  </div>
+                  <span class="text-xs sm:text-sm font-extrabold text-[#005F92] bg-white/90 px-3 py-0.5 rounded-full border border-[#54BDF4] whitespace-nowrap">In-process TS interfaces (PoolClient Tx)</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  ${comps.map(c => `
+                    <div class="rounded-2xl border ${c.accent ? 'border-[#0027E8] bg-white shadow-sm' : 'border-[#DDE4F0] bg-white/90'} px-3.5 py-2.5 flex flex-col gap-0.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${c.accent ? 'bg-[#0027E8] text-white' : 'bg-[#E0F2FE] text-[#005F92]'}">${c.code}</span>
+                        <span class="text-xs sm:text-sm font-bold text-[#475569] tabular-nums">${c.uc}</span>
+                      </div>
+                      <div class="text-base font-black text-[#020B38] leading-tight">${c.name}</div>
+                      <div class="text-sm text-[#334155] font-semibold leading-snug">${c.desc}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="flex items-center justify-center text-xs sm:text-sm font-extrabold text-[#005F92] leading-none py-0.5">
+                <span>↕ Parameterized SQL (node-postgres pg.Pool)</span>
+              </div>
+
+              <!-- Tier 3: Persistence -->
+              <div class="ch-card px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="px-3 py-0.5 rounded-full text-xs font-extrabold bg-[#DDF6FF] text-[#020B38] border border-[#54BDF4]">Tầng 3 - Dữ liệu</span>
+                  <span class="text-lg font-black text-[#020B38]">PostgreSQL 18 / Supabase</span>
+                </div>
+                <span class="text-sm sm:text-[15px] font-bold text-[#334155]">Row locks FOR UPDATE - clock_timestamp() - SQL Migrations 001–010</span>
+              </div>
+            </div>
+          </div>
+          ${footerBar(s)}
+        `;
+      }
+
+      if (s.layout === 'class-example') {
+        const rules = [
+          { badge: 'Gắn với PgSeatHoldRepository', title: 'Khóa hàng SELECT ... FOR UPDATE', desc: 'Khóa theo thứ tự bảng cố định để chống deadlock và không bao giờ bán trùng ghế.', dark: true },
+          { badge: 'Gắn với SeatHoldingService', title: 'Giữ tối đa 8 ghế - 10 phút', desc: 'Tính hạn theo clock_timestamp() của DB; tự nhả khi đăng xuất qua HoldReleaser.', dark: false },
+          { badge: 'Gắn với CheckoutService', title: '1 Transaction thanh toán & QR', desc: 'Thanh toán mô phỏng, chuyển SOLD và tạo vé QR trong cùng một commit.', navy: true }
+        ];
+        return `
+          ${headerBar(s)}
+          <div class="flex-1 px-10 py-2 flex flex-col justify-center max-w-[1340px] w-full mx-auto fx-stage">
+            <h2 class="text-3xl sm:text-[34px] ch-slide-title m-0 fx-title">${s.title}</h2>
+            <p class="text-base sm:text-lg ch-subtitle mt-1 mb-3 fx-subtitle">${s.subtitle}</p>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch fx-stagger">
+              <!-- Left: Aligned UML Class Diagram (SAD §4.3) -->
+              <div class="lg:col-span-7 ch-card p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-lg font-black text-[#020B38] m-0">UML Class Diagram: Booking &amp; Ticketing</h3>
+                  <span class="px-3 py-0.5 rounded-full text-xs sm:text-sm font-extrabold bg-[#E0F2FE] text-[#005F92]">SAD §4.3</span>
+                </div>
+
+                <!-- 12-col aligned grid: Cols 1-8 = Hold vertical chain, Cols 9-12 = HoldReleaser & CheckoutService -->
+                <div class="grid grid-cols-12 gap-x-3 items-center flex-1">
+                  <!-- Row 1: Controllers / Worker aligned directly over SeatHoldingService (cols 1-8) -->
+                  <div class="col-span-8 grid grid-cols-2 gap-3">
+                    <div class="rounded-xl border border-[#54BDF4] bg-white px-3 py-2.5">
+                      <div class="text-xs font-extrabold text-[#005F92]">&laquo;controller&raquo;</div>
+                      <div class="text-base font-black text-[#020B38] border-b border-[#DDE4F0] pb-1 mb-1">SeatHoldController</div>
+                      <div class="text-sm text-[#334155] font-semibold">+ createHold(), releaseHold()</div>
+                    </div>
+                    <div class="rounded-xl border border-[#54BDF4] bg-white px-3 py-2.5">
+                      <div class="text-xs font-extrabold text-[#005F92]">&laquo;worker&raquo;</div>
+                      <div class="text-base font-black text-[#020B38] border-b border-[#DDE4F0] pb-1 mb-1">SeatHoldExpiryWorker</div>
+                      <div class="text-sm text-[#334155] font-semibold">+ start(), stop() (1.000 ms)</div>
+                    </div>
+                  </div>
+                  <div class="col-span-4"></div>
+
+                  <!-- Arrows Row 1 -> Row 2 (open-V UML 2.5 arrowheads directly into SeatHoldingService) -->
+                  <div class="col-span-8 grid grid-cols-2 gap-3 h-6 items-center">
+                    <div class="flex justify-center"><svg width="20" height="24" viewBox="0 0 20 24"><line x1="10" y1="0" x2="10" y2="20" stroke="#005F92" stroke-width="2"/><polyline points="4,13 10,21 16,13" fill="none" stroke="#005F92" stroke-width="2"/></svg></div>
+                    <div class="flex justify-center"><svg width="20" height="24" viewBox="0 0 20 24"><line x1="10" y1="0" x2="10" y2="20" stroke="#005F92" stroke-width="2"/><polyline points="4,13 10,21 16,13" fill="none" stroke="#005F92" stroke-width="2"/></svg></div>
+                  </div>
+                  <div class="col-span-4"></div>
+
+                  <!-- Row 2: SeatHoldingService ..|> HoldReleaser (hollow triangle pointing RIGHT) -->
+                  <div class="col-span-8 rounded-xl border-2 border-[#0077B6] bg-[#E0F2FE]/45 px-3.5 py-2.5">
+                    <div class="text-xs font-extrabold text-[#005F92]">&laquo;service&raquo;</div>
+                    <div class="text-lg font-black text-[#020B38] border-b border-[#54BDF4]/60 pb-1 mb-1">SeatHoldingService</div>
+                    <div class="text-sm text-[#020B38] font-semibold leading-snug">+ createHold(ctx, input), expireHolds()<br/>+ releaseHoldsOfSession(jti, tx)</div>
+                  </div>
+                  <div class="col-span-4 flex items-center gap-1.5">
+                    <svg width="32" height="20" viewBox="0 0 32 20" class="shrink-0"><line x1="0" y1="10" x2="21" y2="10" stroke="#0027E8" stroke-width="2" stroke-dasharray="4 3"/><polygon points="21,4 21,16 31,10" fill="white" stroke="#0027E8" stroke-width="2"/></svg>
+                    <div class="rounded-xl border border-dashed border-[#0027E8] bg-white px-3 py-2.5 w-full">
+                      <div class="text-xs font-extrabold text-[#0027E8]">&laquo;interface&raquo;</div>
+                      <div class="text-base font-black text-[#020B38]">HoldReleaser</div>
+                      <div class="text-xs sm:text-sm text-[#475569] font-semibold">Từ Accounts (UC24)</div>
+                    </div>
+                  </div>
+
+                  <!-- Arrow Row 2 -> Row 3 (SeatHoldingService -> PgSeatHoldRepository) -->
+                  <div class="col-span-8 flex justify-center items-center gap-2 h-6 text-xs font-extrabold text-[#005F92]">
+                    <svg width="20" height="24" viewBox="0 0 20 24"><line x1="10" y1="0" x2="10" y2="20" stroke="#005F92" stroke-width="2"/><polyline points="4,13 10,21 16,13" fill="none" stroke="#005F92" stroke-width="2"/></svg>
+                    <span>khóa &amp; ghi DB (PoolClient tx)</span>
+                  </div>
+                  <div class="col-span-4"></div>
+
+                  <!-- Row 3: PgSeatHoldRepository <--- CheckoutService (CheckoutService depends on Repository) -->
+                  <div class="col-span-8 rounded-xl border border-[#DDE4F0] bg-white px-3.5 py-2.5">
+                    <div class="text-xs font-extrabold text-[#475569]">&laquo;repository&raquo;</div>
+                    <div class="text-base font-black text-[#020B38] border-b border-[#DDE4F0] pb-1 mb-1">PgSeatHoldRepository</div>
+                    <div class="text-sm text-[#334155] font-semibold">+ guardSession(tx, ctx), selection(tx, ...), releaseExpected(tx, ...)</div>
+                  </div>
+                  <div class="col-span-4 flex items-center gap-1.5">
+                    <svg width="32" height="20" viewBox="0 0 32 20" class="shrink-0"><line x1="32" y1="10" x2="4" y2="10" stroke="#005F92" stroke-width="2"/><polyline points="11,4 3,10 11,16" fill="none" stroke="#005F92" stroke-width="2"/></svg>
+                    <div class="rounded-xl border border-[#54BDF4] bg-white px-3 py-2.5 w-full">
+                      <div class="text-xs font-extrabold text-[#005F92]">&laquo;service&raquo;</div>
+                      <div class="text-base font-black text-[#020B38]">CheckoutService</div>
+                      <div class="text-xs sm:text-sm text-[#334155] font-semibold">+ pay(), cancel()</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: 3 Linked Invariants -->
+              <div class="lg:col-span-5 grid grid-rows-3 gap-3.5">
+                ${rules.map(r => `
+                  <div class="ch-card px-4 py-3.5 flex flex-col justify-center gap-1.5">
+                    <span class="self-start px-3 py-0.5 rounded-full text-xs font-extrabold ${r.dark ? 'bg-[#0077B6] text-white' : r.navy ? 'bg-[#020B38] text-white' : 'bg-[#E0F2FE] text-[#005F92]'}">${r.badge}</span>
+                    <h3 class="text-lg font-black text-[#020B38] m-0">${r.title}</h3>
+                    <p class="text-[15px] ch-body m-0 leading-snug">${r.desc}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+          ${footerBar(s)}
+        `;
+      }
+
+      if (s.layout === 'deploy-tech') {
+        const stack = [
+          { label: 'Frontend', val: 'React 19, TypeScript, Vite' },
+          { label: 'Backend', val: 'Node.js 24, Express 5, Zod' },
+          { label: 'Database', val: 'PostgreSQL 18 / Supabase' },
+          { label: 'Hạ tầng', val: 'Docker Compose, Nginx' },
+          { label: 'Dịch vụ AI', val: 'Google Gemini API' }
+        ];
+        return `
+          ${headerBar(s)}
+          <div class="flex-1 px-10 py-3 flex flex-col justify-center max-w-[1340px] w-full mx-auto fx-stage">
+            <h2 class="text-3xl sm:text-[34px] ch-slide-title m-0 fx-title">${s.title}</h2>
+            <p class="text-base sm:text-lg ch-subtitle mt-1.5 mb-4 fx-subtitle">${s.subtitle}</p>
+
+            <!-- Deployment Diagram: node:24-alpine branches separately to DB (:5432) and Gemini API (:443) -->
+            <div class="flex flex-col lg:flex-row items-stretch gap-3 mb-4 fx-stagger">
+              <!-- Node 1: Client Device -->
+              <div class="lg:w-[19%] ch-card p-4 flex flex-col justify-center gap-1.5">
+                <span class="self-start px-3 py-0.5 rounded-full text-xs font-extrabold bg-[#E0F2FE] text-[#005F92]">&laquo;device&raquo;</span>
+                <h3 class="text-lg font-black text-[#020B38] m-0">Trình duyệt</h3>
+                <p class="text-[15px] ch-body m-0 leading-snug">Desktop &amp; Mobile<br/>React 19 SPA (≥ 360 px)</p>
+              </div>
+
+              <!-- Arrow 1 -->
+              <div class="flex lg:flex-col items-center justify-center gap-1 px-0.5 text-center shrink-0">
+                <svg width="34" height="20" viewBox="0 0 34 20"><line x1="0" y1="10" x2="28" y2="10" stroke="#005F92" stroke-width="2.2"/><polyline points="22,4 30,10 22,16" fill="none" stroke="#005F92" stroke-width="2.2"/></svg>
+                <span class="text-xs font-extrabold text-[#005F92]">HTTPS :443<br/>HTTP :8080</span>
+              </div>
+
+              <!-- Enclosing Boundary: Docker Compose (nginx + node API) -->
+              <div class="lg:w-[44%] rounded-[18px] border-2 border-[#0077B6] bg-[#E0F2FE]/35 p-3.5 flex flex-col justify-between shadow-[0_8px_24px_rgba(0,119,182,0.10)]">
+                <div class="flex items-center justify-between gap-2 mb-2.5 px-0.5">
+                  <span class="px-3 py-0.5 rounded-full text-xs sm:text-sm font-extrabold bg-[#0077B6] text-white">&laquo;environment&raquo; Docker Compose</span>
+                  <span class="text-xs font-bold text-[#020B38]">compose.yaml</span>
+                </div>
+                <div class="flex flex-col md:flex-row items-stretch gap-2.5 flex-1">
+                  <div class="flex-1 rounded-2xl border border-[#54BDF4] bg-white/95 p-3.5 flex flex-col justify-center gap-1">
+                    <span class="text-xs font-extrabold text-[#005F92]">&laquo;container&raquo;</span>
+                    <div class="text-lg font-black text-[#020B38]">nginx:alpine</div>
+                    <div class="text-sm text-[#334155] font-semibold">Reverse Proxy &amp; Static Assets</div>
+                  </div>
+                  <div class="flex md:flex-col items-center justify-center gap-0.5 shrink-0">
+                    <svg width="26" height="18" viewBox="0 0 26 18"><line x1="0" y1="9" x2="20" y2="9" stroke="#005F92" stroke-width="2.2"/><polyline points="15,4 22,9 15,14" fill="none" stroke="#005F92" stroke-width="2.2"/></svg>
+                    <span class="text-xs font-extrabold text-[#005F92]">:3000</span>
+                  </div>
+                  <div class="flex-1 rounded-2xl border-2 border-[#0027E8] bg-white p-3.5 flex flex-col justify-center gap-1">
+                    <span class="text-xs font-extrabold text-[#0027E8]">&laquo;container&raquo;</span>
+                    <div class="text-lg font-black text-[#020B38]">node:24-alpine</div>
+                    <div class="text-sm text-[#334155] font-semibold">Express 5 API + ExpiryWorker</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Fork Connector directly from node:24-alpine to DB (top) & Gemini (bottom) -->
+              <div class="hidden lg:flex flex-col justify-between items-center py-6 shrink-0 w-[96px]">
+                <div class="flex flex-col items-center gap-0.5">
+                  <svg width="88" height="22" viewBox="0 0 88 22"><line x1="0" y1="11" x2="80" y2="11" stroke="#005F92" stroke-width="2.2"/><polyline points="73,5 82,11 73,17" fill="none" stroke="#005F92" stroke-width="2.2"/></svg>
+                  <span class="text-xs font-extrabold text-[#005F92]">SQL :5432</span>
+                </div>
+                <div class="flex flex-col items-center gap-0.5">
+                  <svg width="88" height="22" viewBox="0 0 88 22"><line x1="0" y1="11" x2="80" y2="11" stroke="#005F92" stroke-width="2.2" stroke-dasharray="5 3"/><polyline points="73,5 82,11 73,17" fill="none" stroke="#005F92" stroke-width="2.2"/></svg>
+                  <span class="text-xs font-extrabold text-[#005F92] text-center leading-tight">HTTPS :443<br/>Ngoài DB Tx</span>
+                </div>
+              </div>
+
+              <!-- Right Column: 2 independent targets of node:24-alpine -->
+              <div class="flex-1 flex flex-col gap-3 justify-between">
+                <div class="flex-1 ch-card border-[#54BDF4] bg-[#DDF6FF]/45 p-4 flex flex-col justify-center gap-1">
+                  <span class="text-xs font-extrabold text-[#005F92]">&laquo;db container / cloud&raquo;</span>
+                  <div class="text-lg font-black text-[#020B38]">PostgreSQL 18 / Supabase</div>
+                  <div class="text-sm text-[#334155] font-semibold">Local container hoặc Supabase - Migrations 001–010</div>
+                </div>
+                <div class="flex-1 ch-card border-dashed border-[#0077B6] p-4 flex flex-col justify-center gap-1">
+                  <span class="text-xs font-extrabold text-[#005F92]">&laquo;external&raquo;</span>
+                  <div class="text-lg font-black text-[#020B38]">Google Gemini API</div>
+                  <div class="text-sm text-[#334155] font-semibold">AIProvider timeout 10s - Quota 1.000/ngày, 5/khách</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tech Stack Summary Row -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3.5 fx-stagger">
+              ${stack.map(st => `
+                <div class="ch-card px-4 py-3.5 flex flex-col justify-between gap-1">
+                  <span class="text-xs sm:text-sm font-extrabold text-[#005F92]">${st.label}</span>
+                  <span class="text-[15px] font-black text-[#020B38] leading-snug">${st.val}</span>
                 </div>
               `).join('')}
             </div>

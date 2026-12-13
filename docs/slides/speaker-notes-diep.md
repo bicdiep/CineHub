@@ -1,0 +1,13 @@
+# Lời thuyết trình: Diệp (slide 12–14, khoảng 2,5 phút)
+
+## Slide 12: Kiến trúc N-Tier, Modular Monolith & 6 Components (50 giây)
+
+Tiếp theo, mình xin trình bày phần Phân tích, Thiết kế và Công nghệ của CineHub theo tài liệu SAD v1.1. Về kiến trúc tổng thể, hệ thống áp dụng mô hình **N-Tier kết hợp Modular Monolith** gồm 3 tầng logic: tầng trình diễn là **React 19 SPA**, tầng ứng dụng là **Express 5** kèm worker dọn giữ ghế chạy nền, và tầng dữ liệu là **PostgreSQL 18 / Supabase**. Thay vì tách microservices gây phức tạp cho nhóm 5 người, backend được tổ chức thành một Modular Monolith: mỗi module đều tách 3 lớp Controller, Service và Repository, và giao tiếp với nhau **trong cùng tiến trình** thông qua các TypeScript interface tường minh, chỉ truyền `PoolClient` transaction khi cần tính nguyên tử. Sáu domain components tương ứng 6 thư mục trong `backend/src/modules/` gồm: Tài khoản & Phân quyền, Danh mục phim, Đặt vé & Giữ ghế, Nhà phát hành & Quản trị, Xếp lịch & Kiểm tra trùng phòng, và Trợ lý AI đã hoàn thiện trong Sprint 5.
+
+## Slide 13: Ví dụ Class Diagram: Booking & Ticketing (50 giây)
+
+Để minh họa thiết kế chi tiết, đây là **Class Diagram rút gọn của component Booking & Ticketing** — nơi chứa các quy tắc toàn vẹn dữ liệu quan trọng nhất của CineHub. `SeatHoldController` và `SeatHoldExpiryWorker` cùng gọi vào `SeatHoldingService`, còn `CheckoutService` điều phối thanh toán giả lập và phát hành vé QR trong một transaction duy nhất. Khi khách giữ tối đa 8 ghế trong 10 phút, hệ thống dùng khóa hàng **`SELECT ... FOR UPDATE`** theo thứ tự bảng cố định trên PostgreSQL để tránh deadlock, và lấy mốc thời gian trực tiếp từ `clock_timestamp()` của database. Ngoài ra, `SeatHoldingService` triển khai interface **`HoldReleaser`** để tự động nhả toàn bộ ghế đang giữ ngay khi người dùng đăng xuất ở component Accounts, đồng thời worker quét hết hạn mỗi 1 giây.
+
+## Slide 14: Kiến trúc Triển khai (Deployment) & Công nghệ (50 giây)
+
+Cuối cùng là **Deployment Diagram và bộ công nghệ sử dụng**. Người dùng từ trình duyệt Desktop hoặc Mobile (responsive từ 360px) truy cập qua **Nginx Reverse Proxy**, điều hướng giao diện tĩnh về **React 19 SPA** và API về **Express 5** trên Node.js 24. Toàn bộ môi trường được đóng gói đồng nhất bằng **Docker Compose** kết nối tới **PostgreSQL 18** hoặc **Supabase** với các file SQL migration theo thứ tự từ 001 đến 010. Riêng **Google Gemini API** được gọi từ phía server thông qua `AIProvider` bằng API key bảo mật, giới hạn **timeout 10 giây** và nằm **hoàn toàn ngoài database transaction**, nên dù dịch vụ AI gặp sự cố thì luồng đặt vé cốt lõi vẫn hoạt động bình thường. Phần trình bày kiến trúc của mình đến đây là hết, xin mời Triêm tiếp tục với phần Kiểm thử.
