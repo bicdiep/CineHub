@@ -443,3 +443,24 @@
     display: block;
   }
 }
+
+/* SCRUM-147: text and buttons no longer touch each other on the booking details and payment screens. */
+.eticket .back-link {
+  margin-bottom: var(--space-4);
+}
+.cancel-action .field-hint,
+.cancel-action .field-error {
+  margin: var(--space-2) 0 0;
+}
+.cancel-panel .profile-section-title {
+  margin-bottom: var(--space-3);
+}
+.cancel-panel > p {
+  margin: 0 0 var(--space-3);
+}
+.cancel-panel .checkout-actions {
+  margin-top: var(--space-5);
+}
+.pay-methods .pay-note {
+  margin-bottom: var(--space-3);
+}
