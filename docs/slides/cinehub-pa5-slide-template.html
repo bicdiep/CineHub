@@ -733,14 +733,9 @@
         range: 'Slide 9–11',
         minutes: '2,5 phút',
         presenter: 'Khang',
-        layout: 'three-cards',
-        title: 'Use-Case Model Overview (UC01–UC27)',
-        subtitle: 'Complete functional breakdown across three actor portals',
-        cards: [
-          { tag: 'Customer (UC01–UC12)', heading: 'Discovery & Ticketing', body: 'Sign up/in, browse catalog, search & filter, view AI summaries, select showtimes, hold seats, checkout, and QR e-ticket.' },
-          { tag: 'Distributor (UC13–UC18)', heading: 'Film & Revenue Portal', body: 'Submit new films, upload posters/metadata, request showtime slots, track approval status, and view box-office revenue.' },
-          { tag: 'Admin (UC19–UC27)', heading: 'Theater & Pricing Ops', body: 'Configure rooms, Standard/VIP/Couple seat maps, ticket pricing, film & showtime approvals, and sales KPIs.' }
-        ]
+        layout: 'usecase-map',
+        title: 'Mô hình use case: 27 use case trong 4 package',
+        subtitle: '3 vai trò, 4 package, 1 dịch vụ AI bên ngoài (UCS v1.2)'
       },
       {
         num: 10,
@@ -749,18 +744,23 @@
         range: 'Slide 9–11',
         minutes: '2,5 phút',
         presenter: 'Khang',
-        layout: 'split',
-        title: 'Core Business Rules & Scope Boundaries',
-        subtitle: 'Mandatory constraints enforced identically across Frontend and Backend',
-        leftTitle: 'Mandatory Business Rules',
-        leftBullets: [
-          'Seat-hold duration: fixed 10-minute atomic hold with automatic expiration release',
-          'Booking limit: maximum 8 seats per order (Couple seat counts as 1 seat)',
-          'Ticket cancellation: full-order cancellation allowed at least 2 hours before showtime',
-          'Showtime lock: cannot edit or delete showtimes that have active holds or sold tickets'
-        ],
-        rightTitle: 'Explicit Scope Boundaries',
-        rightQuote: 'Authentication uses Email/Phone + Password only (no third-party OAuth). Checkout runs in simulated payment mode (MoMo, ZaloPay/VNPAY QR, domestic ATM) without storing real card data.'
+        layout: 'flow-cards',
+        title: '4 luồng nghiệp vụ quan trọng nhất',
+        subtitle: 'Mỗi luồng gồm nhiều use case và gắn với một quy tắc',
+        flows: [
+          { tag: 'UC07 + UC08', title: 'Giữ ghế & thanh toán', color: '#079BEA',
+            steps: ['Chọn ghế (tối đa 8)', 'Giữ ghế đếm ngược 10:00', 'Thanh toán (mô phỏng)', 'Vé điện tử QR'],
+            rule: 'Thanh toán xong là có vé ngay. Không có chuyện trả tiền mà không có vé.' },
+          { tag: 'UC11 · UC13 · UC15 · UC16', title: 'Duyệt phim', color: '#0027E8',
+            steps: ['Gửi phim', 'Quản trị viên duyệt', 'Duyệt hoặc từ chối + lý do', 'Theo dõi trạng thái'],
+            rule: 'Chỉ nhà phân phối đã được kích hoạt mới vào được cổng nhà phân phối.' },
+          { tag: 'UC19 · UC20 · UC27', title: 'Xếp lịch không trùng phòng', color: '#0369A1',
+            steps: ['Xét yêu cầu', 'Chọn phòng & giờ', 'Kiểm tra trùng phòng', 'Suất chiếu được xếp lịch'],
+            rule: 'Giờ kết thúc = bắt đầu + thời lượng + 15 phút dọn phòng. Suất trùng bị từ chối.' },
+          { tag: 'UC22 · UC23', title: 'Trợ lý AI', color: '#CA8A04',
+            steps: ['Khách yêu cầu', 'Server gọi AI', 'Kiểm tra kết quả', 'Hiển thị hoặc dự phòng'],
+            rule: 'AI lỗi thì hiện tóm tắt gốc hoặc phim phổ biến. Vẫn đặt vé bình thường.' }
+        ]
       },
       {
         num: 11,
@@ -769,14 +769,18 @@
         range: 'Slide 9–11',
         minutes: '2,5 phút',
         presenter: 'Khang',
-        layout: 'metrics',
-        title: 'Key Non-Functional Requirements (NFRs)',
-        subtitle: 'Measurable targets for accessibility, responsive layout, and localization',
-        metrics: [
-          { value: '4.5:1', countTo: null, label: 'WCAG 2.1 AA Contrast', detail: 'Body text and error alerts meet high-contrast readability standards' },
-          { value: '44px', countTo: 44, suffix: 'px', label: 'Minimum Touch Target', detail: 'Enforced on all buttons, nav tabs, and individual seat cells' },
-          { value: '360–1280', countTo: null, label: 'NFR1 Zero Overflow', detail: '1-col mobile, 2-col tablet, 3-col desktop (1160px max container)' },
-          { value: '100%', countTo: 100, suffix: '% VI', label: 'NFR10 Localization', detail: 'DD/MM/YYYY dates, 24h HH:mm time, and dot-separated VND currency' }
+        layout: 'nfr-cards',
+        title: '4 yêu cầu phi chức năng chính',
+        subtitle: 'Trích từ tài liệu Vision v1.3',
+        nfrs: [
+          { id: 'NFR1', name: 'Thiết bị', value: '360 px', prio: 'Cao', color: '#079BEA',
+            points: ['Chrome, Edge, Firefox, Safari', 'Windows, macOS, Android, iOS', 'Dùng được trên điện thoại và máy tính'] },
+          { id: 'NFR3', name: 'Giữ ghế', value: '10 phút', prio: 'Cao', color: '#0027E8',
+            points: ['Mỗi ghế chỉ bán cho một khách', 'Hết thời gian giữ, ghế tự nhả', 'Không trùng suất chiếu trong một phòng', 'Kiểm thử đồng thời tự động'] },
+          { id: 'NFR7', name: 'Giới hạn AI', value: '5 / ngày', prio: 'Trung bình', color: '#CA8A04',
+            points: ['5 lượt/khách, 1.000 lượt/hệ thống mỗi ngày', 'Tóm tắt ≤ 150 từ', '3–5 phim gợi ý mỗi danh sách', 'Quá 10 giây: hiện nội dung dự phòng'] },
+          { id: 'NFR10', name: 'Bản địa hóa', value: 'VI · ₫', prio: 'Thấp', color: '#0369A1',
+            points: ['Giao diện tiếng Việt', 'Ngày theo DD/MM/YYYY', 'Tiền tệ VND (₫)', 'Dùng cho mọi màn hình'] }
         ]
       },
       {
@@ -1214,6 +1218,120 @@
                   `).join('')}
                 </tbody>
               </table>
+            </div>
+          </div>
+          ${footerBar(s)}
+        `;
+      }
+      
+      if (s.layout === 'usecase-map') {
+        const chip = (id, name, kind) => `<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-[13.5px] font-semibold ${kind === 'ai' ? 'bg-[#FEF9C3] text-[#713F12] border border-[#FDE047]' : kind === 'sys' ? 'bg-white text-[#334155] border border-dashed border-[#94A3B8]' : 'bg-white text-[#334155] border border-[#DDE4F0]'}"><b class="text-[#020B38]">${id}</b>${name}</span>`;
+        const pkg = (color, title, count, chips) => `
+          <section class="ch-card overflow-hidden flex flex-col" style="border-top:5px solid ${color}">
+            <div class="flex items-center justify-between px-3.5 pt-2.5 pb-1">
+              <h3 class="m-0 text-[17px] font-black text-[#020B38]">${title}</h3>
+              <span class="rounded-full px-2.5 py-0.5 text-sm font-black text-white" style="background:${color}">${count}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 px-3.5 pb-3 pt-1">${chips.join('')}</div>
+          </section>`;
+        const actor = (c, t) => `<div class="flex items-center gap-2.5 rounded-full bg-white/90 border border-[#BAE6FD] px-4 py-2.5 shadow-sm"><span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${c}"></span><span class="text-[16px] font-extrabold text-[#020B38]">${t}</span></div>`;
+        return `
+          ${headerBar(s)}
+          <div class="flex-1 px-8 py-3 flex flex-col justify-center max-w-[1280px] w-full mx-auto fx-stage">
+            <h2 class="text-3xl sm:text-4xl ch-slide-title m-0 fx-title">${s.title}</h2>
+            <p class="text-lg ch-subtitle mt-1 mb-3 fx-subtitle">${s.subtitle}</p>
+            <div class="grid gap-4 items-center" style="grid-template-columns: 180px minmax(0,1fr) 255px">
+              <div class="flex flex-col gap-2.5 justify-center">
+                <div class="rounded-2xl border-2 border-dashed border-[#0284C7] bg-[#E0F2FE]/70 px-4 py-2.5 text-center">
+                  <div class="text-[16px] font-extrabold text-[#020B38]">Người dùng đã đăng ký</div>
+                  <div class="text-[12.5px] font-semibold text-[#475569]">actor trừu tượng</div>
+                </div>
+                <div class="text-center text-[#0284C7] text-sm font-black leading-none">▲ được kế thừa bởi</div>
+                ${actor('#079BEA','Khách hàng')}
+                ${actor('#0027E8','Nhà phân phối phim')}
+                ${actor('#0369A1','Quản trị viên')}
+              </div>
+              <div class="grid grid-cols-2 gap-3 fx-stagger content-start">
+                ${pkg('#64748B','Tài khoản & Phân quyền','4',[chip('UC01','Đăng ký'),chip('UC02','Đăng nhập'),chip('UC03','Hồ sơ'),chip('UC24','Đăng xuất')])}
+                ${pkg('#079BEA','Khách hàng & Đặt vé','9',[chip('UC04','Duyệt phim'),chip('UC05','Tìm & lọc'),chip('UC06','Chi tiết'),chip('UC07','Chọn ghế'),chip('UC08','Thanh toán & vé QR'),chip('UC09','Lịch sử'),chip('UC10','Hủy vé'),chip('UC22','Tóm tắt AI','ai'),chip('UC23','Gợi ý AI','ai')])}
+                ${pkg('#0027E8','Cổng nhà phân phối','4',[chip('UC11','Gửi phim'),chip('UC12','Yêu cầu suất chiếu'),chip('UC13','Theo dõi duyệt'),chip('UC14','Doanh thu')])}
+                ${pkg('#0369A1','Quản lý rạp','10',[chip('UC15','Duyệt nhà phân phối'),chip('UC16','Duyệt phim'),chip('UC17','Phòng & ghế'),chip('UC18','Giá vé'),chip('UC19','Xét yêu cầu'),chip('UC20','Xếp lịch'),chip('UC21','Thống kê'),chip('UC25','Vé đã bán'),chip('UC26','Sửa/Hủy suất chiếu'),chip('UC27','Kiểm tra trùng','sys')])}
+              </div>
+              <div class="flex flex-col gap-3">
+                <div class="rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white px-5 py-3.5 flex items-center gap-4 shadow-lg">
+                  <span class="text-5xl font-black leading-none tabular-nums">27</span>
+                  <span class="text-[15px] font-bold leading-snug">use case<br>4 package<br>3 vai trò + AI</span>
+                </div>
+                <div class="rounded-2xl bg-[#FEF9C3] border border-[#FDE047] px-4 py-3">
+                  <div class="text-[16px] font-extrabold text-[#020B38]">Dịch vụ AI bên ngoài</div>
+                  <div class="text-[13.5px] font-semibold text-[#713F12]">Actor phụ, gọi qua API từ server (UC22, UC23)</div>
+                </div>
+                <div class="ch-card px-4 py-3 text-[14px] font-semibold text-[#334155] leading-snug">
+                  <div class="font-black text-[#0369A1] text-[15px] mb-1">«include»</div>
+                  UC08 → UC07<br>UC20 → UC27<br>UC26 → UC27
+                  <div class="font-black text-[#0369A1] text-[15px] mt-2 mb-1">«extend»</div>
+                  UC22 → UC06 · UC23 → UC04<br>UC10 → UC09 · UC20 → UC19
+                </div>
+              </div>
+            </div>
+          </div>
+          ${footerBar(s)}
+        `;
+      }
+      
+      if (s.layout === 'flow-cards') {
+        return `
+          ${headerBar(s)}
+          <div class="flex-1 px-8 py-3 flex flex-col justify-center max-w-[1200px] w-full mx-auto fx-stage">
+            <h2 class="text-3xl sm:text-4xl ch-slide-title m-0 fx-title">${s.title}</h2>
+            <p class="text-lg sm:text-xl ch-subtitle mt-1.5 mb-5 fx-subtitle">${s.subtitle}</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 fx-stagger">
+              ${s.flows.map((f, i) => `
+                <article class="ch-card overflow-hidden flex flex-col" style="border-left:7px solid ${f.color}">
+                  <div class="px-6 pt-4 pb-3 flex items-center gap-3.5">
+                    <span class="w-11 h-11 rounded-full grid place-items-center text-xl font-black text-white shrink-0" style="background:${f.color}">${i + 1}</span>
+                    <div class="min-w-0">
+                      <h3 class="m-0 text-[22px] font-black text-[#020B38] leading-tight">${f.title}</h3>
+                      <div class="text-[14px] font-extrabold text-[#0369A1] tabular-nums">${f.tag}</div>
+                    </div>
+                  </div>
+                  <div class="px-6 pb-3 flex items-stretch gap-1.5">
+                    ${f.steps.map((st, k) => `
+                      <div class="flex-1 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] px-2.5 py-2.5 min-h-[70px] text-center text-[15px] font-bold leading-tight text-[#0F172A] flex items-center justify-center">${st}</div>
+                      ${k < f.steps.length - 1 ? '<span class="self-center text-[#0284C7] font-black text-lg">›</span>' : ''}
+                    `).join('')}
+                  </div>
+                  <div class="mx-6 mb-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-4 py-2.5 text-[15.5px] font-bold text-[#713F12] leading-snug"><span class="font-black">Quy tắc · </span>${f.rule}</div>
+                </article>
+              `).join('')}
+            </div>
+          </div>
+          ${footerBar(s)}
+        `;
+      }
+
+      if (s.layout === 'nfr-cards') {
+        return `
+          ${headerBar(s)}
+          <div class="flex-1 px-8 py-3 flex flex-col justify-center max-w-[1240px] w-full mx-auto fx-stage">
+            <h2 class="text-3xl sm:text-4xl ch-slide-title m-0 fx-title">${s.title}</h2>
+            <p class="text-lg sm:text-xl ch-subtitle mt-1.5 mb-5 fx-subtitle">${s.subtitle}</p>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 fx-stagger">
+              ${s.nfrs.map(n => `
+                <article class="ch-card overflow-hidden flex flex-col">
+                  <div class="px-5 pt-4 pb-3 text-white" style="background:linear-gradient(135deg, ${n.color}, ${n.color}CC)">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[15px] font-black tracking-wide">${n.id}</span>
+                      <span class="rounded-full bg-white/25 px-2.5 py-0.5 text-[12.5px] font-extrabold">${n.prio}</span>
+                    </div>
+                    <div class="text-[44px] font-black leading-none mt-2 tabular-nums">${n.value}</div>
+                    <div class="text-[17px] font-bold mt-1 text-white/95">${n.name}</div>
+                  </div>
+                  <ul class="m-0 px-5 py-4 list-none flex flex-col gap-2.5 text-[16px] font-semibold text-[#334155] leading-snug">
+                    ${n.points.map(p => `<li class="flex gap-2.5"><span class="font-black shrink-0" style="color:${n.color}">✓</span><span>${p}</span></li>`).join('')}
+                  </ul>
+                </article>
+              `).join('')}
             </div>
           </div>
           ${footerBar(s)}
