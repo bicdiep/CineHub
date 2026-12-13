@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import { SkeletonRegion, SkeletonRows } from '../../shared/components/Skeleton/Skeleton.js';
 import { formatShowtime, formatVnd, roomLabel } from '../../shared/utils/format.js';
 import { getMyBookings } from './bookingApi.js';
 import type { BookingListItem } from './bookingApi.js';
@@ -36,9 +37,12 @@ export function BookingHistoryPage() {
 
   if (load.state === 'loading')
     return (
-      <p className="center-note" role="status">
-        Đang tải lịch sử đặt vé…
-      </p>
+      <section className="auth-card wide" aria-labelledby="history-title">
+        <h1 id="history-title">Lịch sử đặt vé</h1>
+        <SkeletonRegion label="Đang tải lịch sử đặt vé…">
+          <SkeletonRows rows={3} height="6rem" />
+        </SkeletonRegion>
+      </section>
     );
 
   return (
@@ -66,10 +70,16 @@ export function BookingHistoryPage() {
         </>
       )}
       {load.state === 'ready' && load.bookings.length === 0 && (
-        <p className="center-note">
-          {/* UC09 A1: no booking yet. */}
-          Bạn chưa có vé nào. <Link to="/">Xem phim đang chiếu</Link>
-        </p>
+        // UC09 A1: no booking yet.
+        <div className="empty-state" role="status">
+          <span className="empty-icon" aria-hidden="true">
+            🎟️
+          </span>
+          <p>Bạn chưa có vé nào.</p>
+          <Link to="/" className="btn btn-primary">
+            Xem phim đang chiếu
+          </Link>
+        </div>
       )}
       {load.state === 'ready' && load.bookings.length > 0 && (
         <ul className="booking-list">
@@ -81,11 +91,11 @@ export function BookingHistoryPage() {
                   <StatusBadge status={b.displayStatus} />
                 </div>
                 <p className="checkout-meta">
-                  {formatShowtime(b.startTime)} · {roomLabel(b.roomName)} ({b.screenType})
+                  {formatShowtime(b.startTime)}, {roomLabel(b.roomName)} ({b.screenType})
                 </p>
                 <p className="checkout-meta">Ghế {b.seats.join(', ')}</p>
                 <p className="checkout-meta">
-                  Mã {b.bookingCode} · {b.ticketCount} vé · {formatVnd(b.totalAmount)}
+                  Mã {b.bookingCode}, {b.ticketCount} vé, {formatVnd(b.totalAmount)}
                 </p>
               </div>
               <Link

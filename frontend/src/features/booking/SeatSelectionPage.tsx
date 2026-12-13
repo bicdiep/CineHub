@@ -5,8 +5,10 @@ import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { Seat, SeatIcon } from '../../shared/components/Seat/Seat.js';
 import type { SeatStatus } from '../../shared/components/Seat/Seat.js';
+import { SeatMapSkeleton, SkeletonRegion } from '../../shared/components/Skeleton/Skeleton.js';
 import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { formatDate, formatPrice, roomLabel } from '../../shared/utils/format.js';
+import { newUuid } from '../../shared/utils/uuid.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { LoadError } from '../catalog/LoadError.js';
 import { HOLD_PARAM, checkoutPath, seatSelectionPath } from './bookingPaths.js';
@@ -154,7 +156,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
   // UC07 A2: the 10 minutes are over before payment. The server releases the seats by itself;
   // the release call only makes it immediate (it is idempotent and never touches sold seats).
   const onExpired = useCallback(() => {
-    if (hold) void releaseHold(hold.holdId, crypto.randomUUID()).catch(() => undefined);
+    if (hold) void releaseHold(hold.holdId, newUuid()).catch(() => undefined);
     endHold(EXPIRED_NOTICE);
     refresh();
   }, [hold, endHold, refresh]);
@@ -216,7 +218,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
     // Ignore a double click while the hold request is still in flight.
     if (busy || !map || !selected.length) return;
     const seats = [...selected].sort().join(',');
-    if (holdKey.current?.seats !== seats) holdKey.current = { seats, key: crypto.randomUUID() };
+    if (holdKey.current?.seats !== seats) holdKey.current = { seats, key: newUuid() };
     setBusy(true);
     setNotice(null);
     try {
@@ -263,7 +265,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
     setBusy(true);
     setNotice(null);
     try {
-      await releaseHold(hold.holdId, crypto.randomUUID());
+      await releaseHold(hold.holdId, newUuid());
     } catch (error) {
       if (isUnauthenticated(error)) return goToLogin();
       const code = errorCode(error);
@@ -285,9 +287,9 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
     return (
       <div className="booking-page">
         <StepIndicator current={3} />
-        <p className="center-note" role="status">
-          Đang tải sơ đồ ghế…
-        </p>
+        <SkeletonRegion label="Đang tải sơ đồ ghế…">
+          <SeatMapSkeleton />
+        </SkeletonRegion>
       </div>
     );
   if (load.status === 'error')
@@ -331,10 +333,10 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
       <StepIndicator current={3} />
       <p className="seat-showtime">
         <span>
-          {showtime.movieTitle ?? 'Suất chiếu'} · {showtime.screenType}
+          {showtime.movieTitle ?? 'Suất chiếu'}, {showtime.screenType}
         </span>
         <span>
-          {formatDate(showtime.date)} · {showtime.time} · {roomLabel(showtime.roomName)}
+          {formatDate(showtime.date)}, {showtime.time}, {roomLabel(showtime.roomName)}
         </span>
       </p>
 
@@ -477,6 +479,9 @@ function SeatChart({
         <span className="seat-screen-curve" />
         Màn hình chiếu
       </div>
+      {map.showtime.gridCols >= 6 && (
+        <p className="seat-scroll-hint">Vuốt ngang để xem hết các ghế trong hàng.</p>
+      )}
       <div className="seat-chart-scroll">
         <div
           className="seat-chart"
@@ -546,7 +551,7 @@ const SEAT_TYPE_SHORT: Record<SeatMapSeat['seatType'], string> = {
   COUPLE: 'Đôi',
 };
 
-/** Wireframe 06 legend: seat types with prices, then Đã bán · Đang chọn · Đang được giữ. */
+/** Wireframe 06 legend: seat types with prices, then Đã bán, Đang chọn, Đang được giữ. */
 function SeatLegend({ seats }: { seats: SeatMapSeat[] }) {
   return (
     <div className="seat-legend" role="group" aria-label="Chú thích">
@@ -615,7 +620,7 @@ function heldLines(hold: Hold, seats: SeatMapSeat[]): Line[] {
   });
 }
 
-/** "2 Thường × 90.000 đ · 1 VIP × 120.000 đ" (ticket type = seat type, UC07 step 4). */
+/** "2 Thường × 90.000 đ, 1 VIP × 120.000 đ" (ticket type = seat type, UC07 step 4). */
 function breakdown(lines: Line[]): string {
   const groups = new Map<string, { line: Line; count: number }>();
   for (const line of lines) {
@@ -626,7 +631,7 @@ function breakdown(lines: Line[]): string {
   }
   return [...groups.values()]
     .map(({ line, count }) => `${count} ${SEAT_TYPE_SHORT[line.seatType]} × ${vnd(line.price)}`)
-    .join(' · ');
+    .join(', ');
 }
 
 /**

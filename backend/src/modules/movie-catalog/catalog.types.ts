@@ -23,14 +23,16 @@ export type ListMoviesQuery = z.infer<typeof listMoviesQuery>;
 /** Empty query-string values ("?genre=") mean "no filter". */
 const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
 
-/** UC05: keyword (case-insensitive title), genre id, Now Showing / Coming Soon and showtime date. */
+/** UC05: keyword (case-insensitive title), genre id(s), Now Showing / Coming Soon and showtime date. */
 export const searchMoviesQuery = z.object({
   q: z.preprocess(blankToUndefined, z.string().trim().max(100).optional()),
+  // One id or a comma-separated list ("1,3"): a movie matches when it has any of them.
   genre: z.preprocess(
     blankToUndefined,
     z
       .string()
-      .regex(/^[1-9]\d{0,18}$/)
+      .regex(/^[1-9]\d{0,18}(,[1-9]\d{0,18}){0,9}$/)
+      .transform((v) => [...new Set(v.split(','))])
       .optional(),
   ),
   status: z.preprocess(blankToUndefined, z.enum(MOVIE_GROUPS).optional()),
@@ -56,7 +58,8 @@ export const searchMoviesQuery = z.object({
 
 export interface MovieSearchFilters {
   q?: string | undefined;
-  genreId?: string | undefined;
+  /** A movie matches when it has at least one of these genres. */
+  genreIds?: string[] | undefined;
   status?: MovieGroup | undefined;
   /** Cinema-local day, YYYY-MM-DD. */
   date?: string | undefined;

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonText,
+} from '../../shared/components/Skeleton/Skeleton.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import { useAuth } from './AuthContext.js';
 import { headerProfile } from './authApi.js';
@@ -12,23 +17,21 @@ import { isSessionEnded, profileErrorMessage, PROFILE_LOGIN_PATH } from './profi
 import type { Notify, NotifyVariant } from './profileErrors.js';
 import { DistributorStatusNotice } from './StatusNotice.js';
 
-type Tab = 'info' | 'password';
+type Editing = 'info' | 'password' | null;
 
 type Load =
   { state: 'loading' } | { state: 'ready'; profile: Profile } | { state: 'error'; message: string };
-
-const ROLE_LABEL: Record<Profile['role'], string> = {
-  CUSTOMER: 'Khách hàng',
-  DISTRIBUTOR: 'Nhà phân phối',
-  ADMIN: 'Quản trị viên',
-};
 
 /** UC03 Manage Profile for Customer, Distributor and Administrator. Needs a signed-in user. */
 export function ProfilePage() {
   const { updateHeaderProfile } = useAuth();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<Tab>('info');
+  // Which form is open; none while the profile is only being read.
+  const [editing, setEditing] = useState<Editing>(null);
+  const closeForm = useCallback(() => setEditing(null), []);
+  // The place under the title, where the information form puts the member card.
+  const [cardSlot, setCardSlot] = useState<HTMLDivElement | null>(null);
   const [toast, setToast] = useState<{ variant: NotifyVariant; message: string } | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
   const notify: Notify = useCallback((variant, message) => setToast({ variant, message }), []);
@@ -55,14 +58,22 @@ export function ProfilePage() {
 
   if (load.state === 'loading')
     return (
-      <p className="center-note" role="status">
-        Đang tải hồ sơ…
-      </p>
+      <section className="auth-card wide profile-card" aria-labelledby="profile-title">
+        <h1 id="profile-title">Hồ sơ của tôi</h1>
+        <SkeletonRegion label="Đang tải hồ sơ…">
+          <SkeletonBlock
+            height="12rem"
+            className="skeleton-gap"
+            style={{ borderRadius: 'var(--radius-card)' }}
+          />
+          <SkeletonText lines={3} />
+        </SkeletonRegion>
+      </section>
     );
 
   if (load.state === 'error')
     return (
-      <section className="auth-card wide" aria-labelledby="profile-title">
+      <section className="auth-card wide profile-card" aria-labelledby="profile-title">
         <h1 id="profile-title">Hồ sơ của tôi</h1>
         <div className="notice notice-error" role="alert">
           <strong>
@@ -86,9 +97,8 @@ export function ProfilePage() {
   const { profile } = load;
   const status = profile.distributor?.approvalStatus;
   return (
-    <section className="auth-card wide" aria-labelledby="profile-title">
+    <section className="auth-card wide profile-card has-card" aria-labelledby="profile-title">
       <h1 id="profile-title">Hồ sơ của tôi</h1>
-      <p className="profile-role">{ROLE_LABEL[profile.role]}</p>
 
       {status && status !== 'ACTIVE' && (
         <>
@@ -104,41 +114,63 @@ export function ProfilePage() {
         </>
       )}
 
-      <div className="tabs" role="tablist" aria-label="Cài đặt hồ sơ">
-        {(['info', 'password'] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            id={`profile-tab-${t}`}
-            aria-selected={tab === t}
-            aria-controls={`profile-panel-${t}`}
-            className={`tab ${tab === t ? 'is-active' : ''}`}
-            onClick={() => setTab(t)}
-          >
-            {t === 'info' ? 'Thông tin hồ sơ' : 'Đổi mật khẩu'}
-          </button>
-        ))}
+      <div className="member-column" ref={setCardSlot} />
+
+      {editing === null && (
+        <>
+          <ProfileDetails profile={profile} />
+          <div className="checkout-actions">
+            <Button type="button" onClick={() => setEditing('info')}>
+              Chỉnh sửa hồ sơ
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setEditing('password')}>
+              Đổi mật khẩu
+            </Button>
+          </div>
+        </>
+      )}
+      {/* Both forms stay mounted: the information form also draws the card. */}
+      <div hidden={editing !== 'info'}>
+        <ProfileInfoForm
+          profile={profile}
+          onSaved={setProfile}
+          notify={notify}
+          cardSlot={cardSlot}
+          editing={editing === 'info'}
+          onClose={closeForm}
+        />
       </div>
-      {/* Both panels stay mounted so that what has been typed survives a switch of tab. */}
-      <div
-        role="tabpanel"
-        id="profile-panel-info"
-        aria-labelledby="profile-tab-info"
-        hidden={tab !== 'info'}
-      >
-        <ProfileInfoForm profile={profile} onSaved={setProfile} notify={notify} />
-      </div>
-      <div
-        role="tabpanel"
-        id="profile-panel-password"
-        aria-labelledby="profile-tab-password"
-        hidden={tab !== 'password'}
-      >
-        <PasswordSection notify={notify} />
+      <div hidden={editing !== 'password'}>
+        <PasswordSection notify={notify} onClose={closeForm} />
       </div>
 
       {toast && <Toast variant={toast.variant} message={toast.message} onDismiss={dismissToast} />}
     </section>
+  );
+}
+
+/** What the card does not show; the forms show it while they are open. */
+function ProfileDetails({ profile }: { profile: Profile }) {
+  const genres = profile.genreOptions
+    .filter((genre) => profile.preferredGenreIds.includes(genre.id))
+    .map((genre) => genre.name);
+  const rows: [string, string][] = profile.distributor
+    ? [
+        ['Tên công ty / cá nhân', profile.distributor.companyName],
+        ['Mã số thuế', profile.distributor.taxCode],
+      ]
+    : profile.role === 'CUSTOMER'
+      ? [['Thể loại phim yêu thích', genres.join(', ') || 'Chưa chọn']]
+      : [];
+  if (rows.length === 0) return null;
+  return (
+    <dl className="profile-details">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

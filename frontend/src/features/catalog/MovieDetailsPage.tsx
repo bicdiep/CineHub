@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
+import { SkeletonDetail, SkeletonRegion } from '../../shared/components/Skeleton/Skeleton.js';
 import { formatDate, formatDuration, formatPrice } from '../../shared/utils/format.js';
 import { MovieAiSummary } from '../ai/MovieAiSummary.js';
 import { formatsOf, lowestPrice } from './catalogApi.js';
@@ -27,9 +28,9 @@ export function MovieDetailsPage({ movieId }: { movieId: string }) {
     <div className="booking-page details-editorial-page">
       {state.status !== 'ready' && <BackLink to="/" label="Danh sách phim" />}
       {state.status === 'loading' && (
-        <p className="center-note" role="status">
-          Đang tải thông tin phim…
-        </p>
+        <SkeletonRegion label="Đang tải thông tin phim…">
+          <SkeletonDetail />
+        </SkeletonRegion>
       )}
       {state.status === 'error' && (
         <LoadError message="Không thể tải thông tin phim." onRetry={retry} />

@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonRows,
+  SkeletonText,
+} from '../../shared/components/Skeleton/Skeleton.js';
 import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import {
@@ -11,6 +17,7 @@ import {
   formatVnd,
   seatTypeLabel,
 } from '../../shared/utils/format.js';
+import { newUuid } from '../../shared/utils/uuid.js';
 import { BackLink } from '../catalog/MovieDetailsPage.js';
 import { cancelPayment, getPaymentSummary, pay, seatSelectionPath } from './bookingApi.js';
 import type { PaymentMethod, PaymentSummary } from './bookingApi.js';
@@ -59,9 +66,12 @@ export function CheckoutPage({ holdId }: { holdId: string }) {
     return (
       <div className="booking-page">
         <StepIndicator current={4} />
-        <p className="center-note" role="status">
-          Đang tải thông tin thanh toán…
-        </p>
+        <SkeletonRegion label="Đang tải thông tin thanh toán…">
+          <SkeletonBlock height="1.75rem" width="65%" className="skeleton-gap" />
+          <SkeletonText lines={3} />
+          <SkeletonRows rows={3} height="3.5rem" />
+          <SkeletonBlock height="var(--btn-height-lg)" width="100%" />
+        </SkeletonRegion>
       </div>
     );
   if (load.state === 'blocked')
@@ -104,8 +114,8 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
   const [toast, setToast] = useState<string | null>(null);
   // One key per page and operation: a double click or a retry after a lost response replays
   // the stored outcome on the server instead of creating a second booking.
-  const [payKey] = useState(() => crypto.randomUUID());
-  const [cancelKey] = useState(() => crypto.randomUUID());
+  const [payKey] = useState(() => newUuid());
+  const [cancelKey] = useState(() => newUuid());
   const remaining = useCountdown(summary.expiresAt, summary.serverTime);
   const expired = remaining === 0;
   const backToSeats = seatSelectionPath(summary.showtimeId);
@@ -127,7 +137,7 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
   useEffect(() => {
     if (!expired || submitting || ended || expiryHandled.current) return;
     expiryHandled.current = true;
-    void releaseHold(summary.holdId, crypto.randomUUID())
+    void releaseHold(summary.holdId, newUuid())
       .catch(() => undefined)
       // Only if the customer is still on this page (they may have left meanwhile).
       .then(() => mounted.current && navigate(seatsWithHold, true));
@@ -212,7 +222,7 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
 
         <p className="checkout-movie">{summary.movieTitle}</p>
         <p className="checkout-meta">
-          {formatShowtime(summary.startTime)} · {roomLabel(summary.roomName)} ({summary.screenType})
+          {formatShowtime(summary.startTime)}, {roomLabel(summary.roomName)} ({summary.screenType})
         </p>
 
         <p
@@ -227,7 +237,7 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
           {summary.items.map((item) => (
             <li key={item.seatId}>
               <span>
-                Ghế {item.seatLabel} · {seatTypeLabel(item.seatType)}
+                Ghế {item.seatLabel}, {seatTypeLabel(item.seatType)}
               </span>
               <span>{formatVnd(item.unitPrice)}</span>
             </li>

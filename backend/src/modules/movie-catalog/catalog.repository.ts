@@ -92,7 +92,7 @@ export class PgCatalogRepository implements CatalogRepository {
   }
 
   /**
-   * UC05: keyword + genre + status + showtime date. Every user value is a bound parameter; only the
+   * UC05: keyword + genre(s) + status + showtime date. Every user value is a bound parameter; only the
    * fixed SQL fragments below are concatenated. $1 is always "now".
    */
   async searchMovies(filters: MovieSearchFilters, limit: number, offset: number, asOf: Date) {
@@ -104,10 +104,10 @@ export class PgCatalogRepository implements CatalogRepository {
       const escaped = filters.q.replace(/[\\%_]/g, (c) => `\\${c}`);
       conditions.push(`m.title ILIKE ${bind(`%${escaped}%`)} ESCAPE '\\'`);
     }
-    if (filters.genreId) {
+    if (filters.genreIds?.length) {
       conditions.push(
         `EXISTS (SELECT 1 FROM movie_genres mg
-                  WHERE mg.movie_id = m.id AND mg.genre_id = ${bind(filters.genreId)}::bigint)`,
+                  WHERE mg.movie_id = m.id AND mg.genre_id = ANY(${bind(filters.genreIds)}::bigint[]))`,
       );
     }
     if (filters.status) conditions.push(GROUP_FILTER[filters.status]);

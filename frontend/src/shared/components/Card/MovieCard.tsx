@@ -121,7 +121,7 @@ export function MovieCard({ movie }: { movie: MovieCardData }) {
         <p className="movie-card-meta">{movie.genres.join(', ') || 'Chưa phân loại'}</p>
         <p className="movie-card-meta">
           {formatDuration(movie.durationMin)}
-          {comingSoon && ` · Khởi chiếu ${formatDate(movie.releaseDate)}`}
+          {comingSoon && `, Khởi chiếu ${formatDate(movie.releaseDate)}`}
         </p>
         <div className="movie-card-actions">
           <Link to={detailsPath} className="btn btn-outline btn-compact">

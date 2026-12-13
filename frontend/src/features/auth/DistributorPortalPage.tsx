@@ -391,7 +391,7 @@ export function DistributorPortalPage() {
       <header className="portal-header">
         <div className="portal-command-bar">
           <div className="portal-command-title">
-            <h1 className="page-title">Cổng Nhà phân phối</h1>
+            <h1 className="page-title">Cổng Nhà phát hành</h1>
             <p className="page-tagline">
               Quản lý hồ sơ phim, yêu cầu suất chiếu và theo dõi trạng thái phê duyệt.
             </p>
@@ -823,7 +823,7 @@ export function DistributorPortalPage() {
                           </div>
                           <div className="sr-request-meta">
                             <span className="sr-meta-item">
-                              {formatViDate(req.dateFrom)} – {formatViDate(req.dateTo)}
+                              {formatViDate(req.dateFrom)} - {formatViDate(req.dateTo)}
                             </span>
                             <span className="sr-meta-item sr-tabular">
                               {req.showingsPerDay} suất/ngày
@@ -871,7 +871,7 @@ export function DistributorPortalPage() {
                           {(req.reviewedByName || req.reviewedAt) && (
                             <p className="sr-request-reviewer">
                               {req.reviewedByName ? `Người duyệt: ${req.reviewedByName}` : ''}
-                              {req.reviewedByName && req.reviewedAt ? ' — ' : ''}
+                              {req.reviewedByName && req.reviewedAt ? ', ' : ''}
                               {req.reviewedAt
                                 ? `Ngày duyệt: ${formatViDateTime(req.reviewedAt)}`
                                 : ''}

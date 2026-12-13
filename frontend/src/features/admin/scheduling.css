@@ -199,13 +199,19 @@
   background: #f8fcff;
   color: var(--color-text-main);
   box-shadow: 0 24px 80px #102e4b45;
-  overflow-y: auto;
+  /* The dialog itself never scrolls: the header and actions stay put and only the body scrolls. */
+  overflow: hidden;
+}
+.schedule-change-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 .schedule-change-dialog::backdrop {
   background: #10273880;
   backdrop-filter: blur(4px);
 }
 .schedule-change-header {
+  flex: none;
   padding: 24px 28px 18px;
   border-bottom: 1px solid var(--color-border-subtle);
 }
@@ -220,7 +226,12 @@
   color: var(--color-text-secondary);
 }
 .schedule-change-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 24px 28px;
+  overflow-y: auto;
+  /* The scrollbar shows only while the content overflows and sits inside the body. */
+  scrollbar-gutter: auto;
 }
 .schedule-current-summary {
   padding: 16px;
@@ -248,8 +259,7 @@
   background: #effbff;
 }
 .schedule-change-actions {
-  position: sticky;
-  bottom: 0;
+  flex: none;
   display: flex;
   justify-content: space-between;
   gap: 16px;

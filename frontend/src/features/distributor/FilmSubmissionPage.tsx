@@ -146,13 +146,13 @@ export function FilmSubmissionPage({ movieId }: Props) {
               >
                 <path d="m15 18-6-6 6-6" />
               </svg>
-              <span>Cổng Nhà phân phối</span>
+              <span>Cổng Nhà phát hành</span>
             </Link>
             <h1 className="page-title">Gửi phim mới</h1>
           </header>
           {status && <DistributorStatusNotice status={status} />}
           <p className="distributor-note">
-            Chỉ tài khoản Nhà phân phối đã được quản trị viên phê duyệt mới có thể lưu nháp hoặc gửi
+            Chỉ tài khoản Nhà phát hành đã được quản trị viên phê duyệt mới có thể lưu nháp hoặc gửi
             hồ sơ phim.
           </p>
         </div>
@@ -268,7 +268,7 @@ export function FilmSubmissionPage({ movieId }: Props) {
             >
               <path d="m15 18-6-6 6-6" />
             </svg>
-            <span>Cổng Nhà phân phối</span>
+            <span>Cổng Nhà phát hành</span>
           </Link>
           <h1 className="page-title">{movieId ? 'Chỉnh sửa hồ sơ phim' : 'Gửi phim mới'}</h1>
           <p className="page-tagline">
@@ -290,7 +290,7 @@ export function FilmSubmissionPage({ movieId }: Props) {
               {loadError}
             </p>
             <Button type="button" variant="outline" onClick={() => navigate('/distributor')}>
-              Quay lại Cổng Nhà phân phối
+              Quay lại Cổng Nhà phát hành
             </Button>
           </div>
         )}

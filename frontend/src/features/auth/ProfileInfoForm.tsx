@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { FilterChip } from '../../shared/components/Chip/FilterChip.js';
 import { TextField } from '../../shared/components/Input/TextField.js';
 import { AvatarPicker } from './AvatarPicker.js';
 import type { AvatarChange } from './AvatarPicker.js';
-import { removeAvatar, updateProfile, uploadAvatar } from './profileApi.js';
+import { MemberCard } from './MemberCard.js';
+import { avatarSrc, removeAvatar, updateProfile, uploadAvatar } from './profileApi.js';
 import type { Profile, ProfileChanges } from './profileApi.js';
 import {
   invalidFields,
@@ -44,10 +46,17 @@ export function ProfileInfoForm({
   profile,
   onSaved,
   notify,
+  cardSlot,
+  editing,
+  onClose,
 }: {
   profile: Profile;
   onSaved: (profile: Profile) => void;
   notify: Notify;
+  cardSlot: HTMLElement | null;
+  /** False while the profile is only being read: the avatar buttons are hidden. */
+  editing: boolean;
+  onClose: () => void;
 }) {
   const customer = profile.role === 'CUSTOMER';
   const distributor = profile.role === 'DISTRIBUTOR';
@@ -145,6 +154,7 @@ export function ProfileInfoForm({
       chooseAvatar(KEEP);
       onSaved(next);
       notify('success', PROFILE_MSG.profileUpdated);
+      onClose();
     } catch (err) {
       if (isSessionEnded(err)) return navigate(PROFILE_LOGIN_PATH, true);
       // UC03 A1: the avatar change is cancelled and the previous avatar is kept.
@@ -159,110 +169,142 @@ export function ProfileInfoForm({
 
   return (
     <form onSubmit={onSubmit} noValidate aria-labelledby="profile-info-title">
-      <h2 id="profile-info-title" className="profile-section-title">
-        {distributor ? 'Thông tin nhà phân phối' : 'Thông tin cá nhân'}
-      </h2>
-      <AvatarPicker
-        profile={profile}
-        change={avatar}
-        error={avatarError}
-        disabled={busy}
-        onChange={chooseAvatar}
-        onInvalid={setAvatarError}
-      />
-      {!distributor && (
-        <TextField
-          label={admin ? 'Tên hiển thị' : 'Họ và tên'}
-          autoComplete="name"
-          value={form.fullName}
-          error={errors.fullName}
-          onChange={set('fullName')}
-        />
-      )}
-      {distributor && profile.distributor && (
-        <>
-          <TextField
-            label="Tên công ty / cá nhân"
-            value={profile.distributor.companyName}
-            readOnly
-            onChange={() => undefined}
-          />
-          <TextField
-            label="Người đại diện"
-            value={form.representativeName}
-            error={errors.representativeName}
-            onChange={set('representativeName')}
-          />
-        </>
-      )}
-      <TextField
-        label="Email"
-        type="email"
-        value={profile.email}
-        readOnly
-        aria-describedby="profile-email-hint"
-        onChange={() => undefined}
-      />
-      <p id="profile-email-hint" className="field-hint profile-hint-tight">
-        Email là tên đăng nhập nên không thể thay đổi.
-      </p>
-      {!admin && (
-        <TextField
-          label={distributor ? 'Số điện thoại công ty' : 'Số điện thoại'}
-          type="tel"
-          autoComplete="tel"
-          inputMode="numeric"
-          maxLength={12}
-          value={form.phone}
-          error={errors.phone}
-          onChange={(v) => set('phone')(formatPhone(v))}
-        />
-      )}
-      {distributor && profile.distributor && (
-        <>
-          <TextField
-            label="Mã số thuế"
-            value={profile.distributor.taxCode}
-            readOnly
-            aria-describedby="profile-tax-hint"
-            onChange={() => undefined}
-          />
-          <p id="profile-tax-hint" className="field-hint profile-hint-tight">
-            Mã số thuế không thể tự thay đổi trên biểu mẫu này. Liên hệ Quản trị viên nếu cần.
-          </p>
-        </>
-      )}
-      {customer && (
-        <fieldset className="genre-picker">
-          <legend>Thể loại phim yêu thích (không bắt buộc)</legend>
-          <p className="field-hint">
-            Chúng tôi dùng các thể loại này để gợi ý phim phù hợp với bạn.
-          </p>
-          {profile.genreOptions.length === 0 ? (
-            <p className="field-hint">Hiện chưa có thể loại nào để chọn.</p>
-          ) : (
-            <div className="chip-row">
-              {profile.genreOptions.map((genre) => (
-                <FilterChip
-                  key={genre.id}
-                  active={genres.includes(genre.id)}
-                  onClick={() => toggleGenre(genre.id)}
-                >
-                  {genre.name}
-                </FilterChip>
-              ))}
-            </div>
+      <fieldset className="auth-fields" disabled={busy}>
+        <h2 id="profile-info-title" className="profile-section-title">
+          {distributor ? 'Thông tin nhà phát hành' : 'Thông tin cá nhân'}
+        </h2>
+        {/* Outside the form on screen, but its values and the chosen avatar stay here. */}
+        {cardSlot &&
+          createPortal(
+            <>
+              <MemberCard
+                role={profile.role}
+                name={distributor ? form.representativeName : form.fullName}
+                email={profile.email}
+                phone={admin ? '' : form.phone}
+                avatar={
+                  avatar.kind === 'replace'
+                    ? avatar.previewUrl
+                    : avatar.kind === 'keep' && profile.avatarVersion
+                      ? avatarSrc(profile.avatarVersion)
+                      : null
+                }
+              />
+              {editing && (
+                <AvatarPicker
+                  profile={profile}
+                  change={avatar}
+                  error={avatarError}
+                  disabled={busy}
+                  onChange={chooseAvatar}
+                  onInvalid={setAvatarError}
+                />
+              )}
+            </>,
+            cardSlot,
           )}
-        </fieldset>
-      )}
-      <div className="checkout-actions">
-        <Button type="submit" loading={busy} disabled={!dirty}>
-          Lưu thay đổi
-        </Button>
-        <Button type="button" variant="outline" disabled={busy || !dirty} onClick={reset}>
-          Hủy thay đổi
-        </Button>
-      </div>
+        {!distributor && (
+          <TextField
+            label={admin ? 'Tên hiển thị' : 'Họ và tên'}
+            autoComplete="name"
+            value={form.fullName}
+            error={errors.fullName}
+            onChange={set('fullName')}
+          />
+        )}
+        {distributor && profile.distributor && (
+          <>
+            <TextField
+              label="Tên công ty / cá nhân"
+              value={profile.distributor.companyName}
+              readOnly
+              onChange={() => undefined}
+            />
+            <TextField
+              label="Người đại diện"
+              value={form.representativeName}
+              error={errors.representativeName}
+              onChange={set('representativeName')}
+            />
+          </>
+        )}
+        <TextField
+          label="Email"
+          type="email"
+          value={profile.email}
+          readOnly
+          aria-describedby="profile-email-hint"
+          onChange={() => undefined}
+        />
+        <p id="profile-email-hint" className="field-hint profile-hint-tight">
+          Email là tên đăng nhập nên không thể thay đổi.
+        </p>
+        {!admin && (
+          <TextField
+            label={distributor ? 'Số điện thoại công ty' : 'Số điện thoại'}
+            type="tel"
+            autoComplete="tel"
+            inputMode="numeric"
+            maxLength={12}
+            value={form.phone}
+            error={errors.phone}
+            onChange={(v) => set('phone')(formatPhone(v))}
+          />
+        )}
+        {distributor && profile.distributor && (
+          <>
+            <TextField
+              label="Mã số thuế"
+              value={profile.distributor.taxCode}
+              readOnly
+              aria-describedby="profile-tax-hint"
+              onChange={() => undefined}
+            />
+            <p id="profile-tax-hint" className="field-hint profile-hint-tight">
+              Mã số thuế không thể tự thay đổi trên biểu mẫu này. Liên hệ Quản trị viên nếu cần.
+            </p>
+          </>
+        )}
+        {customer && (
+          <fieldset className="genre-picker">
+            <legend>Thể loại phim yêu thích (không bắt buộc)</legend>
+            <p className="field-hint">
+              Chúng tôi dùng các thể loại này để gợi ý phim phù hợp với bạn.
+            </p>
+            {profile.genreOptions.length === 0 ? (
+              <p className="field-hint">Hiện chưa có thể loại nào để chọn.</p>
+            ) : (
+              <div className="chip-row">
+                {profile.genreOptions.map((genre) => (
+                  <FilterChip
+                    key={genre.id}
+                    active={genres.includes(genre.id)}
+                    onClick={() => toggleGenre(genre.id)}
+                  >
+                    {genre.name}
+                  </FilterChip>
+                ))}
+              </div>
+            )}
+          </fieldset>
+        )}
+        <div className="checkout-actions">
+          <Button type="submit" loading={busy} disabled={!dirty}>
+            Lưu thay đổi
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              reset();
+              onClose();
+            }}
+          >
+            Hủy
+          </Button>
+        </div>
+      </fieldset>
     </form>
   );
 }

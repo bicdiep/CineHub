@@ -1787,7 +1787,7 @@
   max-width: 212px;
 }
 .details-poster-frame {
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-modal);
   overflow: hidden;
   background: var(--color-bg-surface);
   box-shadow:
@@ -1826,7 +1826,7 @@ img.details-editorial-poster {
 .details-trailer-note {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-input);
   background: var(--color-warning-bg);
   border: 1px solid var(--color-warning-border);
   color: var(--color-warning-text);
@@ -2046,7 +2046,7 @@ img.details-editorial-poster {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-bg-surface);
   border: 1.5px solid var(--color-border-subtle);
   box-shadow: var(--shadow-card);
@@ -2083,7 +2083,7 @@ img.details-editorial-poster {
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-input);
   background: var(--color-warning-bg);
   border: 1px solid var(--color-warning-border);
   color: var(--color-warning-text);
@@ -2262,7 +2262,7 @@ img.details-editorial-poster {
   min-height: 44px;
   padding: 0;
   border: 1.5px solid rgba(255, 255, 255, 0.85);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: rgba(255, 255, 255, 0.65);
   cursor: pointer;
@@ -2354,7 +2354,7 @@ img.details-editorial-poster {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1.5px solid rgba(255, 255, 255, 0.9);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-modal);
   color: var(--color-text-deep);
   padding: var(--space-4) var(--space-5) var(--space-5);
 }
@@ -2404,7 +2404,7 @@ img.details-editorial-poster {
   gap: 2px;
   min-height: 56px;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-input);
   border: 1.5px solid var(--color-border-subtle);
   background: var(--color-bg-subtle);
   text-decoration: none;
@@ -2448,7 +2448,7 @@ img.details-editorial-poster {
 .details-lightbox-card {
   width: 100%;
   max-width: 720px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-modal);
   overflow: hidden;
   background: #0a2568;
   border: 1px solid rgba(255, 255, 255, 0.25);
@@ -2526,4 +2526,50 @@ img.details-editorial-poster {
   .details-gallery-item:hover .details-gallery-img {
     transform: none;
   }
+}
+
+/* SCRUM-147: movie details (UC06) and the AI summary (UC22).
+   The text used to sit straight on the poster backdrop, which on a phone is far above it and
+   left white text on pale blue. A dark glass panel keeps it readable on any poster. */
+.details-copy-col {
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-text-deep) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: var(--shadow-modal);
+}
+@media (min-width: 768px) {
+  .details-copy-col {
+    padding: var(--space-6);
+  }
+}
+.details-info-glass {
+  text-shadow: none;
+}
+
+/* The AI button names itself instead of waiting for a hover that a phone never gives. */
+.details-ai-btn {
+  width: auto;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-4);
+  gap: var(--space-2);
+}
+.details-ai-tooltip {
+  position: static;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .details-ai-btn:hover:not(:disabled) .details-ai-tooltip {
+    transform: none;
+  }
+}
+.details-ai-btn:focus-visible:not(:disabled) .details-ai-tooltip {
+  transform: none;
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
@@ -16,6 +16,8 @@ const SERVER_MESSAGES: Record<string, string> = {
   NETWORK_ERROR: 'Không thể kết nối máy chủ. Vui lòng thử lại.',
 };
 
+const REGISTERED_NOTICE_MS = 5000;
+
 export function LoginPage({ registered = false }: { registered?: boolean }) {
   const { signIn } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -23,10 +25,20 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
   const [errors, setErrors] = useState<Errors<typeof form>>({});
   const [serverError, setServerError] = useState('');
   const [busy, setBusy] = useState(false);
+  // The "registered" notice is a one-off confirmation: it fades away after a few seconds
+  // instead of staying for as long as the ?registered=1 address is open.
+  const [registeredDismissed, setRegisteredDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!registered) return;
+    const timer = window.setTimeout(() => setRegisteredDismissed(true), REGISTERED_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [registered]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setServerError('');
+    setRegisteredDismissed(true);
     const v = validateLogin(form);
     setErrors(v);
     if (Object.keys(v).length > 0) return;
@@ -64,7 +76,7 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
   const nextParam = safeNextPath(new URLSearchParams(window.location.search).get('next'));
 
   return (
-    <section className="auth-card">
+    <section className="auth-card auth-entry">
       <h1>Đăng nhập</h1>
       {nextParam && !registered && (
         <p className="notice notice-info" role="status">
@@ -75,7 +87,7 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
               : 'Vui lòng đăng nhập để tiếp tục đặt vé.'}
         </p>
       )}
-      {registered && (
+      {registered && !registeredDismissed && (
         <p className="notice notice-success" role="status">
           <span aria-hidden="true">✓ </span>Đăng ký thành công. Vui lòng đăng nhập.
         </p>
@@ -87,33 +99,35 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
         </p>
       )}
       <form onSubmit={onSubmit} noValidate>
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          spellCheck={false}
-          value={form.email}
-          error={errors.email}
-          onChange={(email) => setForm({ ...form, email })}
-        />
-        <PasswordField
-          label="Mật khẩu"
-          autoComplete="current-password"
-          value={form.password}
-          error={errors.password}
-          onChange={(password) => setForm({ ...form, password })}
-        />
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
+        <fieldset className="auth-fields" disabled={busy}>
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            spellCheck={false}
+            value={form.email}
+            error={errors.email}
+            onChange={(email) => setForm({ ...form, email })}
           />
-          Ghi nhớ đăng nhập
-        </label>
-        <Button type="submit" loading={busy}>
-          Đăng nhập
-        </Button>
+          <PasswordField
+            label="Mật khẩu"
+            autoComplete="current-password"
+            value={form.password}
+            error={errors.password}
+            onChange={(password) => setForm({ ...form, password })}
+          />
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+            />
+            Ghi nhớ đăng nhập
+          </label>
+          <Button type="submit" loading={busy}>
+            Đăng nhập
+          </Button>
+        </fieldset>
       </form>
       <p className="auth-alt">
         Chưa có tài khoản? <Link to="/register">Đăng ký</Link>

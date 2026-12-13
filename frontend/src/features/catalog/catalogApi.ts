@@ -72,7 +72,7 @@ export interface Genre {
 
 export interface SearchCriteria {
   q: string;
-  genre: string; // genre id, '' = any
+  genres: string[]; // genre ids, [] = any; a movie matches when it has any of them
   status: MovieGroup | ''; // '' = both
   date: string; // YYYY-MM-DD, '' = any
 }
@@ -85,7 +85,7 @@ export function searchMovies(
 ): Promise<MoviePage> {
   const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (criteria.q.trim()) query.set('q', criteria.q.trim());
-  if (criteria.genre) query.set('genre', criteria.genre);
+  if (criteria.genres.length) query.set('genre', criteria.genres.join(','));
   if (criteria.status) query.set('status', criteria.status);
   if (criteria.date) query.set('date', criteria.date);
   return apiRequest<MoviePage>(`/movies/search?${query.toString()}`);

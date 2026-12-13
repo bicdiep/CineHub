@@ -329,3 +329,34 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* SCRUM-147: a long chart title wraps inside its own space, so the chart type buttons always stay
+   on the right of the title (same place in every panel) instead of dropping below it. */
+.revenue-panel .portal-section-head {
+  flex-wrap: nowrap;
+}
+.revenue-panel .portal-section-head h2 {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+.revenue-panel .portal-section-head .portal-tabs {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+/* Page controls under a long breakdown table. */
+.revenue-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.revenue-pagination-info {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}

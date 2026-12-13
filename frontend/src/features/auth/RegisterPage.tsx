@@ -69,7 +69,7 @@ export function RegisterPage() {
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
       if (code === 'EMAIL_ALREADY_REGISTERED' || code === 'TAX_CODE_ALREADY_REGISTERED') {
-        // UC01 A1 – 'Duplicate Email or Tax Code'
+        // UC01 A1 - 'Duplicate Email or Tax Code'
         setServerError(
           code === 'EMAIL_ALREADY_REGISTERED'
             ? 'Email đã được đăng ký.'
@@ -89,18 +89,20 @@ export function RegisterPage() {
 
   if (pendingDone)
     return (
-      <section className="auth-card">
+      <section className="auth-card auth-entry">
         <h1>Đăng ký thành công</h1>
         <p className="notice notice-success" role="status">
           <span aria-hidden="true">✓ </span>Hồ sơ của bạn đang chờ Quản trị viên phê duyệt. Bạn có
           thể đăng nhập sau khi được duyệt.
         </p>
-        <Link to="/login">Đến trang đăng nhập</Link>
+        <Link to="/login" className="btn btn-primary">
+          Đến trang đăng nhập
+        </Link>
       </section>
     );
 
   return (
-    <section className="auth-card">
+    <section className="auth-card auth-entry">
       <h1>Đăng ký</h1>
       <div className="tabs" role="tablist" aria-label="Loại tài khoản">
         {(['CUSTOMER', 'DISTRIBUTOR'] as const).map((t) => (
@@ -109,10 +111,11 @@ export function RegisterPage() {
             type="button"
             role="tab"
             aria-selected={tab === t}
+            disabled={busy}
             className={`tab ${tab === t ? 'is-active' : ''}`}
             onClick={() => switchTab(t)}
           >
-            {t === 'CUSTOMER' ? 'Khách hàng' : 'Nhà phân phối'}
+            {t === 'CUSTOMER' ? 'Khách hàng' : 'Nhà phát hành'}
           </button>
         ))}
       </div>
@@ -123,71 +126,73 @@ export function RegisterPage() {
         </p>
       )}
       <form onSubmit={onSubmit} noValidate>
-        <TextField
-          label="Họ và tên"
-          autoComplete="name"
-          value={form.fullName}
-          error={errors.fullName}
-          onChange={set('fullName')}
-        />
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={form.email}
-          error={errors.email}
-          onChange={set('email')}
-        />
-        <TextField
-          label="Số điện thoại"
-          type="tel"
-          autoComplete="tel"
-          inputMode="numeric"
-          maxLength={12}
-          value={form.phone}
-          error={errors.phone}
-          onChange={(v) => set('phone')(formatPhone(v))}
-        />
-        {distributor && (
-          <>
-            <TextField
-              label="Tên công ty / cá nhân"
-              value={form.companyName}
-              error={errors.companyName}
-              onChange={set('companyName')}
-            />
-            <TextField
-              label="Người đại diện"
-              value={form.representativeName}
-              error={errors.representativeName}
-              onChange={set('representativeName')}
-            />
-            <TextField
-              label="Mã số thuế"
-              inputMode="numeric"
-              value={form.taxCode}
-              error={errors.taxCode}
-              onChange={set('taxCode')}
-            />
-          </>
-        )}
-        <PasswordField
-          label="Mật khẩu"
-          autoComplete="new-password"
-          value={form.password}
-          error={errors.password}
-          onChange={set('password')}
-        />
-        <PasswordField
-          label="Xác nhận mật khẩu"
-          autoComplete="new-password"
-          value={form.confirmPassword}
-          error={errors.confirmPassword}
-          onChange={set('confirmPassword')}
-        />
-        <Button type="submit" loading={busy}>
-          Đăng ký
-        </Button>
+        <fieldset className="auth-fields" disabled={busy}>
+          <TextField
+            label="Họ và tên"
+            autoComplete="name"
+            value={form.fullName}
+            error={errors.fullName}
+            onChange={set('fullName')}
+          />
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            error={errors.email}
+            onChange={set('email')}
+          />
+          <TextField
+            label="Số điện thoại"
+            type="tel"
+            autoComplete="tel"
+            inputMode="numeric"
+            maxLength={12}
+            value={form.phone}
+            error={errors.phone}
+            onChange={(v) => set('phone')(formatPhone(v))}
+          />
+          {distributor && (
+            <>
+              <TextField
+                label="Tên công ty / cá nhân"
+                value={form.companyName}
+                error={errors.companyName}
+                onChange={set('companyName')}
+              />
+              <TextField
+                label="Người đại diện"
+                value={form.representativeName}
+                error={errors.representativeName}
+                onChange={set('representativeName')}
+              />
+              <TextField
+                label="Mã số thuế"
+                inputMode="numeric"
+                value={form.taxCode}
+                error={errors.taxCode}
+                onChange={set('taxCode')}
+              />
+            </>
+          )}
+          <PasswordField
+            label="Mật khẩu"
+            autoComplete="new-password"
+            value={form.password}
+            error={errors.password}
+            onChange={set('password')}
+          />
+          <PasswordField
+            label="Xác nhận mật khẩu"
+            autoComplete="new-password"
+            value={form.confirmPassword}
+            error={errors.confirmPassword}
+            onChange={set('confirmPassword')}
+          />
+          <Button type="submit" loading={busy}>
+            Đăng ký
+          </Button>
+        </fieldset>
       </form>
       <p className="auth-alt">
         Đã có tài khoản? <Link to="/login">Đăng nhập</Link>

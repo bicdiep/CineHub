@@ -5,6 +5,7 @@ import { AdminRoomsPage } from '../features/admin/AdminRoomsPage.js';
 import { AdminShowtimesPage } from '../features/admin/AdminShowtimesPage.js';
 import { AdminStatisticsPage } from '../features/admin/AdminStatisticsPage.js';
 import { AdminTicketsPage } from '../features/admin/AdminTicketsPage.js';
+import { AuthLayout } from '../features/auth/AuthShowcase.js';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext.js';
 import { DistributorPortalPage } from '../features/auth/DistributorPortalPage.js';
 import { LoginPage } from '../features/auth/LoginPage.js';
@@ -25,12 +26,13 @@ import { ShowtimesPage } from '../features/catalog/ShowtimesPage.js';
 import { FilmSubmissionPage } from '../features/distributor/FilmSubmissionPage.js';
 import { RevenuePage } from '../features/distributor/RevenuePage.js';
 import { ShowtimeRequestPage } from '../features/distributor/ShowtimeRequestPage.js';
+import { SkeletonRegion, SkeletonText } from '../shared/components/Skeleton/Skeleton.js';
 import { Link } from './Link.js';
 import { matchPath, navigate, usePath } from './router.js';
 
 const ROLE_LABELS: Record<'CUSTOMER' | 'DISTRIBUTOR' | 'ADMIN', string> = {
   CUSTOMER: 'Khách hàng',
-  DISTRIBUTOR: 'Nhà phân phối',
+  DISTRIBUTOR: 'Nhà phát hành',
   ADMIN: 'Quản trị viên',
 };
 
@@ -106,7 +108,7 @@ function Header() {
             className={navClass(path.startsWith('/distributor'))}
             aria-current={path.startsWith('/distributor') ? 'page' : undefined}
           >
-            Cổng Nhà phân phối
+            Cổng Nhà phát hành
           </Link>
         )}
         {session?.role === 'ADMIN' && (
@@ -225,16 +227,20 @@ function Header() {
           </div>
         ) : (
           <>
-            <Link
-              to="/login"
-              className={`header-auth-link${path === '/login' ? ' is-active' : ''}`}
-              aria-current={path === '/login' ? 'page' : undefined}
-            >
-              Đăng nhập
-            </Link>
-            <Link to="/register" className="btn btn-primary nav-cta">
-              Đăng ký
-            </Link>
+            {path !== '/login' && (
+              <Link
+                to="/login"
+                className={`header-auth-link${path === '/login' ? ' is-active' : ''}`}
+                aria-current={path === '/login' ? 'page' : undefined}
+              >
+                Đăng nhập
+              </Link>
+            )}
+            {path !== '/register' && (
+              <Link to="/register" className="btn btn-primary nav-cta">
+                Đăng ký
+              </Link>
+            )}
           </>
         )}
       </div>
@@ -299,13 +305,22 @@ function Routes() {
   }, [guarded, session]);
   if (loading)
     return (
-      <p className="center-note" role="status">
-        Đang tải…
-      </p>
+      <SkeletonRegion label="Đang tải…" className="booking-page">
+        <SkeletonText lines={4} />
+      </SkeletonRegion>
     );
   if (path === '/login')
-    return <LoginPage registered={window.location.search.includes('registered=1')} />;
-  if (path === '/register') return <RegisterPage />;
+    return (
+      <AuthLayout key="login" variant="login">
+        <LoginPage registered={window.location.search.includes('registered=1')} />
+      </AuthLayout>
+    );
+  if (path === '/register')
+    return (
+      <AuthLayout key="register" variant="register">
+        <RegisterPage />
+      </AuthLayout>
+    );
   // UC05: search and filter movies (no login needed).
   if (path === '/search' || path === '/search/') return <SearchPage />;
   if (adminRooms) {
@@ -391,7 +406,7 @@ function Footer() {
             )}
             {session?.role === 'DISTRIBUTOR' && (
               <li>
-                <Link to="/distributor">Cổng Nhà phân phối</Link>
+                <Link to="/distributor">Cổng Nhà phát hành</Link>
               </li>
             )}
             {session?.role === 'ADMIN' && (

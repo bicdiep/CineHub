@@ -1,4 +1,4 @@
-/* CH-71: seat map and seat selection (UC07). Layout follows wireframe 06 (Figma "CineHub –
+/* CH-71: seat map and seat selection (UC07). Layout follows wireframe 06 (Figma "CineHub -
    Clickable (PA4)"); colors are design tokens only, see docs/design_rules.md §2. */
 .visually-hidden {
   position: absolute;
@@ -423,4 +423,44 @@
 }
 .seat-timer.is-urgent strong {
   color: var(--color-warning-text);
+}
+
+/* SCRUM-147: UC09 empty history gets the same state as the other lists, with a way forward. */
+.empty-state .btn {
+  margin-top: var(--space-4);
+}
+
+/* SCRUM-147: UC07 a wide room does not fit a phone, so say that the chart scrolls sideways. */
+.seat-scroll-hint {
+  display: none;
+  margin: 0 0 var(--space-2);
+  text-align: center;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+@media (max-width: 479px) {
+  .seat-scroll-hint {
+    display: block;
+  }
+}
+
+/* SCRUM-147: text and buttons no longer touch each other on the booking details and payment screens. */
+.eticket .back-link {
+  margin-bottom: var(--space-4);
+}
+.cancel-action .field-hint,
+.cancel-action .field-error {
+  margin: var(--space-2) 0 0;
+}
+.cancel-panel .profile-section-title {
+  margin-bottom: var(--space-3);
+}
+.cancel-panel > p {
+  margin: 0 0 var(--space-3);
+}
+.cancel-panel .checkout-actions {
+  margin-top: var(--space-5);
+}
+.pay-methods .pay-note {
+  margin-bottom: var(--space-3);
 }

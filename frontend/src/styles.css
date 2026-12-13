@@ -1,7 +1,9 @@
 @import './shared/styles/design-tokens.css';
+@import './shared/components/Skeleton/skeleton.css';
 @import './features/catalog/catalog.css';
 @import './features/ai/suggestions.css';
 @import './features/booking/booking.css';
+@import './features/auth/auth.css';
 @import './features/auth/profile.css';
 @import './features/admin/admin.css';
 @import './features/admin/room-admin.css';
@@ -790,26 +792,34 @@ body {
 .password-wrap input {
   flex: 1;
   min-width: 0;
-  padding-right: 4.5rem;
+  padding-right: var(--touch-target-min);
 }
 
 .password-toggle {
   position: absolute;
   top: 0;
   right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: var(--touch-target-min);
   height: 100%;
   padding: 0 var(--space-3);
-  font: inherit;
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-deep);
+  color: var(--color-text-secondary);
   background: transparent;
   border: 0;
   border-radius: var(--radius-input);
   cursor: pointer;
 }
 
+@media (hover: hover) {
+  .password-toggle:hover {
+    color: var(--color-text-deep);
+  }
+}
+.password-toggle[aria-pressed='true'] {
+  color: var(--color-primary-dark);
+}
 .password-toggle:focus-visible {
   outline: 2px solid var(--color-text-deep);
   outline-offset: -2px;
@@ -1033,6 +1043,15 @@ body {
   font-weight: var(--font-weight-bold);
   transition: color var(--transition-base);
 }
+/* SCRUM-147: with a mouse the 48px touch rows made the link lists look loose; tighten them there. */
+@media (min-width: 768px) and (pointer: fine) {
+  .app-footer-links {
+    gap: 0;
+  }
+  .app-footer-links a {
+    min-height: var(--space-8);
+  }
+}
 @media (hover: hover) {
   .app-footer-links a:hover {
     color: var(--color-primary-dark);
@@ -1147,4 +1166,23 @@ body {
 .cancel-tickets {
   margin: 0 0 var(--space-3);
   padding-left: var(--space-5);
+}
+
+/* SCRUM-147: one dropdown look everywhere. The native arrow sat against the right edge of the box,
+   so it is drawn here (two tokens-coloured triangles) with a proper gap from the edge. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text-secondary) 50%),
+    linear-gradient(135deg, var(--color-text-secondary) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--space-4) - 5px) 50%,
+    calc(100% - var(--space-4)) 50%;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+  padding-right: calc(var(--space-4) * 2 + 10px);
+  text-overflow: ellipsis;
 }

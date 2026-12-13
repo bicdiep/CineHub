@@ -158,7 +158,7 @@ test('searchMovies passes trimmed filters to the repository and blanks mean no f
     pageSize: '5',
   });
   assert.deepEqual(calls[0], [
-    { q: 'dune', genreId: '3', status: 'COMING_SOON', date: '2026-11-20' },
+    { q: 'dune', genreIds: ['3'], status: 'COMING_SOON', date: '2026-11-20' },
     5,
     5,
     NOW,
@@ -168,11 +168,18 @@ test('searchMovies passes trimmed filters to the repository and blanks mean no f
 
   await service.searchMovies({ q: '', genre: '', status: '', date: '' });
   assert.deepEqual(calls[1], [
-    { q: undefined, genreId: undefined, status: undefined, date: undefined },
+    { q: undefined, genreIds: undefined, status: undefined, date: undefined },
     12,
     0,
     NOW,
   ]);
+});
+
+test('searchMovies accepts several genres, ignoring repeats (UC05)', async () => {
+  const { repo, calls } = fakeRepo();
+  const service = new CatalogService(repo, () => NOW);
+  await service.searchMovies({ genre: '2,5,2' });
+  assert.deepEqual((calls[0]![0] as { genreIds?: string[] }).genreIds, ['2', '5']);
 });
 
 test('searchMovies rejects invalid criteria without querying (UC05 A2)', async () => {
@@ -184,6 +191,9 @@ test('searchMovies rejects invalid criteria without querying (UC05 A2)', async (
     { date: 'tomorrow' },
     { genre: 'abc' },
     { genre: '0' },
+    { genre: '1,,2' },
+    { genre: '1,abc' },
+    { genre: '1,2,3,4,5,6,7,8,9,10,11' }, // more than 10
     { status: 'ALL' },
     { q: 'x'.repeat(101) },
     { page: '0' },

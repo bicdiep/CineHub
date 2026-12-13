@@ -37,12 +37,13 @@ const MODES: { key: PeriodMode; label: string }[] = [
 ];
 
 const FIRST_YEAR = 2026;
+const SHOWTIME_PAGE_SIZE = 10;
 
 const vietnamToday = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 const displayDate = (isoDate: string) => isoDate.split('-').reverse().join('/');
-const showtimeText = (iso: string) => formatShowtime(iso).replace(' · ', ' ');
+const showtimeText = (iso: string) => formatShowtime(iso).replace(', ', ' ');
 
 function weekRange(isoDate: string): { from: string; to: string } {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -481,7 +482,7 @@ export function AdminStatisticsPage() {
               Kỳ báo cáo:{' '}
               {report.from === report.to
                 ? displayDate(report.from)
-                : `${displayDate(report.from)} – ${displayDate(report.to)}`}
+                : `${displayDate(report.from)} - ${displayDate(report.to)}`}
               {onlyMovie && `, phim ${onlyMovie.title}`}
               {onlyRoom && `, ${roomLabel(onlyRoom.roomName)}`}
               {chosenShowtime && `, suất ${showtimeText(chosenShowtime.startTime)}`}
@@ -615,6 +616,7 @@ export function AdminStatisticsPage() {
                     <RevenueBreakdown
                       title="Theo suất chiếu"
                       labelHeading="Suất chiếu"
+                      pageSize={SHOWTIME_PAGE_SIZE}
                       rows={report.byShowtime.map((s) => ({
                         ...s,
                         key: s.showtimeId,

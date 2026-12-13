@@ -8,7 +8,7 @@ import { CatalogError } from './catalog.types.js';
  * showtimes (UC04 and UC06 preconditions).
  *
  *   GET /movies?group=NOW_SHOWING|COMING_SOON&page=1&pageSize=12
- *   GET /movies/search?q=&genre=<id>&status=NOW_SHOWING|COMING_SOON&date=YYYY-MM-DD (UC05)
+ *   GET /movies/search?q=&genre=<id>[,<id>...]&status=NOW_SHOWING|COMING_SOON&date=YYYY-MM-DD (UC05)
  *   GET /movies/genres
  *   GET /movies/:id
  *   GET /movies/:id/showtimes

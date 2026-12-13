@@ -1,11 +1,11 @@
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
 
-/** NFR10: `110.000 đ` — period as thousands separator, amounts arrive as BIGINT strings. */
+/** NFR10: `110.000 đ`, period as thousands separator, amounts arrive as BIGINT strings. */
 export function formatVnd(amount: string): string {
   return `${new Intl.NumberFormat('vi-VN').format(BigInt(amount))} đ`;
 }
 
-/** NFR10: `19:30 · 16/11/2026` (24-hour time, DD/MM/YYYY), always in Vietnam time. */
+/** NFR10: `19:30, 16/11/2026` (24-hour time, DD/MM/YYYY), always in Vietnam time. */
 export function formatShowtime(iso: string): string {
   const parts = new Intl.DateTimeFormat('vi-VN', {
     timeZone: TIME_ZONE,
@@ -17,7 +17,7 @@ export function formatShowtime(iso: string): string {
     hourCycle: 'h23',
   }).formatToParts(new Date(iso));
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return `${get('hour')}:${get('minute')} · ${get('day')}/${get('month')}/${get('year')}`;
+  return `${get('hour')}:${get('minute')}, ${get('day')}/${get('month')}/${get('year')}`;
 }
 
 /** 600000 -> `10:00`. */
