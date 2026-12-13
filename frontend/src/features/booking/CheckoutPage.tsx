@@ -11,6 +11,7 @@ import {
   formatVnd,
   seatTypeLabel,
 } from '../../shared/utils/format.js';
+import { newUuid } from '../../shared/utils/uuid.js';
 import { BackLink } from '../catalog/MovieDetailsPage.js';
 import { cancelPayment, getPaymentSummary, pay, seatSelectionPath } from './bookingApi.js';
 import type { PaymentMethod, PaymentSummary } from './bookingApi.js';
@@ -104,8 +105,8 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
   const [toast, setToast] = useState<string | null>(null);
   // One key per page and operation: a double click or a retry after a lost response replays
   // the stored outcome on the server instead of creating a second booking.
-  const [payKey] = useState(() => crypto.randomUUID());
-  const [cancelKey] = useState(() => crypto.randomUUID());
+  const [payKey] = useState(() => newUuid());
+  const [cancelKey] = useState(() => newUuid());
   const remaining = useCountdown(summary.expiresAt, summary.serverTime);
   const expired = remaining === 0;
   const backToSeats = seatSelectionPath(summary.showtimeId);
@@ -127,7 +128,7 @@ function CheckoutForm({ summary }: { summary: PaymentSummary }) {
   useEffect(() => {
     if (!expired || submitting || ended || expiryHandled.current) return;
     expiryHandled.current = true;
-    void releaseHold(summary.holdId, crypto.randomUUID())
+    void releaseHold(summary.holdId, newUuid())
       .catch(() => undefined)
       // Only if the customer is still on this page (they may have left meanwhile).
       .then(() => mounted.current && navigate(seatsWithHold, true));

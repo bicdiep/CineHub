@@ -7,6 +7,7 @@ import { Seat, SeatIcon } from '../../shared/components/Seat/Seat.js';
 import type { SeatStatus } from '../../shared/components/Seat/Seat.js';
 import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { formatDate, formatPrice, roomLabel } from '../../shared/utils/format.js';
+import { newUuid } from '../../shared/utils/uuid.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { LoadError } from '../catalog/LoadError.js';
 import { HOLD_PARAM, checkoutPath, seatSelectionPath } from './bookingPaths.js';
@@ -154,7 +155,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
   // UC07 A2: the 10 minutes are over before payment. The server releases the seats by itself;
   // the release call only makes it immediate (it is idempotent and never touches sold seats).
   const onExpired = useCallback(() => {
-    if (hold) void releaseHold(hold.holdId, crypto.randomUUID()).catch(() => undefined);
+    if (hold) void releaseHold(hold.holdId, newUuid()).catch(() => undefined);
     endHold(EXPIRED_NOTICE);
     refresh();
   }, [hold, endHold, refresh]);
@@ -216,7 +217,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
     // Ignore a double click while the hold request is still in flight.
     if (busy || !map || !selected.length) return;
     const seats = [...selected].sort().join(',');
-    if (holdKey.current?.seats !== seats) holdKey.current = { seats, key: crypto.randomUUID() };
+    if (holdKey.current?.seats !== seats) holdKey.current = { seats, key: newUuid() };
     setBusy(true);
     setNotice(null);
     try {
@@ -263,7 +264,7 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
     setBusy(true);
     setNotice(null);
     try {
-      await releaseHold(hold.holdId, crypto.randomUUID());
+      await releaseHold(hold.holdId, newUuid());
     } catch (error) {
       if (isUnauthenticated(error)) return goToLogin();
       const code = errorCode(error);

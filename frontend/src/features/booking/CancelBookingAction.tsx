@@ -4,6 +4,7 @@ import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import { formatShowtime, formatVnd, seatTypeLabel } from '../../shared/utils/format.js';
+import { newUuid } from '../../shared/utils/uuid.js';
 import { cancelBooking } from './bookingApi.js';
 import type { BookingActionProps } from './bookingExtensions.js';
 import { blockOfError, cancelBlockedMessage, cancelErrorMessage } from './cancelMessages.js';
@@ -57,7 +58,7 @@ export function CancelBookingAction({ booking, reload }: BookingActionProps) {
   }
 
   function open() {
-    key.current = crypto.randomUUID();
+    key.current = newUuid();
     setError('');
     setConfirming(true);
   }
