@@ -27,19 +27,18 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
   const [busy, setBusy] = useState(false);
   // The "registered" notice is a one-off confirmation: it fades away after a few seconds
   // instead of staying for as long as the ?registered=1 address is open.
-  const [showRegistered, setShowRegistered] = useState(registered);
+  const [registeredDismissed, setRegisteredDismissed] = useState(false);
 
   useEffect(() => {
     if (!registered) return;
-    setShowRegistered(true);
-    const timer = window.setTimeout(() => setShowRegistered(false), REGISTERED_NOTICE_MS);
+    const timer = window.setTimeout(() => setRegisteredDismissed(true), REGISTERED_NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [registered]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setServerError('');
-    setShowRegistered(false);
+    setRegisteredDismissed(true);
     const v = validateLogin(form);
     setErrors(v);
     if (Object.keys(v).length > 0) return;
@@ -88,7 +87,7 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
               : 'Vui lòng đăng nhập để tiếp tục đặt vé.'}
         </p>
       )}
-      {registered && showRegistered && (
+      {registered && !registeredDismissed && (
         <p className="notice notice-success" role="status">
           <span aria-hidden="true">✓ </span>Đăng ký thành công. Vui lòng đăng nhập.
         </p>

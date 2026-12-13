@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../../shared/components/Button/Button.js';
 import { formatVnd } from '../../shared/utils/format.js';
 import type { SalesFigures } from './revenueApi.js';
@@ -22,16 +22,17 @@ export function RevenueBreakdown({
   pageSize?: number;
 }) {
   const [page, setPage] = useState(1);
+  // A new report (another range or filter) starts again from the first page.
+  const [seenRows, setSeenRows] = useState(rows);
+  if (seenRows !== rows) {
+    setSeenRows(rows);
+    setPage(1);
+  }
   const totalPages = pageSize ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
   const currentPage = Math.min(page, totalPages);
   const visibleRows = pageSize
     ? rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     : rows;
-
-  // A new report (another range or filter) starts again from the first page.
-  useEffect(() => {
-    setPage(1);
-  }, [rows]);
 
   return (
     <section className="revenue-panel">
