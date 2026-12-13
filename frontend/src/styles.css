@@ -1034,6 +1034,15 @@ body {
   font-weight: var(--font-weight-bold);
   transition: color var(--transition-base);
 }
+/* SCRUM-147: with a mouse the 48px touch rows made the link lists look loose; tighten them there. */
+@media (min-width: 768px) and (pointer: fine) {
+  .app-footer-links {
+    gap: 0;
+  }
+  .app-footer-links a {
+    min-height: var(--space-8);
+  }
+}
 @media (hover: hover) {
   .app-footer-links a:hover {
     color: var(--color-primary-dark);
