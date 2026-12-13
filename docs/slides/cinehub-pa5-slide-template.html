@@ -735,7 +735,7 @@
         presenter: 'Khang',
         layout: 'usecase-map',
         title: 'Mô hình use case: 27 use case trong 4 package',
-        subtitle: 'Ba vai trò dùng chung một package đăng nhập; dịch vụ AI chỉ phản hồi hệ thống (UCS v1.2)'
+        subtitle: '3 vai trò, 4 package, 1 dịch vụ AI bên ngoài (UCS v1.2)'
       },
       {
         num: 10,
@@ -745,21 +745,21 @@
         minutes: '2,5 phút',
         presenter: 'Khang',
         layout: 'flow-cards',
-        title: 'Bốn luồng mang các quy tắc nghiệp vụ chính',
-        subtitle: 'Mỗi luồng kết hợp nhiều trong 27 use case và áp dụng một quy tắc then chốt',
+        title: '4 luồng nghiệp vụ quan trọng nhất',
+        subtitle: 'Mỗi luồng gồm nhiều use case và gắn với một quy tắc',
         flows: [
           { tag: 'UC07 + UC08', title: 'Giữ ghế & thanh toán', color: '#079BEA',
             steps: ['Chọn ghế (tối đa 8)', 'Giữ ghế đếm ngược 10:00', 'Thanh toán (mô phỏng)', 'Vé điện tử QR'],
-            rule: 'UC08 include UC07. Thanh toán và phát hành vé là một bước nguyên tử.' },
+            rule: 'Thanh toán xong là có vé ngay. Không có chuyện trả tiền mà không có vé.' },
           { tag: 'UC11 · UC13 · UC15 · UC16', title: 'Duyệt phim', color: '#0027E8',
             steps: ['Gửi phim', 'Quản trị viên duyệt', 'Duyệt hoặc từ chối + lý do', 'Theo dõi trạng thái'],
-            rule: 'Chỉ tài khoản nhà phân phối ở trạng thái Active mới dùng được các chức năng của cổng.' },
+            rule: 'Chỉ nhà phân phối đã được kích hoạt mới vào được cổng nhà phân phối.' },
           { tag: 'UC19 · UC20 · UC27', title: 'Xếp lịch không trùng phòng', color: '#0369A1',
             steps: ['Xét yêu cầu', 'Chọn phòng & giờ', 'Kiểm tra trùng phòng', 'Suất chiếu được xếp lịch'],
-            rule: 'Giờ kết thúc = giờ bắt đầu + thời lượng + 15 phút dọn phòng. Suất chồng lấn bị từ chối.' },
+            rule: 'Giờ kết thúc = bắt đầu + thời lượng + 15 phút dọn phòng. Suất trùng bị từ chối.' },
           { tag: 'UC22 · UC23', title: 'Trợ lý AI', color: '#CA8A04',
             steps: ['Khách yêu cầu', 'Server gọi AI', 'Kiểm tra kết quả', 'Hiển thị hoặc dự phòng'],
-            rule: 'Nếu AI lỗi, hiển thị tóm tắt gốc hoặc danh sách phim phổ biến. Việc đặt vé không bị chặn.' }
+            rule: 'AI lỗi thì hiện tóm tắt gốc hoặc phim phổ biến. Vẫn đặt vé bình thường.' }
         ]
       },
       {
@@ -770,17 +770,17 @@
         minutes: '2,5 phút',
         presenter: 'Khang',
         layout: 'nfr-cards',
-        title: 'Bốn NFR định hình thiết kế',
+        title: '4 yêu cầu phi chức năng chính',
         subtitle: 'Trích từ tài liệu Vision v1.3',
         nfrs: [
           { id: 'NFR1', name: 'Thiết bị', value: '360 px', prio: 'Cao', color: '#079BEA',
-            points: ['Chrome, Edge, Firefox, Safari', 'Windows, macOS, Android, iOS', 'Responsive từ điện thoại đến máy tính'] },
+            points: ['Chrome, Edge, Firefox, Safari', 'Windows, macOS, Android, iOS', 'Dùng được trên điện thoại và máy tính'] },
           { id: 'NFR3', name: 'Giữ ghế', value: '10 phút', prio: 'Cao', color: '#0027E8',
-            points: ['Một ghế không bao giờ bán hai lần', 'Ghế giữ hết hạn tự động nhả', 'Không có suất chiếu chồng nhau trong một phòng', 'Kiểm thử đồng thời tự động'] },
+            points: ['Mỗi ghế chỉ bán cho một khách', 'Hết thời gian giữ, ghế tự nhả', 'Không trùng suất chiếu trong một phòng', 'Kiểm thử đồng thời tự động'] },
           { id: 'NFR7', name: 'Giới hạn AI', value: '5 / ngày', prio: 'Trung bình', color: '#CA8A04',
-            points: ['5 lượt/khách, 1.000 lượt/hệ thống mỗi ngày', 'Tóm tắt ≤ 150 từ', '3–5 phim gợi ý mỗi danh sách', 'Quá 10 giây thì dùng nội dung thay thế'] },
+            points: ['5 lượt/khách, 1.000 lượt/hệ thống mỗi ngày', 'Tóm tắt ≤ 150 từ', '3–5 phim gợi ý mỗi danh sách', 'Quá 10 giây: hiện nội dung dự phòng'] },
           { id: 'NFR10', name: 'Bản địa hóa', value: 'VI · ₫', prio: 'Thấp', color: '#0369A1',
-            points: ['Giao diện tiếng Việt', 'Ngày theo DD/MM/YYYY', 'Tiền tệ VND (₫)', 'Áp dụng nhất quán ở mọi màn hình'] }
+            points: ['Giao diện tiếng Việt', 'Ngày theo DD/MM/YYYY', 'Tiền tệ VND (₫)', 'Dùng cho mọi màn hình'] }
         ]
       },
       {
@@ -1264,7 +1264,7 @@
                 </div>
                 <div class="rounded-2xl bg-[#FEF9C3] border border-[#FDE047] px-4 py-3">
                   <div class="text-[16px] font-extrabold text-[#020B38]">Dịch vụ AI bên ngoài</div>
-                  <div class="text-[13.5px] font-semibold text-[#713F12]">Actor phụ: chỉ phản hồi hệ thống qua API phía server (UC22, UC23)</div>
+                  <div class="text-[13.5px] font-semibold text-[#713F12]">Actor phụ, gọi qua API từ server (UC22, UC23)</div>
                 </div>
                 <div class="ch-card px-4 py-3 text-[14px] font-semibold text-[#334155] leading-snug">
                   <div class="font-black text-[#0369A1] text-[15px] mb-1">«include»</div>
