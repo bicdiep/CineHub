@@ -28,12 +28,18 @@ function todayLocal(): string {
   }).format(new Date());
 }
 
+/** "1,3" -> ['1', '3']; anything that is not a list of ids is ignored. */
+function readGenreIds(value: string | null): string[] {
+  const ids = (value ?? '').split(',').filter((id) => /^[1-9]\d{0,18}$/.test(id));
+  return [...new Set(ids)].slice(0, 10);
+}
+
 function readCriteria(search: string): SearchCriteria {
   const p = new URLSearchParams(search);
   const status = p.get('status');
   return {
     q: p.get('q') ?? '',
-    genre: /^[1-9]\d*$/.test(p.get('genre') ?? '') ? p.get('genre')! : '',
+    genres: readGenreIds(p.get('genre')),
     status: status === 'ALL' ? '' : status === 'COMING_SOON' ? 'COMING_SOON' : 'NOW_SHOWING',
     date: /^\d{4}-\d{2}-\d{2}$/.test(p.get('date') ?? '') ? p.get('date')! : '',
   };
@@ -42,7 +48,7 @@ function readCriteria(search: string): SearchCriteria {
 function toSearchString(c: SearchCriteria): string {
   const p = new URLSearchParams();
   if (c.q.trim()) p.set('q', c.q);
-  if (c.genre) p.set('genre', c.genre);
+  if (c.genres.length) p.set('genre', c.genres.join(','));
   if (c.status === '') p.set('status', 'ALL');
   else if (c.status === 'COMING_SOON') p.set('status', 'COMING_SOON');
   if (c.date) p.set('date', c.date);
@@ -161,12 +167,22 @@ export function SearchPage() {
   }
 
   const hasCriteria = Boolean(
-    criteria.q.trim() || criteria.genre || criteria.status !== 'NOW_SHOWING' || criteria.date,
+    criteria.q.trim() ||
+    criteria.genres.length > 0 ||
+    criteria.status !== 'NOW_SHOWING' ||
+    criteria.date,
   );
 
-  const activeFilterCount = (criteria.genre ? 1 : 0) + (criteria.date ? 1 : 0);
+  const activeFilterCount = criteria.genres.length + (criteria.date ? 1 : 0);
   const [filtersOpen, setFiltersOpen] = useState(() => activeFilterCount > 0);
-  const selectedGenreName = genres.find((g) => g.id === criteria.genre)?.name;
+  const selectedGenres = genres.filter((g) => criteria.genres.includes(g.id));
+  function toggleGenre(id: string) {
+    update({
+      genres: criteria.genres.includes(id)
+        ? criteria.genres.filter((x) => x !== id)
+        : [...criteria.genres, id],
+    });
+  }
 
   // UC05 A1: tell the person there is nothing to show (once per search, until dismissed).
   const showEmptyToast =
@@ -275,19 +291,20 @@ export function SearchPage() {
           </button>
         </div>
 
-        {(selectedGenreName || criteria.date) && (
+        {(selectedGenres.length > 0 || criteria.date) && (
           <div className="active-filters-strip" aria-label="Bộ lọc đang áp dụng">
-            {selectedGenreName && (
+            {selectedGenres.map((g) => (
               <button
+                key={g.id}
                 type="button"
                 className="active-filter-tag"
-                onClick={() => update({ genre: '' })}
-                aria-label={`Bỏ lọc thể loại ${selectedGenreName}`}
+                onClick={() => toggleGenre(g.id)}
+                aria-label={`Bỏ lọc thể loại ${g.name}`}
               >
-                <span>Thể loại: {selectedGenreName}</span>
+                <span>Thể loại: {g.name}</span>
                 <span aria-hidden="true">✕</span>
               </button>
-            )}
+            ))}
             {criteria.date && (
               <button
                 type="button"
@@ -325,8 +342,8 @@ export function SearchPage() {
                   {genres.map((g) => (
                     <FilterChip
                       key={g.id}
-                      active={criteria.genre === g.id}
-                      onClick={() => update({ genre: criteria.genre === g.id ? '' : g.id })}
+                      active={criteria.genres.includes(g.id)}
+                      onClick={() => toggleGenre(g.id)}
                     >
                       {g.name}
                     </FilterChip>

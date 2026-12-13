@@ -82,7 +82,7 @@ export class CatalogService {
     const asOf = this.clock();
     if (date && date < localDay(asOf)) throw new CatalogError(400, 'VALIDATION_FAILED');
     const { rows, total } = await this.repository.searchMovies(
-      { q, genreId: genre, status, date },
+      { q, genreIds: genre, status, date },
       pageSize,
       (page - 1) * pageSize,
       asOf,
