@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
@@ -16,6 +16,8 @@ const SERVER_MESSAGES: Record<string, string> = {
   NETWORK_ERROR: 'Không thể kết nối máy chủ. Vui lòng thử lại.',
 };
 
+const REGISTERED_NOTICE_MS = 5000;
+
 export function LoginPage({ registered = false }: { registered?: boolean }) {
   const { signIn } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -23,10 +25,21 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
   const [errors, setErrors] = useState<Errors<typeof form>>({});
   const [serverError, setServerError] = useState('');
   const [busy, setBusy] = useState(false);
+  // The "registered" notice is a one-off confirmation: it fades away after a few seconds
+  // instead of staying for as long as the ?registered=1 address is open.
+  const [showRegistered, setShowRegistered] = useState(registered);
+
+  useEffect(() => {
+    if (!registered) return;
+    setShowRegistered(true);
+    const timer = window.setTimeout(() => setShowRegistered(false), REGISTERED_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [registered]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setServerError('');
+    setShowRegistered(false);
     const v = validateLogin(form);
     setErrors(v);
     if (Object.keys(v).length > 0) return;
@@ -75,7 +88,7 @@ export function LoginPage({ registered = false }: { registered?: boolean }) {
               : 'Vui lòng đăng nhập để tiếp tục đặt vé.'}
         </p>
       )}
-      {registered && (
+      {registered && showRegistered && (
         <p className="notice notice-success" role="status">
           <span aria-hidden="true">✓ </span>Đăng ký thành công. Vui lòng đăng nhập.
         </p>
