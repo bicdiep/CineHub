@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
+import { SkeletonDetail, SkeletonRegion } from '../../shared/components/Skeleton/Skeleton.js';
 import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { formatShowtime, formatVnd, roomLabel } from '../../shared/utils/format.js';
 import { getBooking } from './bookingApi.js';
@@ -37,9 +38,9 @@ export function ETicketPage({ bookingId }: { bookingId: string }) {
     return (
       <div className="booking-page">
         <StepIndicator current={5} />
-        <p className="center-note" role="status">
-          Đang tải vé…
-        </p>
+        <SkeletonRegion label="Đang tải vé…">
+          <SkeletonDetail />
+        </SkeletonRegion>
       </div>
     );
   if (load.state === 'error')

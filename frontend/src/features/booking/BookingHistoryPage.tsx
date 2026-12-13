@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import { SkeletonRegion, SkeletonRows } from '../../shared/components/Skeleton/Skeleton.js';
 import { formatShowtime, formatVnd, roomLabel } from '../../shared/utils/format.js';
 import { getMyBookings } from './bookingApi.js';
 import type { BookingListItem } from './bookingApi.js';
@@ -36,9 +37,12 @@ export function BookingHistoryPage() {
 
   if (load.state === 'loading')
     return (
-      <p className="center-note" role="status">
-        Đang tải lịch sử đặt vé…
-      </p>
+      <section className="auth-card wide" aria-labelledby="history-title">
+        <h1 id="history-title">Lịch sử đặt vé</h1>
+        <SkeletonRegion label="Đang tải lịch sử đặt vé…">
+          <SkeletonRows rows={3} height="6rem" />
+        </SkeletonRegion>
+      </section>
     );
 
   return (

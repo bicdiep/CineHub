@@ -26,6 +26,7 @@ import { ShowtimesPage } from '../features/catalog/ShowtimesPage.js';
 import { FilmSubmissionPage } from '../features/distributor/FilmSubmissionPage.js';
 import { RevenuePage } from '../features/distributor/RevenuePage.js';
 import { ShowtimeRequestPage } from '../features/distributor/ShowtimeRequestPage.js';
+import { SkeletonRegion, SkeletonText } from '../shared/components/Skeleton/Skeleton.js';
 import { Link } from './Link.js';
 import { matchPath, navigate, usePath } from './router.js';
 
@@ -304,9 +305,9 @@ function Routes() {
   }, [guarded, session]);
   if (loading)
     return (
-      <p className="center-note" role="status">
-        Đang tải…
-      </p>
+      <SkeletonRegion label="Đang tải…" className="booking-page">
+        <SkeletonText lines={4} />
+      </SkeletonRegion>
     );
   if (path === '/login')
     return (

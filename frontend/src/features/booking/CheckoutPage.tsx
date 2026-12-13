@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonRows,
+  SkeletonText,
+} from '../../shared/components/Skeleton/Skeleton.js';
 import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import {
@@ -60,9 +66,12 @@ export function CheckoutPage({ holdId }: { holdId: string }) {
     return (
       <div className="booking-page">
         <StepIndicator current={4} />
-        <p className="center-note" role="status">
-          Đang tải thông tin thanh toán…
-        </p>
+        <SkeletonRegion label="Đang tải thông tin thanh toán…">
+          <SkeletonBlock height="1.75rem" width="65%" className="skeleton-gap" />
+          <SkeletonText lines={3} />
+          <SkeletonRows rows={3} height="3.5rem" />
+          <SkeletonBlock height="var(--btn-height-lg)" width="100%" />
+        </SkeletonRegion>
       </div>
     );
   if (load.state === 'blocked')

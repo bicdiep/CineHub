@@ -1,4 +1,5 @@
 @import './shared/styles/design-tokens.css';
+@import './shared/components/Skeleton/skeleton.css';
 @import './features/catalog/catalog.css';
 @import './features/ai/suggestions.css';
 @import './features/booking/booking.css';

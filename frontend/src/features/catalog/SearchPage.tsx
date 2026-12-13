@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { navigate, useLocation } from '../../app/router.js';
 import { MovieCard } from '../../shared/components/Card/MovieCard.js';
 import { FilterChip } from '../../shared/components/Chip/FilterChip.js';
+import { MovieGridSkeleton, SkeletonRegion } from '../../shared/components/Skeleton/Skeleton.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import { fetchGenres, searchMovies } from './catalogApi.js';
 import type { Genre, MovieGroup, MovieSummary, SearchCriteria } from './catalogApi.js';
@@ -386,9 +387,9 @@ export function SearchPage() {
         </h2>
 
         {!dateInvalid && current === null && (
-          <p className="center-note" role="status">
-            Đang tìm phim…
-          </p>
+          <SkeletonRegion label="Đang tìm phim…">
+            <MovieGridSkeleton />
+          </SkeletonRegion>
         )}
 
         {!dateInvalid && current?.status === 'error' && (

@@ -5,6 +5,7 @@ import { ApiError } from '../../shared/api/http.js';
 import { Button } from '../../shared/components/Button/Button.js';
 import { Seat, SeatIcon } from '../../shared/components/Seat/Seat.js';
 import type { SeatStatus } from '../../shared/components/Seat/Seat.js';
+import { SeatMapSkeleton, SkeletonRegion } from '../../shared/components/Skeleton/Skeleton.js';
 import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import { formatDate, formatPrice, roomLabel } from '../../shared/utils/format.js';
 import { newUuid } from '../../shared/utils/uuid.js';
@@ -286,9 +287,9 @@ function SeatSelection({ showtimeId }: { showtimeId: string }) {
     return (
       <div className="booking-page">
         <StepIndicator current={3} />
-        <p className="center-note" role="status">
-          Đang tải sơ đồ ghế…
-        </p>
+        <SkeletonRegion label="Đang tải sơ đồ ghế…">
+          <SeatMapSkeleton />
+        </SkeletonRegion>
       </div>
     );
   if (load.status === 'error')

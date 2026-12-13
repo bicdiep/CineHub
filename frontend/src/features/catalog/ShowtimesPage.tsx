@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import { navigate } from '../../app/router.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonRows,
+} from '../../shared/components/Skeleton/Skeleton.js';
 import { StepIndicator } from '../../shared/components/StepIndicator/StepIndicator.js';
 import {
   formatDate,
@@ -27,9 +32,10 @@ export function ShowtimesPage({ movieId }: { movieId: string }) {
       <BackLink to={`/movies/${movieId}`} label="Chi tiết phim" />
       <StepIndicator current={2} />
       {state.status === 'loading' && (
-        <p className="center-note" role="status">
-          Đang tải suất chiếu…
-        </p>
+        <SkeletonRegion label="Đang tải suất chiếu…">
+          <SkeletonBlock height="2rem" width="60%" className="skeleton-gap" />
+          <SkeletonRows rows={4} height="3.5rem" />
+        </SkeletonRegion>
       )}
       {state.status === 'error' && (
         <LoadError message="Không thể tải danh sách suất chiếu." onRetry={retry} />

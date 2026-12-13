@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonText,
+} from '../../shared/components/Skeleton/Skeleton.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import { useAuth } from './AuthContext.js';
 import { headerProfile } from './authApi.js';
@@ -55,9 +60,14 @@ export function ProfilePage() {
     return (
       <section className="auth-card wide profile-card" aria-labelledby="profile-title">
         <h1 id="profile-title">Hồ sơ của tôi</h1>
-        <p className="center-note" role="status">
-          Đang tải hồ sơ…
-        </p>
+        <SkeletonRegion label="Đang tải hồ sơ…">
+          <SkeletonBlock
+            height="12rem"
+            className="skeleton-gap"
+            style={{ borderRadius: 'var(--radius-card)' }}
+          />
+          <SkeletonText lines={3} />
+        </SkeletonRegion>
       </section>
     );
 

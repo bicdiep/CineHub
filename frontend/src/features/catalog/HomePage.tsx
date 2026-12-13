@@ -10,6 +10,7 @@ import { fetchMovies } from './catalogApi.js';
 import type { MovieGroup, MovieSummary } from './catalogApi.js';
 import { SuggestedForYou } from '../ai/SuggestedForYou.js';
 import { LoadError } from './LoadError.js';
+import { MovieGridSkeleton, SkeletonRegion } from '../../shared/components/Skeleton/Skeleton.js';
 
 interface GroupOption {
   value: MovieGroup;
@@ -121,9 +122,9 @@ function MovieGroupList({ group }: { group: GroupOption }) {
       </h2>
 
       {list.status === 'loading' && (
-        <p className="center-note" role="status">
-          Đang tải danh sách phim…
-        </p>
+        <SkeletonRegion label="Đang tải danh sách phim…">
+          <MovieGridSkeleton />
+        </SkeletonRegion>
       )}
 
       {list.status === 'error' && (

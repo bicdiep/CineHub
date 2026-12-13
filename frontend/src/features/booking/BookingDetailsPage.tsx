@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { Button } from '../../shared/components/Button/Button.js';
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonRows,
+  SkeletonText,
+} from '../../shared/components/Skeleton/Skeleton.js';
 import { formatShowtime, formatVnd, roomLabel } from '../../shared/utils/format.js';
 import { getBooking } from './bookingApi.js';
 import type { Booking } from './bookingApi.js';
@@ -36,9 +42,13 @@ export function BookingDetailsPage({ bookingId }: { bookingId: string }) {
 
   if (load.state === 'loading')
     return (
-      <p className="center-note" role="status">
-        Đang tải chi tiết đơn vé…
-      </p>
+      <section className="auth-card wide">
+        <SkeletonRegion label="Đang tải chi tiết đơn vé…">
+          <SkeletonBlock height="1.75rem" width="55%" className="skeleton-gap" />
+          <SkeletonText lines={3} />
+          <SkeletonRows rows={2} height="4rem" />
+        </SkeletonRegion>
+      </section>
     );
 
   if (load.state === 'error')

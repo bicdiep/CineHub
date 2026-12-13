@@ -1,0 +1,98 @@
+/* Loading skeletons (SCRUM-147). Tokens only; motion is switched off for reduced-motion users. */
+.skeleton {
+  display: block;
+  min-height: var(--space-4);
+  border-radius: var(--radius-input);
+  /* A pale blue base that stays visible on the sky-blue page, with a white sweep over it. */
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--color-glass-surface) 50%,
+      transparent 100%
+    )
+    no-repeat color-mix(in srgb, var(--color-primary-light) 38%, var(--color-info-bg));
+  background-size: 60% 100%;
+  background-position: -100% 0;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  to {
+    background-position: 200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+.skeleton-gap {
+  margin-bottom: var(--space-2);
+}
+.skeleton-text {
+  display: grid;
+  gap: var(--space-2);
+}
+.skeleton-card {
+  pointer-events: none;
+}
+.skeleton-card .movie-card-poster {
+  min-height: 0;
+}
+
+.skeleton-detail {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+.skeleton-poster {
+  width: 100%;
+  max-width: 16rem;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-poster);
+}
+.skeleton-detail-body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+@media (min-width: 768px) {
+  .skeleton-detail {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+}
+
+.skeleton-rows {
+  display: grid;
+  gap: var(--space-3);
+}
+.skeleton-row {
+  border-radius: var(--radius-card);
+}
+
+.skeleton-seatmap {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 28rem;
+  margin: 0 auto;
+}
+.skeleton-screen {
+  width: 70%;
+  margin: 0 auto;
+  border-radius: var(--radius-full);
+}
+.skeleton-seat-grid {
+  display: grid;
+  gap: var(--space-2);
+}
+.skeleton-seat {
+  aspect-ratio: 1;
+  min-height: 0;
+  border-radius: var(--radius-seat);
+}
+
+/* Parts stacked one after the other keep a gap between them. */
+.skeleton-text + .skeleton-rows,
+.skeleton-rows + .skeleton {
+  margin-top: var(--space-4);
+}
