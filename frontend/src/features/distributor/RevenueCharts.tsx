@@ -6,7 +6,43 @@ import type { DonutSlice, TrendPoint } from './revenueSlices.js';
 export type TrendKind = 'column' | 'line';
 export type ShareKind = 'pie' | 'column';
 
-const KIND_LABELS = { column: 'Cột', line: 'Đường', pie: 'Bánh' } as const;
+const KIND_LABELS = {
+  column: 'Biểu đồ cột',
+  line: 'Biểu đồ đường',
+  pie: 'Biểu đồ tròn',
+} as const;
+
+/** A small drawing of each chart type; the name stays in aria-label and the tooltip. */
+function KindIcon({ kind }: { kind: keyof typeof KIND_LABELS }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {kind === 'column' && <path d="M5 20V12M12 20V5M19 20v-9" />}
+      {kind === 'line' && (
+        <>
+          <path d="M3 3v18h18" />
+          <path d="M7 15l4-5 3 3 5-6" />
+        </>
+      )}
+      {kind === 'pie' && (
+        <>
+          <path d="M21 12A9 9 0 1 1 12 3v9z" />
+          <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 const percent = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact' });
@@ -46,10 +82,12 @@ function ChartPanel<K extends keyof typeof KIND_LABELS>({
               key={item}
               type="button"
               aria-pressed={kind === item}
-              className={`portal-tab-btn ${kind === item ? 'is-active' : ''}`}
+              aria-label={KIND_LABELS[item]}
+              title={KIND_LABELS[item]}
+              className={`portal-tab-btn portal-tab-icon ${kind === item ? 'is-active' : ''}`}
               onClick={() => onKind(item)}
             >
-              {KIND_LABELS[item]}
+              <KindIcon kind={item} />
             </button>
           ))}
         </div>

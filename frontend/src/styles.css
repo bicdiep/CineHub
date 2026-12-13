@@ -792,26 +792,34 @@ body {
 .password-wrap input {
   flex: 1;
   min-width: 0;
-  padding-right: 4.5rem;
+  padding-right: var(--touch-target-min);
 }
 
 .password-toggle {
   position: absolute;
   top: 0;
   right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: var(--touch-target-min);
   height: 100%;
   padding: 0 var(--space-3);
-  font: inherit;
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-deep);
+  color: var(--color-text-secondary);
   background: transparent;
   border: 0;
   border-radius: var(--radius-input);
   cursor: pointer;
 }
 
+@media (hover: hover) {
+  .password-toggle:hover {
+    color: var(--color-text-deep);
+  }
+}
+.password-toggle[aria-pressed='true'] {
+  color: var(--color-primary-dark);
+}
 .password-toggle:focus-visible {
   outline: 2px solid var(--color-text-deep);
   outline-offset: -2px;

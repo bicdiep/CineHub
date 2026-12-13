@@ -1059,3 +1059,10 @@
   border-color: var(--color-error-border);
   background: var(--color-error-bg);
 }
+
+/* SCRUM-147: the chart type buttons show an icon instead of a word. */
+.portal-tab-btn.portal-tab-icon {
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  padding: 0;
+}
