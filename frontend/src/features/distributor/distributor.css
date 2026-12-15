@@ -1066,3 +1066,35 @@
   min-width: var(--touch-target-min);
   padding: 0;
 }
+.distributor-notifications {
+  padding: var(--space-5) var(--space-6);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.distributor-notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.distributor-notifications-header h2 {
+  margin: 0;
+}
+
+.distributor-notifications-list {
+  display: grid;
+  gap: var(--space-4);
+  padding-inline-start: var(--space-5);
+}
+
+.distributor-notifications-list p {
+  margin-block: var(--space-2);
+}
+
+.distributor-notifications time,
+.distributor-notifications-status {
+  font-size: var(--font-size-caption);
+}

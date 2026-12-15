@@ -368,6 +368,21 @@ describe('SCRUM-146 real migrations / UC26 edit and cancel', { skip: !connection
     const { first, second } = await requestShowtimes();
     const before = await counts();
     await cancel(first.showtimeId);
+    const cancellation = (
+      await pool.query(
+        "SELECT reason,new_value FROM audit_log WHERE entity_type='SHOWTIME' AND entity_id=$1 AND action='CANCEL'",
+        [first.showtimeId],
+      )
+    ).rows[0];
+    assert.equal(cancellation.reason, 'Bảo trì phòng');
+    assert.equal(cancellation.new_value.cancelReason, cancellation.reason);
+    const cancelledNotice = (
+      await pool.query(
+        "SELECT message FROM notifications WHERE type='SHOWTIME_CANCELLED' ORDER BY id DESC LIMIT 1",
+      )
+    ).rows[0].message;
+    assert.match(cancelledNotice, /Test Film.*31\/01\/2099 lúc 10:00.*Room A/);
+    assert.match(cancelledNotice, /Bảo trì phòng/);
     assert.equal(
       (await pool.query('SELECT status FROM showtime_requests WHERE id=$1', [requestId])).rows[0]
         .status,
@@ -387,6 +402,12 @@ describe('SCRUM-146 real migrations / UC26 edit and cancel', { skip: !connection
     await assert.rejects(edit(second.showtimeId, '09:30'), rejects('SHOWTIME_EDIT_REJECTED'));
     assert.deepEqual(await counts(), before);
     await edit(second.showtimeId, '14:30');
+    const editNotice = (
+      await pool.query(
+        "SELECT message FROM notifications WHERE type='SHOWTIME_UPDATED' ORDER BY id DESC LIMIT 1",
+      )
+    ).rows[0].message;
+    assert.match(editNotice, /Test Film.*31\/01\/2099 lúc 14:30.*Room A/);
     assert.equal((await counts()).notifications, before.notifications + 1);
     assert.equal(
       (await pool.query('SELECT status FROM showtime_requests WHERE id=$1', [requestId])).rows[0]
