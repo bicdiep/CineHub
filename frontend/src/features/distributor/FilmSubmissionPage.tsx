@@ -7,6 +7,7 @@ import { Button } from '../../shared/components/Button/Button.js';
 import { FilterChip } from '../../shared/components/Chip/FilterChip.js';
 import { TextField } from '../../shared/components/Input/TextField.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
+import { formatViDateTime } from '../../shared/utils/format.js';
 import {
   createDistributorMovie,
   extractDistributorErrorMessage,
@@ -301,6 +302,17 @@ export function FilmSubmissionPage({ movieId }: Props) {
               <div className="distributor-rejection-banner" role="alert">
                 <h2>Lý do từ chối từ Quản trị viên</h2>
                 <p>{existingMovie.rejectionReason}</p>
+                {(existingMovie.reviewedByName || existingMovie.reviewedAt) && (
+                  <p className="distributor-rejection-meta">
+                    {existingMovie.reviewedByName
+                      ? `Người duyệt: ${existingMovie.reviewedByName}`
+                      : ''}
+                    {existingMovie.reviewedByName && existingMovie.reviewedAt ? ', ' : ''}
+                    {existingMovie.reviewedAt
+                      ? `Ngày duyệt: ${formatViDateTime(existingMovie.reviewedAt)}`
+                      : ''}
+                  </p>
+                )}
               </div>
             )}
 

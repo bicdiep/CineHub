@@ -3,6 +3,7 @@ import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
+import { formatViDateTime } from '../../shared/utils/format.js';
 import {
   extractDistributorErrorMessage,
   fetchOwnMovies,
@@ -43,35 +44,11 @@ function formatViDate(isoDate: string): string {
   return y && m && d ? `${d}/${m}/${y}` : isoDate;
 }
 
-const vnDateTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-function formatViDateTime(isoTimestamp: string): string {
-  const dt = new Date(isoTimestamp);
-  if (Number.isNaN(dt.getTime())) return isoTimestamp;
-  const parts = vnDateTimeFormatter.formatToParts(dt);
-  const get = (t: Intl.DateTimeFormatPartTypes): string =>
-    parts.find((p) => p.type === t)?.value ?? '';
-  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
-}
-
 function formatSlotDateTime(isoTimestamp: string): { date: string; time: string } {
-  const dt = new Date(isoTimestamp);
-  if (Number.isNaN(dt.getTime())) return { date: isoTimestamp.slice(0, 10), time: '' };
-  const parts = vnDateTimeFormatter.formatToParts(dt);
-  const get = (t: Intl.DateTimeFormatPartTypes): string =>
-    parts.find((p) => p.type === t)?.value ?? '';
-  return {
-    date: `${get('day')}/${get('month')}/${get('year')}`,
-    time: `${get('hour')}:${get('minute')}`,
-  };
+  const formatted = formatViDateTime(isoTimestamp);
+  const [date, time] = formatted.split(' ');
+  if (!date || !time) return { date: isoTimestamp.slice(0, 10), time: '' };
+  return { date, time };
 }
 
 function ShowtimeStatusIcon({ status }: { status: ShowtimeRequestStatus }) {
@@ -145,12 +122,12 @@ const STATUS_BADGE: Record<DistributorMovieStatus, { label: string }> = {
   DRAFT: { label: 'Bản nháp' },
   PENDING: { label: 'Chờ duyệt' },
   APPROVED: { label: 'Đã duyệt' },
-  REJECTED: { label: 'Cần chỉnh sửa' },
+  REJECTED: { label: 'Bị từ chối' },
 };
 
 const TAB_ORDER: { key: StatusTab; label: string }[] = [
   { key: 'ALL', label: 'Tất cả' },
-  { key: 'REJECTED', label: 'Cần chỉnh sửa' },
+  { key: 'REJECTED', label: 'Bị từ chối' },
   { key: 'DRAFT', label: 'Bản nháp' },
   { key: 'PENDING', label: 'Chờ duyệt' },
   { key: 'APPROVED', label: 'Đã duyệt' },
@@ -486,13 +463,7 @@ export function DistributorPortalPage() {
                 <button
                   type="button"
                   className="portal-submit-btn"
-                  disabled={approvedMovies.length === 0}
-                  aria-disabled={approvedMovies.length === 0}
-                  onClick={() => {
-                    if (approvedMovies.length > 0) {
-                      navigate('/distributor/showtime-requests/new?from=requests');
-                    }
-                  }}
+                  onClick={() => navigate('/distributor/showtime-requests/new?from=requests')}
                 >
                   <svg className="portal-btn-svg" viewBox="0 0 24 24" aria-hidden="true">
                     <line
@@ -576,10 +547,28 @@ export function DistributorPortalPage() {
                 </div>
               )}
               {!loadingMovies && !loadError && movies && movies.length === 0 && (
-                <p className="distributor-note">
-                  Bạn chưa có hồ sơ phim nào. Nhấn “Gửi hồ sơ phim” ở trên để tạo bản nháp hoặc gửi
-                  duyệt phim mới.
-                </p>
+                <div className="distributor-empty-block">
+                  <p className="distributor-note">
+                    Bạn chưa có hồ sơ phim nào. Nhấn “Gửi hồ sơ phim” để tạo bản nháp hoặc gửi duyệt
+                    phim mới.
+                  </p>
+                  <div className="distributor-empty-actions">
+                    <button
+                      type="button"
+                      className="btn btn-outline distributor-edit-btn"
+                      onClick={() => navigate('/distributor/movies/new')}
+                    >
+                      Gửi hồ sơ phim mới
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline distributor-edit-btn"
+                      onClick={() => navigate('/distributor/showtime-requests/new')}
+                    >
+                      Xin suất chiếu
+                    </button>
+                  </div>
+                </div>
               )}
               {!loadingMovies &&
                 !loadError &&
@@ -632,6 +621,16 @@ export function DistributorPortalPage() {
                           {movie.status === 'REJECTED' && movie.rejectionReason && (
                             <p className="distributor-card-reason" title={movie.rejectionReason}>
                               Lý do: {movie.rejectionReason}
+                            </p>
+                          )}
+
+                          {(movie.reviewedByName || movie.reviewedAt) && (
+                            <p className="sr-request-reviewer">
+                              {movie.reviewedByName ? `Người duyệt: ${movie.reviewedByName}` : ''}
+                              {movie.reviewedByName && movie.reviewedAt ? ', ' : ''}
+                              {movie.reviewedAt
+                                ? `Ngày duyệt: ${formatViDateTime(movie.reviewedAt)}`
+                                : ''}
                             </p>
                           )}
 
@@ -785,15 +784,24 @@ export function DistributorPortalPage() {
                       Chưa có yêu cầu suất chiếu nào. Với các phim đã được duyệt, bạn có thể nhấn
                       “Xin suất chiếu” để đề xuất lịch chiếu với Quản trị viên.
                     </p>
-                    {approvedMovies.length === 0 && (
+                    <div className="distributor-empty-actions">
                       <button
                         type="button"
                         className="btn btn-outline distributor-edit-btn"
-                        onClick={() => navigate('/distributor/movies/new')}
+                        onClick={() => navigate('/distributor/showtime-requests/new?from=requests')}
                       >
-                        Gửi hồ sơ phim mới
+                        Xin suất chiếu
                       </button>
-                    )}
+                      {approvedMovies.length === 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-outline distributor-edit-btn"
+                          onClick={() => navigate('/distributor/movies/new')}
+                        >
+                          Gửi hồ sơ phim mới
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               {!loadingRequests &&

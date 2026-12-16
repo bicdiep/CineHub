@@ -8,6 +8,7 @@ import type { AuthContext } from '../accounts-permissions/accounts.types.js';
 import { summarizeCinemaSales } from '../booking-ticketing/booking-sales.read.js';
 import type {
   AdminTicketDetail,
+  AdminTicketItem,
   AdminTicketsCriteria,
   CinemaSalesCriteria,
 } from '../booking-ticketing/booking-sales.read.js';
@@ -20,31 +21,35 @@ const ACCOUNTS: Record<string, AuthContext> = {
   customer: { userId: '23', jti: 'j-23', role: 'CUSTOMER', distributorStatus: null },
 };
 
-const SAMPLE_DETAIL: AdminTicketDetail = {
+const SAMPLE_ITEM: AdminTicketItem = {
   ticketId: '101',
   bookingId: '55',
   bookingCode: 'CH-BKG-001',
   customerName: 'Nguyễn Văn A',
-  customerEmail: 'a@example.test',
-  customerPhone: '0901234567',
   movieId: '1',
   movieTitle: 'Phim A',
   showtimeId: '10',
   startTime: '2026-12-10T10:00:00.000Z',
-  endTime: '2026-12-10T12:00:00.000Z',
   roomId: '1',
   roomName: 'R1',
   screenType: '2D',
   seatLabel: 'A1',
   seatType: 'STANDARD',
   unitPrice: '85000',
-  bookingTotalAmount: '85000',
   qrCode: 'CH1-abc123',
   status: 'VALID',
-  bookingStatus: 'VALID',
-  ticketStatus: 'VALID',
   paidAt: '2026-12-09T09:00:00.000Z',
   cancelledAt: null,
+};
+
+const SAMPLE_DETAIL: AdminTicketDetail = {
+  ...SAMPLE_ITEM,
+  customerEmail: 'a@example.test',
+  customerPhone: '0901234567',
+  bookingTotalAmount: '85000',
+  bookingStatus: 'VALID',
+  ticketStatus: 'VALID',
+  endTime: '2026-12-10T12:00:00.000Z',
   paymentMethod: 'SIMULATED',
   paymentStatus: 'SUCCESS',
   refund: null,
@@ -78,7 +83,7 @@ describe('UC21 & UC25 Admin Sales and Tickets HTTP routes', () => {
           listAdminTickets: async (criteria) => {
             ticketCalls.push(criteria);
             return {
-              items: [SAMPLE_DETAIL],
+              items: [SAMPLE_ITEM],
               page: criteria.page,
               size: criteria.size,
               totalItems: 1,
@@ -129,6 +134,15 @@ describe('UC21 & UC25 Admin Sales and Tickets HTTP routes', () => {
     const bad = await req('/admin/reports/sales?from=2026-12-08&to=2026-12-01');
     assert.equal(bad.status, 400);
     assert.equal((await bad.json()).error.code, 'INVALID_PERIOD');
+
+    const missingCustom = await req('/admin/reports/sales?period=CUSTOM');
+    assert.equal(missingCustom.status, 400);
+    assert.equal((await missingCustom.json()).error.code, 'VALIDATION_ERROR');
+
+    const dayRes = await req('/admin/reports/sales?period=DAY');
+    assert.equal(dayRes.status, 200);
+    const dayBody = (await dayRes.json()) as { data: { from: string; to: string } };
+    assert.equal(dayBody.data.from, dayBody.data.to);
   });
 
   test('UC25 GET /admin/tickets returns 20/page list and detail, never cancellation', async () => {
@@ -137,6 +151,8 @@ describe('UC21 & UC25 Admin Sales and Tickets HTTP routes', () => {
     );
     assert.equal(list.status, 200);
     assert.equal(list.headers.get('cache-control'), 'no-store');
+    const listBody = (await list.json()) as { data: { items: Record<string, unknown>[] } };
+    assert.equal('customerEmail' in listBody.data.items[0]!, false);
     assert.deepEqual(ticketCalls.at(-1), {
       keyword: 'CH-BKG',
       status: 'VALID',

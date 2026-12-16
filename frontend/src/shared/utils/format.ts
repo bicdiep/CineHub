@@ -20,6 +20,23 @@ export function formatShowtime(iso: string): string {
   return `${get('hour')}:${get('minute')}, ${get('day')}/${get('month')}/${get('year')}`;
 }
 
+/** NFR10: `16/11/2026 19:30` (DD/MM/YYYY HH:mm), always in Vietnam time. */
+export function formatViDateTime(isoTimestamp: string): string {
+  const dt = new Date(isoTimestamp);
+  if (Number.isNaN(dt.getTime())) return isoTimestamp;
+  const parts = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: TIME_ZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(dt);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
+}
+
 /** 600000 -> `10:00`. */
 export function formatCountdown(ms: number): string {
   const total = Math.ceil(ms / 1000);

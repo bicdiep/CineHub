@@ -97,7 +97,6 @@ export interface AdminTicketItem {
   bookingId: string;
   bookingCode: string;
   customerName: string;
-  customerEmail: string;
   movieId: string;
   movieTitle: string;
   showtimeId: string;
@@ -115,6 +114,7 @@ export interface AdminTicketItem {
 }
 
 export interface AdminTicketDetail extends AdminTicketItem {
+  customerEmail: string;
   customerPhone: string | null;
   bookingTotalAmount: string;
   bookingStatus: TicketAuditStatus;
@@ -137,6 +137,8 @@ export interface AdminTicketsPage {
   options: {
     movies: { movieId: string; title: string }[];
     rooms: { roomId: string; roomName: string }[];
+    distributors?: { distributorId: string; distributorName: string }[];
+    showtimes?: Omit<ShowtimeSales, 'tickets' | 'revenue'>[];
   };
 }
 
@@ -319,7 +321,7 @@ interface AdminTicketSqlRow {
   booking_id: string;
   booking_code: string;
   customer_name: string;
-  customer_email: string;
+  customer_email?: string;
   customer_phone?: string | null;
   movie_id: string;
   movie_title: string;
@@ -357,7 +359,6 @@ function mapAdminTicketItem(row: AdminTicketSqlRow): AdminTicketItem {
     bookingId: row.booking_id,
     bookingCode: row.booking_code,
     customerName: row.customer_name,
-    customerEmail: row.customer_email,
     movieId: row.movie_id,
     movieTitle: row.movie_title,
     showtimeId: row.showtime_id,
@@ -410,32 +411,82 @@ export class PgBookingSalesRead implements IBookingSalesRead {
    * (VALID ticket & VALID booking, Vietnam calendar day of bookings.created_at, sum of unit_price).
    */
   async getCinemaSales(criteria: CinemaSalesCriteria): Promise<CinemaSalesSummary> {
-    const { rows } = await this.pool.query<CinemaSalesRow>(
-      `SELECT m.id::text AS movie_id,
-              m.title AS movie_title,
-              m.distributor_id::text AS distributor_id,
-              u.full_name AS distributor_name,
-              s.id::text AS showtime_id,
-              s.start_time,
-              r.id::text AS room_id,
-              r.name AS room_name,
-              to_char(b.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS sale_date,
-              st.code AS seat_type,
-              count(*)::int AS tickets,
-              sum(t.unit_price)::text AS revenue
-         FROM movies m
-         JOIN users u ON u.id = m.distributor_id
-         JOIN showtimes s ON s.movie_id = m.id
-         JOIN tickets t ON t.showtime_id = s.id AND t.status = 'VALID'
-         JOIN bookings b ON b.id = t.booking_id AND b.status = 'VALID'
-         JOIN rooms r ON r.id = s.room_id
-         JOIN seat_types st ON st.id = t.seat_type_id
-        WHERE b.created_at >= ($1::date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
-          AND b.created_at <  ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
-        GROUP BY m.id, m.title, m.distributor_id, u.full_name, s.id, s.start_time, r.id, r.name, sale_date, st.code`,
-      [criteria.from, criteria.to],
-    );
-    return summarizeCinemaSales(rows, criteria);
+    const [salesResult, movieOptions, roomOptions, distributorOptions] = await Promise.all([
+      this.pool.query<CinemaSalesRow>(
+        `SELECT m.id::text AS movie_id,
+                m.title AS movie_title,
+                m.distributor_id::text AS distributor_id,
+                u.full_name AS distributor_name,
+                s.id::text AS showtime_id,
+                s.start_time,
+                r.id::text AS room_id,
+                r.name AS room_name,
+                to_char(b.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS sale_date,
+                st.code AS seat_type,
+                count(*)::int AS tickets,
+                sum(t.unit_price)::text AS revenue
+           FROM movies m
+           JOIN users u ON u.id = m.distributor_id
+           JOIN showtimes s ON s.movie_id = m.id
+           JOIN tickets t ON t.showtime_id = s.id AND t.status = 'VALID'
+           JOIN bookings b ON b.id = t.booking_id AND b.status = 'VALID'
+           JOIN rooms r ON r.id = s.room_id
+           JOIN seat_types st ON st.id = t.seat_type_id
+          WHERE b.created_at >= ($1::date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
+            AND b.created_at <  ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
+          GROUP BY m.id, m.title, m.distributor_id, u.full_name, s.id, s.start_time, r.id, r.name, sale_date, st.code`,
+        [criteria.from, criteria.to],
+      ),
+      this.pool.query<{ movie_id: string; title: string }>(
+        `SELECT id::text AS movie_id, title FROM movies WHERE status = 'APPROVED'`,
+      ),
+      this.pool.query<{ room_id: string; room_name: string }>(
+        `SELECT id::text AS room_id, name AS room_name FROM rooms WHERE status = 'ACTIVE'`,
+      ),
+      this.pool.query<{ distributor_id: string; distributor_name: string }>(
+        `SELECT u.id::text AS distributor_id, u.full_name AS distributor_name
+           FROM users u
+           JOIN distributor_profiles dp ON dp.user_id = u.id
+          WHERE u.role = 'DISTRIBUTOR' AND dp.approval_status = 'ACTIVE'`,
+      ),
+    ]);
+    const summary = summarizeCinemaSales(salesResult.rows, criteria);
+
+    const moviesById = new Map(summary.options.movies.map((m) => [m.movieId, m]));
+    for (const row of movieOptions.rows) {
+      if (!moviesById.has(row.movie_id)) {
+        moviesById.set(row.movie_id, { movieId: row.movie_id, title: row.title });
+      }
+    }
+
+    const roomsById = new Map(summary.options.rooms.map((r) => [r.roomId, r]));
+    for (const row of roomOptions.rows) {
+      if (!roomsById.has(row.room_id)) {
+        roomsById.set(row.room_id, { roomId: row.room_id, roomName: row.room_name });
+      }
+    }
+
+    const distributorsById = new Map(summary.options.distributors.map((d) => [d.distributorId, d]));
+    for (const row of distributorOptions.rows) {
+      if (!distributorsById.has(row.distributor_id)) {
+        distributorsById.set(row.distributor_id, {
+          distributorId: row.distributor_id,
+          distributorName: row.distributor_name,
+        });
+      }
+    }
+
+    return {
+      ...summary,
+      options: {
+        ...summary.options,
+        movies: [...moviesById.values()].sort((a, b) => a.title.localeCompare(b.title, 'vi')),
+        rooms: [...roomsById.values()].sort((a, b) => a.roomName.localeCompare(b.roomName, 'vi')),
+        distributors: [...distributorsById.values()].sort((a, b) =>
+          a.distributorName.localeCompare(b.distributorName, 'vi'),
+        ),
+      },
+    };
   }
 
   /** UC25 Read-only ticket audit list: 20 per page, keyword search & filters, VALID/CANCELLED. */
@@ -516,12 +567,36 @@ export class PgBookingSalesRead implements IBookingSalesRead {
       VALID: countResult.rows[0]?.valid_count ?? 0,
       CANCELLED: countResult.rows[0]?.cancelled_count ?? 0,
     };
-    const [movieOptions, roomOptions] = await Promise.all([
+    const [movieOptions, roomOptions, distributorOptions, showtimeOptions] = await Promise.all([
       this.pool.query<{ movie_id: string; title: string }>(
         `SELECT id::text AS movie_id, title FROM movies ORDER BY title`,
       ),
       this.pool.query<{ room_id: string; room_name: string }>(
         `SELECT id::text AS room_id, name AS room_name FROM rooms ORDER BY name`,
+      ),
+      this.pool.query<{ distributor_id: string; distributor_name: string }>(
+        `SELECT id::text AS distributor_id, full_name AS distributor_name
+           FROM users
+          WHERE role = 'DISTRIBUTOR'
+          ORDER BY full_name`,
+      ),
+      this.pool.query<{
+        showtime_id: string;
+        movie_id: string;
+        movie_title: string;
+        room_name: string;
+        start_time: Date;
+      }>(
+        `SELECT s.id::text AS showtime_id,
+                m.id::text AS movie_id,
+                m.title AS movie_title,
+                r.name AS room_name,
+                s.start_time
+           FROM showtimes s
+           JOIN movies m ON m.id = s.movie_id
+           JOIN rooms r ON r.id = s.room_id
+          ORDER BY s.start_time DESC
+          LIMIT 200`,
       ),
     ]);
     const totalItems =
@@ -541,7 +616,6 @@ export class PgBookingSalesRead implements IBookingSalesRead {
               b.id::text AS booking_id,
               b.booking_code,
               u.full_name AS customer_name,
-              u.email AS customer_email,
               m.id::text AS movie_id,
               m.title AS movie_title,
               s.id::text AS showtime_id,
@@ -573,6 +647,17 @@ export class PgBookingSalesRead implements IBookingSalesRead {
       options: {
         movies: movieOptions.rows.map((row) => ({ movieId: row.movie_id, title: row.title })),
         rooms: roomOptions.rows.map((row) => ({ roomId: row.room_id, roomName: row.room_name })),
+        distributors: distributorOptions.rows.map((row) => ({
+          distributorId: row.distributor_id,
+          distributorName: row.distributor_name,
+        })),
+        showtimes: showtimeOptions.rows.map((row) => ({
+          showtimeId: row.showtime_id,
+          movieId: row.movie_id,
+          movieTitle: row.movie_title,
+          roomName: row.room_name,
+          startTime: row.start_time.toISOString(),
+        })),
       },
     };
   }
@@ -625,6 +710,7 @@ export class PgBookingSalesRead implements IBookingSalesRead {
     if (!row) return undefined;
     return {
       ...mapAdminTicketItem(row),
+      customerEmail: row.customer_email ?? '',
       customerPhone: row.customer_phone ?? null,
       bookingTotalAmount: row.booking_total_amount ?? row.unit_price,
       bookingStatus: row.booking_status,

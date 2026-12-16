@@ -268,6 +268,11 @@ if (!url) {
         [created.id, adminId],
       );
 
+      const rejected = await service.getOwnMovie(activeDistA, created.id);
+      assert.equal(rejected.reviewedByName, 'Admin CineHub');
+      assert.ok(rejected.reviewedAt);
+      assert.match(rejected.reviewedAt, VN_ISO_RE);
+
       const resubmitted = await service.updateMovie(activeDistA, created.id, {
         title: 'Ánh Trăng Rừng (Bản 2)',
         durationMin: 102,
@@ -281,6 +286,8 @@ if (!url) {
 
       assert.equal(resubmitted.status, 'PENDING');
       assert.equal(resubmitted.rejectionReason, null);
+      assert.equal(resubmitted.reviewedByName, null);
+      assert.equal(resubmitted.reviewedAt, null);
       assert.equal(resubmitted.posterUrl, newPoster);
       // Old poster file removed after replacement
       assert.equal(await posterStorage.exists(oldPoster), false);
