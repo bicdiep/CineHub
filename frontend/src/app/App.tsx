@@ -12,6 +12,7 @@ import { LoginPage } from '../features/auth/LoginPage.js';
 import { avatarSrc } from '../features/auth/profileApi.js';
 import { ProfilePage } from '../features/auth/ProfilePage.js';
 import { RegisterPage } from '../features/auth/RegisterPage.js';
+import { LOGOUT_MSG, useLogout } from '../features/auth/useLogout.js';
 import { UserAvatar } from '../features/auth/UserAvatar.js';
 import { BookingDetailsPage } from '../features/booking/BookingDetailsPage.js';
 import { BookingHistoryPage } from '../features/booking/BookingHistoryPage.js';
@@ -26,7 +27,9 @@ import { ShowtimesPage } from '../features/catalog/ShowtimesPage.js';
 import { FilmSubmissionPage } from '../features/distributor/FilmSubmissionPage.js';
 import { RevenuePage } from '../features/distributor/RevenuePage.js';
 import { ShowtimeRequestPage } from '../features/distributor/ShowtimeRequestPage.js';
+import { ConfirmDialog } from '../shared/components/ConfirmDialog/ConfirmDialog.js';
 import { SkeletonRegion, SkeletonText } from '../shared/components/Skeleton/Skeleton.js';
+import { Toast } from '../shared/components/Toast/Toast.js';
 import { Link } from './Link.js';
 import { matchPath, navigate, usePath } from './router.js';
 
@@ -37,7 +40,8 @@ const ROLE_LABELS: Record<'CUSTOMER' | 'DISTRIBUTOR' | 'ADMIN', string> = {
 };
 
 function Header() {
-  const { session, signOut } = useAuth();
+  const { session } = useAuth();
+  const logout = useLogout();
   const path = usePath();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuContext, setMenuContext] = useState({ path, session });
@@ -215,9 +219,10 @@ function Header() {
                   type="button"
                   role="menuitem"
                   className="user-menu-item is-danger"
+                  disabled={logout.busy}
                   onClick={() => {
                     setMenuOpen(false);
-                    void signOut().then(() => navigate('/login', true));
+                    logout.request();
                   }}
                 >
                   Đăng xuất
@@ -244,8 +249,24 @@ function Header() {
           </>
         )}
       </div>
+      {logout.confirming && (
+        <ConfirmDialog
+          message={LOGOUT_MSG.unsaved}
+          cancelLabel="Ở lại"
+          confirmLabel="Đăng xuất"
+          onCancel={logout.stay}
+          onConfirm={() => void logout.confirm()}
+        />
+      )}
     </header>
   );
+}
+
+/** App-wide message such as "Bạn đã đăng xuất." (UC24); closes itself after a few seconds. */
+function AppNotice() {
+  const { notice, dismissNotice } = useAuth();
+  if (!notice) return null;
+  return <Toast variant={notice.variant} message={notice.message} onDismiss={dismissNotice} />;
 }
 
 function Routes() {
@@ -461,6 +482,7 @@ export function App() {
         <Routes />
       </main>
       <Footer />
+      <AppNotice />
     </AuthProvider>
   );
 }

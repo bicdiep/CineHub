@@ -14,7 +14,7 @@ import { createTestDb, TEST_DATABASE_URL } from './test-fixtures/accounts-test-d
 import type { TestDb } from './test-fixtures/accounts-test-db.js';
 
 const ORIGIN = 'http://localhost:5173';
-const PASSWORD = 'CorrectHorse1';
+const PASSWORD = 'CorrectHorse1!'; // satisfies the UC01 A2 strength rule
 const config: AccountsConfig = {
   jwtSecret: 'j'.repeat(40),
   jwtIssuer: 'cinehub-test',
@@ -220,6 +220,31 @@ describe(
         await login('cus@example.com');
         const after = await db.pool.query('SELECT last_login_at FROM users');
         assert.notEqual(after.rows[0].last_login_at, null);
+      });
+
+      // B001 (TC-UC01-08): UC01 A2 needs 8+ characters, 1 uppercase, 1 number and 1 special character.
+      test('a password that breaks one strength rule at a time -> 400 on both register routes', async () => {
+        for (const [n, weak] of ['Test@12', 'test@1234', 'Test@abcd', 'Test1234'].entries()) {
+          const customer = await registerCustomer(`weak${n}@example.com`, weak);
+          assert.equal(customer.status, 400, `customer: ${weak}`);
+          assert.deepEqual(customer.body.error.fields, ['password'], `customer: ${weak}`);
+          const distributor = await call('POST', '/api/v1/auth/register/distributor', {
+            body: {
+              email: `weak-d${n}@example.com`,
+              password: weak,
+              confirmPassword: weak,
+              fullName: 'Weak Distributor',
+              phone: '0912345678',
+              companyName: 'Weak Films',
+              representativeName: 'Weak Rep',
+              taxCode: '0400000009-001',
+            },
+          });
+          assert.equal(distributor.status, 400, `distributor: ${weak}`);
+        }
+        const users = await db.pool.query('SELECT count(*)::int AS n FROM users');
+        assert.equal(users.rows[0].n, 0);
+        assert.equal((await registerCustomer('strong@example.com', 'Test@1234')).status, 201);
       });
 
       test('weak, over-long (>72 bytes) and malformed credentials -> 400', async () => {

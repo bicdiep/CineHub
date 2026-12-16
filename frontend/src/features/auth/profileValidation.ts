@@ -1,4 +1,4 @@
-import { MSG, phoneDigits } from './validation.js';
+import { isStrongPassword, MSG, phoneDigits } from './validation.js';
 import type { Errors } from './validation.js';
 import type { Role } from './authApi.js';
 
@@ -11,9 +11,6 @@ export const PROFILE_MSG = {
   avatarInvalid: 'Tệp ảnh không hợp lệ. Vui lòng tải lên ảnh JPG/PNG/WEBP dưới 5MB.', // UC03 A1
   currentPasswordWrong: 'Mật khẩu hiện tại không đúng.', // UC03 A2
   passwordChanged: 'Đổi mật khẩu thành công! Vui lòng đăng nhập lại nếu được yêu cầu.', // UC03 A2
-  // UC01 A2, which UC03 A2 refers to ("validates New Password strength").
-  passwordWeak:
-    'Mật khẩu phải có ít nhất 8 ký tự, gồm ít nhất 1 chữ hoa, 1 chữ số và 1 ký tự đặc biệt.',
   passwordUnchanged: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
 } as const;
 
@@ -56,9 +53,8 @@ export interface PasswordFields {
   confirmPassword: string;
 }
 
-/** Same rule as the server: 8+ characters, an uppercase letter, a number and a special character. */
-export const isStrongPassword = (v: string) =>
-  v.length >= 8 && /\p{Lu}/u.test(v) && /[0-9]/.test(v) && /[^\p{L}\p{N}\s]/u.test(v);
+// Same rule as the server and as registration (UC01 A2); defined once in validation.ts.
+export { isStrongPassword };
 
 export function validatePassword(f: PasswordFields): Errors<PasswordFields> {
   const e: Errors<PasswordFields> = {};

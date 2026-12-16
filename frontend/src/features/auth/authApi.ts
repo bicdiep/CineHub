@@ -1,4 +1,4 @@
-import { apiRequest, setCsrfToken } from '../../shared/api/http.js';
+import { ApiError, apiRequest, setCsrfToken } from '../../shared/api/http.js';
 
 export type Role = 'CUSTOMER' | 'DISTRIBUTOR' | 'ADMIN';
 export type DistributorStatus = 'PENDING_APPROVAL' | 'ACTIVE' | 'REJECTED';
@@ -101,10 +101,18 @@ export async function fetchSession(): Promise<Session | null> {
   }
 }
 
+/**
+ * UC24. Resolves when the session is gone: revoked now, or already revoked/expired (A1: a 401, or a
+ * CSRF token that no longer matches the session, is not an error for the user). Any other failure
+ * (offline, server error) rejects and the user stays signed in (A2).
+ */
 export async function logout(): Promise<void> {
   try {
     await apiRequest('/auth/logout', { method: 'POST' });
-  } finally {
-    setCsrfToken(null);
+  } catch (error) {
+    const alreadyEnded =
+      error instanceof ApiError && (error.status === 401 || error.code === 'CSRF_INVALID');
+    if (!alreadyEnded) throw error;
   }
+  setCsrfToken(null);
 }

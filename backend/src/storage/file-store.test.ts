@@ -7,6 +7,7 @@ import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import {
   createFileStore,
+  isStorageTimeout,
   LocalFileStore,
   SupabaseFileStore,
   type FileStore,
@@ -108,6 +109,50 @@ describe('Supabase Storage file store', () => {
       timeoutMs: 500,
     });
     await broken.remove('1-x.png');
+  });
+});
+
+describe('Supabase Storage upload time limit (B002)', () => {
+  /** Answers every upload after `delayMs`. */
+  async function slowSupabase(delayMs: number) {
+    const server = createServer((req, res) => {
+      req.resume();
+      req.on('end', () => setTimeout(() => res.writeHead(200).end('{}'), delayMs));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    return {
+      url: `http://127.0.0.1:${port}`,
+      close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    };
+  }
+
+  test('a stuck upload fails with a timeout error, not a hang', async () => {
+    const slow = await slowSupabase(1_000);
+    const store = new SupabaseFileStore({
+      url: slow.url,
+      serviceKey: 'k',
+      bucket: 'b',
+      timeoutMs: 100,
+    });
+    await assert.rejects(store.put('1-a.png', Buffer.from('x'), 'image/png'), (error: unknown) =>
+      isStorageTimeout(error),
+    );
+    await slow.close();
+  });
+
+  test('a bigger file gets more time than the base limit', async () => {
+    const slow = await slowSupabase(400);
+    const store = new SupabaseFileStore({
+      url: slow.url,
+      serviceKey: 'k',
+      bucket: 'b',
+      timeoutMs: 100,
+    });
+    // 1 byte: base limit only (100 ms) -> too slow. 3 MiB: 100 ms + 3 x UPLOAD_MS_PER_MIB -> fine.
+    await assert.rejects(store.put('2-a.png', Buffer.alloc(1), 'image/png'));
+    await store.put('3-a.png', Buffer.alloc(3 * 1024 * 1024), 'image/png');
+    await slow.close();
   });
 });
 

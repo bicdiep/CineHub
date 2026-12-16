@@ -14,6 +14,7 @@ import {
 import type { Notify } from './profileErrors.js';
 import { PROFILE_MSG, validatePassword } from './profileValidation.js';
 import type { PasswordFields } from './profileValidation.js';
+import { useUnsavedChanges } from './unsavedChanges.js';
 import type { Errors } from './validation.js';
 
 const EMPTY: PasswordFields = { currentPassword: '', newPassword: '', confirmPassword: '' };
@@ -23,6 +24,11 @@ export function PasswordSection({ notify, onClose }: { notify: Notify; onClose: 
   const [form, setForm] = useState<PasswordFields>(EMPTY);
   const [errors, setErrors] = useState<Errors<PasswordFields>>({});
   const [busy, setBusy] = useState(false);
+  // UC24 A3: typed but not yet saved passwords also count as unsaved changes.
+  useUnsavedChanges(
+    'profile-password',
+    Object.values(form).some((value) => value.length > 0),
+  );
   const set = (key: keyof PasswordFields) => (value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
 

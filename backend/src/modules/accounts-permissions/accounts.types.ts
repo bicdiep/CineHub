@@ -23,6 +23,13 @@ export const password = z
   .min(8)
   .refine((v) => Buffer.byteLength(v, 'utf8') <= 72, 'password exceeds 72 bytes');
 
+// UC01 A2 / UC03 A2: at least 8 characters, 1 uppercase letter, 1 number and 1 special character.
+// Used by registration AND change password, so the two can never drift apart (bug B001).
+export const strongPassword = password.refine(
+  (v) => /\p{Lu}/u.test(v) && /[0-9]/.test(v) && /[^\p{L}\p{N}\s]/u.test(v),
+  'password too weak',
+);
+
 export const fullName = z.string().trim().min(1).max(255);
 export const companyName = z.string().trim().min(1).max(255);
 export const representativeName = z.string().trim().min(1).max(255);
@@ -46,7 +53,7 @@ export const phoneSchema = z
 export const registerCustomerInput = z
   .object({
     email,
-    password,
+    password: strongPassword,
     confirmPassword: z.string(),
     fullName,
     phone: phoneSchema, // Bổ sung theo Vision F1.1
@@ -60,7 +67,7 @@ export const registerCustomerInput = z
 export const registerDistributorInput = z
   .object({
     email,
-    password,
+    password: strongPassword,
     confirmPassword: z.string(),
     fullName,
     phone: phoneSchema, // Bổ sung theo Vision F1.1

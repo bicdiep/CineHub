@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "test": "tsx --test tests/showtimeChangeMessages.test.ts"
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "react": "^19.0.0",

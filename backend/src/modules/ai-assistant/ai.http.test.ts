@@ -25,7 +25,7 @@ import { loadAiMigrationsSql } from './test-fixtures/load-ai-migrations.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const ORIGIN = 'http://localhost:5173';
-const PASSWORD = 'CorrectHorse1';
+const PASSWORD = 'CorrectHorse1!'; // satisfies the UC01 A2 strength rule
 
 const accountsConfig: AccountsConfig = {
   jwtSecret: 'j'.repeat(40),
