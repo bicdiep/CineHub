@@ -817,54 +817,126 @@
         subtitle: 'Đóng gói đồng nhất bằng Docker Compose; tách riêng nhánh DB và Google Gemini API ngoài DB transaction'
       },
       {
-        num: 15,
-        sectionCode: 'Phần 5',
-        section: 'Kiểm thử và tự động hóa',
-        range: 'Slide 15–17',
-        minutes: '2,5 phút',
-        presenter: 'Triêm',
-        layout: 'three-cards',
-        title: 'Test Environment & Verification Matrix',
-        subtitle: 'Multi-layer verification across viewports and edge-case scenarios',
-        cards: [
-          { tag: 'Environment', heading: 'Isolated Seeded Data', body: 'Deterministic seed database with movies, rooms, showtimes, and simulated payment gateways for repeatable runs.' },
-          { tag: 'Responsive', heading: 'Mobile to Desktop', body: 'Verified at 360px (Android), 393px (iPhone 15), 768px (Tablet), and 1280px (Desktop) with zero horizontal scroll.' },
-          { tag: 'W3C Standard', heading: 'WCAG 2.1 AA Compliance', body: 'Full Tab/Enter/Escape keyboard navigation, ARIA seat grid labels, and role="alert" Toast notifications.' }
+        "sectionCode": "Phần 5",
+        "section": "Kiểm thử và tự động hóa",
+        "range": "Slide 15–17",
+        "minutes": "2,5 phút",
+        "presenter": "Triêm",
+        "num": 15,
+        "layout": "three-cards",
+        "title": "Môi trường và kế hoạch kiểm thử",
+        "subtitle": "46 ca UC15–UC19 trong master 211 ca; đối chiếu giao diện, API và dữ liệu",
+        "cards": [
+          {
+            "tag": "Môi trường",
+            "heading": "Chrome trên Windows",
+            "body": "Dữ liệu QA riêng trên Supabase. Build-2 b27a2c9 (13/12) và candidate 3905083 (14–15/12) được ghi riêng."
+          },
+          {
+            "tag": "Phạm vi của Triêm",
+            "heading": "46 ca UC15–UC19",
+            "body": "UC15: 7 · UC16: 8 · UC17: 13 · UC18: 9 · UC19: 9. Không dùng kết quả cá nhân thay tổng kết toàn nhóm."
+          },
+          {
+            "tag": "Tình huống trọng tâm",
+            "heading": "Trạng thái và phân quyền",
+            "body": "Dữ liệu biên, hai Admin cùng xử lý, ghế giữ/đã bán, phiên hết hạn; kiểm tra phản hồi API và dữ liệu trước/sau."
+          }
         ]
       },
       {
-        num: 16,
-        sectionCode: 'Phần 5',
-        section: 'Kiểm thử và tự động hóa',
-        range: 'Slide 15–17',
-        minutes: '2,5 phút',
-        presenter: 'Triêm',
-        layout: 'table',
-        title: 'Test Plan & Scenario Coverage',
-        subtitle: 'Covering happy paths, error handling, and boundary values for UC01–UC27',
-        columns: ['Test Layer', 'Target Scope', 'Key Scenarios & Boundary Cases', 'Status'],
-        rows: [
-          ['Unit Tests', 'Pricing, timers, validators', '8-seat cap, Couple seat count, 2-hour cancel rule, VND formatting', '[Fill %]'],
-          ['Integration', 'APIs & state sync', '10-min seat-hold expiry, concurrent lock conflicts, voucher validation', '[Fill %]'],
-          ['E2E Flow', 'Customer, Distributor, Admin', 'Full booking flow, film approval, showtime edit lock after ticket sale', '[Fill %]'],
-          ['UI / W3C', 'All application screens', '4.5:1 contrast ratio, 44px touch targets, Toast alerts, zero text clipping', '[Fill %]']
+        "sectionCode": "Phần 5",
+        "section": "Kiểm thử và tự động hóa",
+        "range": "Slide 15–17",
+        "minutes": "2,5 phút",
+        "presenter": "Triêm",
+        "num": 16,
+        "layout": "table",
+        "title": "Kết quả kiểm thử UC15–UC19",
+        "subtitle": "Báo cáo SCRUM-159: build-2 có 45 đạt / 1 lỗi; candidate có 46 đạt / 0 lỗi",
+        "columns": [
+          "Phạm vi",
+          "Số ca",
+          "Build-2 · Đạt / Lỗi",
+          "Candidate · Đạt / Lỗi"
+        ],
+        "rows": [
+          [
+            "UC15 · Duyệt nhà phát hành",
+            "7",
+            "7 / 0",
+            "7 / 0"
+          ],
+          [
+            "UC16 · Duyệt phim",
+            "8",
+            "8 / 0",
+            "8 / 0"
+          ],
+          [
+            "UC17 · Phòng và sơ đồ ghế",
+            "13",
+            "13 / 0",
+            "13 / 0"
+          ],
+          [
+            "UC18 · Giá vé",
+            "9",
+            "8 / 1",
+            "9 / 0"
+          ],
+          [
+            "UC19 · Yêu cầu suất chiếu",
+            "9",
+            "9 / 0",
+            "9 / 0"
+          ],
+          [
+            "Tổng phần được giao",
+            "46",
+            "45 / 1",
+            "46 / 0"
+          ]
+        ],
+        "notes": [
+          "Giữ riêng lịch sử build-2. QA159-BUG-01 (Major): ô nhập giá bỏ dấu âm; Đạt đã báo sửa tại PR #61 / 518fc88, cần retest trên build-2.1. Câu hỏi suất chiếu trước ngày khởi chiếu thuộc UC20, ngoài mẫu số 46 ca; chờ thống nhất quy tắc. Không suy diễn 46 ca đạt thành toàn dự án hết lỗi."
         ]
       },
       {
-        num: 17,
-        sectionCode: 'Phần 5',
-        section: 'Kiểm thử và tự động hóa',
-        range: 'Slide 15–17',
-        minutes: '2,5 phút',
-        presenter: 'Triêm',
-        layout: 'metrics',
-        title: 'Test Results & CI Automation',
-        subtitle: 'Sprint 5 test execution summary and pre-release defect control',
-        metrics: [
-          { value: '[XX / XX]', countTo: null, label: 'Test Cases Passed', detail: 'Update with final Sprint 5 execution numbers' },
-          { value: '[XX%]', countTo: null, label: 'Use-Case Coverage', detail: 'Covers ticketing, auth, distributor, and admin flows' },
-          { value: 'Auto CI', countTo: null, label: 'Verification Pipeline', detail: 'Automated lint, typecheck, and test suites on every PR' },
-          { value: '0', countTo: 0, suffix: ' P0/P1', label: 'Open Critical Bugs', detail: 'All blocking functional and W3C issues resolved' }
+        "sectionCode": "Phần 5",
+        "section": "Kiểm thử và tự động hóa",
+        "range": "Slide 15–17",
+        "minutes": "2,5 phút",
+        "presenter": "Triêm",
+        "num": 17,
+        "layout": "metrics",
+        "title": "Katalon và bằng chứng tự động hóa",
+        "subtitle": "UC01 + UC02: 6 kịch bản; kết quả build-2.1 và clip sẽ chốt sau retest",
+        "metrics": [
+          {
+            "value": "3",
+            "countTo": null,
+            "label": "Kịch bản UC01",
+            "detail": "Đăng ký hợp lệ, email trùng, xác nhận mật khẩu không khớp"
+          },
+          {
+            "value": "3",
+            "countTo": null,
+            "label": "Kịch bản UC02",
+            "detail": "Điều hướng theo vai trò, sai thông tin, bỏ trống trường"
+          },
+          {
+            "value": "Chờ retest",
+            "countTo": null,
+            "label": "Build-2.1",
+            "detail": "Chốt tag/commit, chạy hai suite, giữ log và báo cáo kết quả"
+          },
+          {
+            "value": "Chờ clip",
+            "countTo": null,
+            "label": "Minh họa ngắn",
+            "detail": "Chưa có kết quả cuối; đối chiếu tổng nhóm tại SCRUM-178"
+          }
         ]
       },
       {
