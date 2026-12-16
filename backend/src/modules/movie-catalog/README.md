@@ -20,8 +20,8 @@ No login is needed (UC04, UC06 preconditions). Only `APPROVED` movies are return
 screenType }, availableSeats, prices [{ seatType, price }]` (current price of each seat type in the
   room, cheapest first). `availableSeats` counts bookable units (a Couple seat is one unit); a seat
   whose hold has expired counts as available.
-- Errors: `400 VALIDATION_FAILED` (bad list query), `404 MOVIE_NOT_FOUND` (missing, unpublished or
-  malformed id; UC06 A1).
+- Errors: `400 VALIDATION_FAILED` (bad list query or malformed id), `404 MOVIE_NOT_FOUND` (missing or
+  unpublished movie; UC06 A1).
 - Only `http(s)` trailer and poster links are returned. List and details are cacheable for 60 s;
   showtimes are `no-store` because seat counts change with every hold.
 

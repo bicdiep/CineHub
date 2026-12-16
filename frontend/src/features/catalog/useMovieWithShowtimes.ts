@@ -29,7 +29,8 @@ export function useMovieWithShowtimes(movieId: string): {
       (error: unknown) => {
         if (!active) return;
         // UC06 A1: the movie is no longer available.
-        const notFound = error instanceof ApiError && error.status === 404;
+        // A malformed id in the address (400) cannot name a movie either.
+        const notFound = error instanceof ApiError && [400, 404].includes(error.status);
         setState({ status: notFound ? 'not-found' : 'error' });
       },
     );
