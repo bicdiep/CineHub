@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { navigate } from '../../app/router.js';
-import { apiRequest } from '../../shared/api/http.js';
+import { ApiError, apiRequest } from '../../shared/api/http.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { extractDistributorErrorMessage, isSessionExpiredError } from './distributorApi.js';
 
@@ -8,11 +8,21 @@ type Notice = { id: string; message: string; createdAt: string };
 type NoticePage = { items: Notice[]; page: number; size: number; totalItems: number };
 
 const noticeTime = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'short',
-  timeStyle: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
   timeZone: 'Asia/Ho_Chi_Minh',
   hourCycle: 'h23',
 });
+
+function formatNoticeTime(value: string): string {
+  const parts = noticeTime.formatToParts(new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value;
+  return `${part('day')}/${part('month')}/${part('year')} ${part('hour')}:${part('minute')}`;
+}
 
 /** Remounted by owner ID so switching accounts never retains another owner's notices. */
 export function DistributorNotifications() {
@@ -42,8 +52,11 @@ export function DistributorNotifications() {
           navigate('/login');
           return;
         }
+        const fallback = 'Không tải được thông báo. Vui lòng thử lại.';
         setError(
-          extractDistributorErrorMessage(cause, 'Không tải được thông báo. Vui lòng thử lại.'),
+          cause instanceof ApiError && (cause.status >= 500 || cause.code === 'INTERNAL_ERROR')
+            ? fallback
+            : extractDistributorErrorMessage(cause, fallback),
         );
       })
       .finally(() => {
@@ -68,11 +81,7 @@ export function DistributorNotifications() {
   }
 
   return (
-    <section
-      className="card distributor-notifications"
-      aria-labelledby={heading}
-      aria-busy={loading}
-    >
+    <section className="distributor-notifications" aria-labelledby={heading} aria-busy={loading}>
       <div className="distributor-notifications-header">
         <h2 id={heading}>Thông báo</h2>
         <button type="button" className="btn btn-outline" disabled={loading} onClick={refresh}>
@@ -80,8 +89,11 @@ export function DistributorNotifications() {
         </button>
       </div>
       {error && (
-        <div>
-          <p role="alert">{error}</p>
+        <div className="distributor-error-box" role="alert">
+          <p>
+            <span aria-hidden="true">(!) </span>
+            {error}
+          </p>
           <button type="button" className="btn btn-outline" disabled={loading} onClick={retry}>
             Thử lại
           </button>
@@ -101,9 +113,7 @@ export function DistributorNotifications() {
           {page.items.map((notice) => (
             <li key={notice.id}>
               <p>{notice.message}</p>
-              <time dateTime={notice.createdAt}>
-                {noticeTime.format(new Date(notice.createdAt))}
-              </time>
+              <time dateTime={notice.createdAt}>{formatNoticeTime(notice.createdAt)}</time>
             </li>
           ))}
         </ul>

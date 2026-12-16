@@ -422,9 +422,9 @@ export function DistributorPortalPage() {
         </div>
       </header>
 
-      <DistributorNotifications key={session?.userId} />
-
       {status && status !== 'ACTIVE' && <DistributorStatusNotice status={status} />}
+
+      <DistributorNotifications key={session?.userId} />
 
       {!locked && (
         <div className="portal-workspace">
