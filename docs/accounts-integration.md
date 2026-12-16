@@ -40,8 +40,9 @@ router.post(
   changes and suspension take effect on the next request.
 - Session expiry is absolute: `sessions.expires_at = clock_timestamp() + SESSION_TTL_MINUTES`.
   The JWT `exp` and the cookie `Max-Age` are derived from that same value.
+- `POST /login` and `GET /me` also return `distributorRejectionReason` (the reviewer's reason while `distributorStatus` is `REJECTED`, otherwise `null`; UC02 A2).
 - Registration (both roles) and change password share one password rule (`strongPassword`): 8+ characters, 1 uppercase, 1 number, 1 special character.
-- Web app logout (UC24): a 401 or `CSRF_INVALID` from `POST /logout` means the session is already gone and counts as success; any other failure keeps the user signed in and shows "Không đăng xuất được. Vui lòng thử lại.".
+- Web app logout (UC24): a 401 from `POST /logout` (checked before CSRF) means the session is already gone and counts as success; any other failure, including 403 `CSRF_INVALID` (the session is still alive), keeps the user signed in and shows "Không đăng xuất được. Vui lòng thử lại.".
 - Logout locks `sessions(jti)` FOR UPDATE, calls `releaseHoldsOfSession(jti, tx)` on the same
   client, revokes, commits. If the hook throws, everything rolls back and the session stays valid.
   The hook is a required constructor dependency (`SessionRevocationHook`).

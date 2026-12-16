@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../Button/Button.js';
 
 interface Props {
@@ -26,14 +27,22 @@ export function ConfirmDialog({
   useEffect(() => {
     cancelRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel();
+      if (event.key === 'Escape' && !busy) onCancel();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onCancel]);
+  }, [onCancel, busy]);
 
-  return (
-    <div className="confirm-dialog-backdrop" role="presentation" onClick={onCancel}>
+  // In a portal: inside the sticky header (backdrop-filter) `position: fixed` would be clipped to
+  // the header's box. The click and Escape are ignored while the request is being sent.
+  return createPortal(
+    <div
+      className="confirm-dialog-backdrop"
+      role="presentation"
+      onClick={() => {
+        if (!busy) onCancel();
+      }}
+    >
       <div
         className="confirm-dialog"
         role="alertdialog"
@@ -59,6 +68,7 @@ export function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

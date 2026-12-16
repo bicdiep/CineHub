@@ -307,6 +307,47 @@ describe(
         assert.equal(me.body.distributorStatus, 'ACTIVE');
       });
 
+      // PA4-B001 (TC-UC02-05, UC02 A2): a rejected Distributor must be able to read the reason.
+      test('login and /auth/me return the rejection reason only while the account is REJECTED', async () => {
+        const reg = await registerDistributor();
+        const distId = String(reg.body.user.id);
+        await seedAdmin('reviewer2@example.com');
+        const reviewerId = (
+          await db.pool.query<{ id: string }>(
+            `SELECT id::text AS id FROM users WHERE lower(email) = 'reviewer2@example.com'`,
+          )
+        ).rows[0]!.id;
+
+        const pending = await login('dist@example.com');
+        assert.equal(pending.res.body.distributorRejectionReason, null);
+
+        const tx = await db.pool.connect();
+        try {
+          await tx.query('BEGIN');
+          await mod.distributorStatusService.setDistributorStatus(
+            distId,
+            'REJECT',
+            reviewerId,
+            'Tax code could not be verified',
+            tx,
+          );
+          await tx.query('COMMIT');
+        } finally {
+          tx.release();
+        }
+
+        const rejected = await login('dist@example.com');
+        assert.equal(rejected.res.body.distributorStatus, 'REJECTED');
+        assert.equal(
+          rejected.res.body.distributorRejectionReason,
+          'Tax code could not be verified',
+        );
+        // Same session as before the review: /auth/me reads the live database state.
+        const me = await call('GET', '/api/v1/auth/me', { cookie: pending.cookie });
+        assert.equal(me.body.distributorStatus, 'REJECTED');
+        assert.equal(me.body.distributorRejectionReason, 'Tax code could not be verified');
+      });
+
       test('stores the profile fields required by the schema', async () => {
         await registerDistributor();
         const { rows } = await db.pool.query(

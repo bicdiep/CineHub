@@ -1196,7 +1196,7 @@ select:not([multiple]):not([size]) {
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  background: rgba(2, 11, 56, 0.6);
+  background: color-mix(in srgb, var(--color-text-deep) 60%, transparent);
   overscroll-behavior: contain;
 }
 .confirm-dialog {

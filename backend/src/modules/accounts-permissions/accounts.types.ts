@@ -90,7 +90,15 @@ export interface AuthContext {
   jti: string;
   role: UserRole;
   distributorStatus: DistributorApprovalStatus | null;
+  /** The reviewer's reason; only set while distributorStatus is REJECTED (UC02 A2). Optional so other modules' fixtures need no change. */
+  distributorRejectionReason?: string | null;
 }
+
+/** UC02 A2: the reason is shown to a rejected Distributor only, never kept for other states. */
+export const rejectionReasonFor = (
+  status: DistributorApprovalStatus | null | undefined,
+  reason: string | null | undefined,
+): string | null => (status === 'REJECTED' ? (reason ?? null) : null);
 
 export interface PublicUser {
   id: string;
@@ -105,6 +113,8 @@ export interface LoginResult {
   user: PublicUser;
   /** Only set for DISTRIBUTOR accounts. Anything other than ACTIVE means restricted features. */
   distributorStatus: DistributorApprovalStatus | null;
+  /** Only set while distributorStatus is REJECTED (UC02 A2). */
+  distributorRejectionReason: string | null;
 }
 
 export interface AccountsConfig {

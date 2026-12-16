@@ -62,6 +62,7 @@ export function createAccountsRouter(
         csrfToken: result.csrfToken,
         expiresAt: result.expiresAt.toISOString(),
         distributorStatus: result.distributorStatus,
+        distributorRejectionReason: result.distributorRejectionReason,
       });
     } catch (error) {
       next(error);
@@ -85,6 +86,7 @@ export function createAccountsRouter(
         userId: auth.userId,
         role: auth.role,
         distributorStatus: auth.distributorStatus,
+        distributorRejectionReason: auth.distributorRejectionReason ?? null,
         csrfToken: service.csrfTokenFor(auth.jti),
       });
     } catch (error) {
