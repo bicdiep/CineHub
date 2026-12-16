@@ -128,7 +128,10 @@ export class PgCatalogRepository implements CatalogRepository {
         params,
       ),
       this.pool.query<{ total: string }>(
-        `SELECT count(*)::text AS total FROM movies m WHERE ${where}`,
+        // $1 ("now") must appear even when no filter uses it: PostgreSQL cannot infer the type of
+        // an unused parameter (error 42P18).
+        `SELECT count(*)::text AS total FROM movies m
+          WHERE ${where} AND $1::timestamptz IS NOT NULL`,
         filterParams,
       ),
     ]);
