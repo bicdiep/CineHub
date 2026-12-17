@@ -82,10 +82,11 @@ export async function recordChange(
   action: 'UPDATE' | 'CANCEL',
   oldValue: unknown,
   newValue: unknown,
+  reason: string | null = null,
 ) {
   await tx.query(
-    `INSERT INTO audit_log(actor_id,entity_type,entity_id,action,old_value,new_value)
-    VALUES($1,'SHOWTIME',$2,$3,$4::jsonb,$5::jsonb)`,
-    [actorId, id, action, JSON.stringify(oldValue), JSON.stringify(newValue)],
+    `INSERT INTO audit_log(actor_id,entity_type,entity_id,action,old_value,new_value,reason)
+    VALUES($1,'SHOWTIME',$2,$3,$4::jsonb,$5::jsonb,$6)`,
+    [actorId, id, action, JSON.stringify(oldValue), JSON.stringify(newValue), reason],
   );
 }

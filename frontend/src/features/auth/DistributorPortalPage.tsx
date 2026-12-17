@@ -1,3 +1,4 @@
+import { DistributorNotifications } from '../distributor/DistributorNotifications.js';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Link } from '../../app/Link.js';
 import { navigate } from '../../app/router.js';
@@ -422,6 +423,8 @@ export function DistributorPortalPage() {
       </header>
 
       {status && status !== 'ACTIVE' && <DistributorStatusNotice status={status} />}
+
+      <DistributorNotifications key={session?.userId} />
 
       {!locked && (
         <div className="portal-workspace">
