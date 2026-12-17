@@ -104,6 +104,12 @@ describe('Movie catalog on real PostgreSQL', { skip: !url, concurrency: false },
     assert.equal(beyond.meta.total, 2);
   });
 
+  test('a keyword or genre search without status or date still runs (UC05)', async () => {
+    assert.equal((await service.searchMovies({ q: 'no such film' })).meta.total, 0);
+    assert.equal((await service.searchMovies({ q: 'Now' })).meta.total, 2);
+    assert.equal((await service.searchMovies({ genre: '2' })).meta.total, 2);
+  });
+
   test('details of an unpublished movie are not found (UC06 A1)', async () => {
     const details = await service.getMovie('1');
     assert.equal(details.synopsis, 'Synopsis A');

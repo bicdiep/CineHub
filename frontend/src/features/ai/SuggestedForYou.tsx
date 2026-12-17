@@ -43,22 +43,27 @@ function SuggestionsSection() {
   // response harmless: it can never overwrite what the Customer is looking at (UC23 special req.).
   useEffect(() => {
     let active = true;
-    fetchSuggestions().then(
-      (view) => {
-        if (active) setState({ status: 'ready', view });
-      },
-      (error: unknown) => {
-        if (!active) return;
-        if (error instanceof ApiError && error.status === 401) {
-          // UC23 A5: expired session goes to UC02 and comes back here afterwards.
-          const here = window.location.pathname + window.location.search;
-          navigate(`/login?next=${encodeURIComponent(here)}`, true);
-          return;
-        }
-        setState({ status: 'error' });
-      },
-    );
+    // Sent on the next tick, so StrictMode's double mount in development sends one request only:
+    // a second one would count as "the next request" after a profile change (UC23 A5).
+    const timer = window.setTimeout(() => {
+      fetchSuggestions().then(
+        (view) => {
+          if (active) setState({ status: 'ready', view });
+        },
+        (error: unknown) => {
+          if (!active) return;
+          if (error instanceof ApiError && error.status === 401) {
+            // UC23 A5: expired session goes to UC02 and comes back here afterwards.
+            const here = window.location.pathname + window.location.search;
+            navigate(`/login?next=${encodeURIComponent(here)}`, true);
+            return;
+          }
+          setState({ status: 'error' });
+        },
+      );
+    }, 0);
     return () => {
+      window.clearTimeout(timer);
       active = false;
     };
   }, [attempt]);

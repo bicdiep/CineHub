@@ -306,6 +306,7 @@ class FakeRepo implements SuggestionRepository {
   };
   saveCalls = 0;
   storedReads = 0;
+  outdated = false; // the stored list was made for other inputs
 
   async getSignals(): Promise<UserSignals> {
     const next = this.signalsQueue.shift();
@@ -322,6 +323,11 @@ class FakeRepo implements SuggestionRepository {
     if (this.stored instanceof Error) throw this.stored;
     const index = Math.min(this.storedReads++, this.stored.length - 1);
     return this.stored[index]!;
+  }
+  async discardOutdatedList(): Promise<boolean> {
+    const had = this.outdated;
+    this.outdated = false;
+    return had;
   }
   async saveSuggestions() {
     this.saveCalls += 1;
@@ -742,6 +748,17 @@ describe('AISuggestionService: the general list (fallback, never called personal
     t.provider.handler = async () => 'Đây là các phim tôi gợi ý: phim 1, phim 2.';
     const view = await fallbackOf(t);
     assert.equal(view.fallbackReason, 'INVALID_OUTPUT');
+  });
+
+  test('A5: a list made for other inputs -> general list without an AI call, only once', async () => {
+    const t = setup();
+    t.repo.outdated = true;
+    const view = await t.service.getSuggestions('1');
+    assert.equal(view.fallbackReason, 'INPUTS_CHANGED');
+    assert.equal(view.isFallback, true);
+    assert.equal(t.repo.saveCalls, 0);
+    const next = await t.service.getSuggestions('1');
+    assert.equal(next.label, 'AI');
   });
 
   test('A5: inputs changed while the AI was working -> not saved, general list, lease SUPERSEDED', async () => {
