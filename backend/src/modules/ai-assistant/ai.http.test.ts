@@ -13,7 +13,11 @@ import {
 import type { AccountsConfig } from '../accounts-permissions/accounts.types.js';
 import { createAIAssistantModule } from './ai.module.js';
 import { aiErrorHandler, createAIRouter, type AIAuthGuards } from './ai.routes.js';
-import { AISummaryService } from './ai.service.js';
+import {
+  AISummaryService,
+  type AICatalogRepository,
+  type AISummaryCoordinator,
+} from './ai.service.js';
 import {
   AIAssistantError,
   AIProviderError,
@@ -21,6 +25,7 @@ import {
   type AIProvider,
   type SummaryView,
 } from './ai.types.js';
+import { AIUsagePolicy } from './ai.usage.js';
 import { loadAiMigrationsSql } from './test-fixtures/load-ai-migrations.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -152,6 +157,107 @@ describe('AI Assistant HTTP router contract (standalone Express)', () => {
     assert.equal(timeoutBody.data.label, 'ORIGINAL_SYNOPSIS');
     assert.equal(timeoutBody.data.fallbackReason, 'AI_TIMEOUT');
   });
+
+  test('CH140-BUG-01 HTTP contract: rejects unrelated movie summary with INVALID_OUTPUT and no cache write', async () => {
+    let savedToCache = false;
+    const phimCSynopsis =
+      'Một phi hành gia tìm cách sinh tồn trên hành tinh băng giá xa xôi sau sự cố tàu vũ trụ.';
+    const catalogRepo: AICatalogRepository = {
+      async findMovieForSummary(movieId) {
+        if (movieId !== '30') return null;
+        return {
+          id: '30',
+          title: 'Phim C',
+          synopsis: phimCSynopsis,
+          genres: ['Khoa Học Viễn Tưởng'],
+          durationMin: 118,
+        };
+      },
+    };
+    const coordinator: AISummaryCoordinator = {
+      async getCachedSummary() {
+        return null;
+      },
+      async claimOrJoin() {
+        return {
+          isLeader: true,
+          generationId: '901',
+          generationToken: '00000000-0000-4000-8000-000000000901',
+          deadlineAtMs: Date.now() + 9_000,
+          kind: 'SUMMARY',
+          scopeId: '30',
+          contextHash: 'hash-phim-c',
+        };
+      },
+      async awaitSharedResult() {
+        throw new Error('Unexpected follower path');
+      },
+      async finalizeAndSaveSummary() {
+        savedToCache = true;
+        return { accepted: true, saved: true };
+      },
+      async markFailed() {},
+    };
+    const usagePolicy = new AIUsagePolicy({
+      async getDailyUsage() {
+        return { usageDate: '2026-12-13', systemCalls: 0, customerCalls: 0 };
+      },
+      async tryConsumeDailyQuota() {
+        return { allowed: true, usageDate: '2026-12-13', systemCalls: 1, customerCalls: 1 };
+      },
+    });
+    const wrongMovieProvider: AIProvider = {
+      modelName: 'stub-wrong-movie',
+      isConfigured: () => true,
+      generateText: async () => 'unused',
+      generateMovieSummary: async () =>
+        'Phim B kể về hai người bạn cùng vượt qua đất nước đầy nắng gió và tìm thấy ý nghĩa cuộc sống.',
+    };
+    const realService = new AISummaryService({
+      catalogRepo,
+      coordinator,
+      usagePolicy,
+      provider: wrongMovieProvider,
+      logger: { warn: () => undefined, error: () => undefined },
+    });
+
+    const mockAuth: AIAuthGuards = {
+      authenticate: (req, _res, next) => {
+        req.auth = {
+          userId: '1',
+          jti: 'test-jti',
+          role: 'CUSTOMER',
+          distributorStatus: null,
+        };
+        next();
+      },
+      requireRole: () => (_req, _res, next) => {
+        next();
+      },
+    };
+
+    const app = express();
+    app.use('/api/v1', createAIRouter(realService, mockAuth));
+    app.use(aiErrorHandler);
+    const localServer = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => localServer.once('listening', resolve));
+    const localUrl = `http://127.0.0.1:${(localServer.address() as AddressInfo).port}`;
+
+    try {
+      const res = await fetch(`${localUrl}/api/v1/ai/movies/30/summary`);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      const body = (await res.json()) as { data: SummaryView };
+      assert.equal(body.data.movieId, '30');
+      assert.equal(body.data.label, 'ORIGINAL_SYNOPSIS');
+      assert.equal(body.data.isFallback, true);
+      assert.equal(body.data.fallbackReason, 'INVALID_OUTPUT');
+      assert.equal(body.data.summary, phimCSynopsis);
+      assert.equal(savedToCache, false);
+    } finally {
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
 });
 
 const describePg = url ? describe : describe.skip;
@@ -163,7 +269,7 @@ describePg('AI Assistant HTTP API (UC22 on PostgreSQL)', { concurrency: false },
   let accounts: AccountsModule;
   let server: Server;
   let baseUrl = '';
-  let providerMode: 'OK' | 'HTTP_ERROR' | 'TIMEOUT' = 'OK';
+  let providerMode: 'OK' | 'HTTP_ERROR' | 'TIMEOUT' | 'WRONG_MOVIE' = 'OK';
   let providerCalls = 0;
 
   let approvedMovieId = '';
@@ -181,7 +287,10 @@ describePg('AI Assistant HTTP API (UC22 on PostgreSQL)', { concurrency: false },
       if (providerMode === 'TIMEOUT') {
         throw new AIProviderError('AI_TIMEOUT', 'timed out after 10000ms');
       }
-      return `Tóm tắt HTTP hợp lệ cho phim ${input.title}.`;
+      if (providerMode === 'WRONG_MOVIE') {
+        return 'Phim B kể về hai người bạn cùng vượt qua đất nước đầy nắng gió và tìm thấy ý nghĩa cuộc sống.';
+      }
+      return `Tóm tắt hợp lệ cho ${input.title}: ${input.synopsis}`;
     },
   };
 
@@ -443,5 +552,50 @@ describePg('AI Assistant HTTP API (UC22 on PostgreSQL)', { concurrency: false },
     assert.equal(sysBody.data.label, 'ORIGINAL_SYNOPSIS');
     assert.equal(sysBody.data.isFallback, true);
     assert.equal(sysBody.data.fallbackReason, 'SYSTEM_LIMIT_REACHED');
+  });
+
+  test('CH140-BUG-01 HTTP PG: rejects wrong-movie summary (INVALID_OUTPUT, not cached) and recovers on next call', async () => {
+    const phimCSynopsis =
+      'Một phi hành gia tìm cách sinh tồn trên hành tinh băng giá xa xôi sau sự cố tàu vũ trụ.';
+    const phimC = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO movies (distributor_id, title, synopsis, duration_min, release_date, status)
+         VALUES ((SELECT id FROM users WHERE role = 'DISTRIBUTOR' LIMIT 1),
+                 'Phim C', $1, 118, '2026-11-20', 'APPROVED')
+         RETURNING id::text AS id`,
+        [phimCSynopsis],
+      )
+    ).rows[0]!;
+
+    const cus1 = await registerCustomerAndLogin('ch140-1@example.com');
+    const cus2 = await registerCustomerAndLogin('ch140-2@example.com');
+
+    providerMode = 'WRONG_MOVIE';
+    const rejectedRes = await fetch(`${baseUrl}/api/v1/ai/movies/${phimC.id}/summary`, {
+      headers: { cookie: cus1.cookie },
+    });
+    assert.equal(rejectedRes.status, 200);
+    const rejectedBody = (await rejectedRes.json()) as { data: SummaryView };
+    assert.equal(rejectedBody.data.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(rejectedBody.data.isFallback, true);
+    assert.equal(rejectedBody.data.fallbackReason, 'INVALID_OUTPUT');
+    assert.equal(rejectedBody.data.summary, phimCSynopsis);
+
+    const cachedRows = await pool.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM ai_summaries WHERE movie_id = $1',
+      [phimC.id],
+    );
+    assert.equal(cachedRows.rows[0]!.n, 0);
+
+    // Subsequent customer immediately succeeds once AI returns valid output (no 180s cooldown lockout).
+    providerMode = 'OK';
+    const validRes = await fetch(`${baseUrl}/api/v1/ai/movies/${phimC.id}/summary`, {
+      headers: { cookie: cus2.cookie },
+    });
+    assert.equal(validRes.status, 200);
+    const validBody = (await validRes.json()) as { data: SummaryView };
+    assert.equal(validBody.data.label, 'AI');
+    assert.equal(validBody.data.isFallback, false);
+    assert.match(validBody.data.summary, /Phim C/);
   });
 });

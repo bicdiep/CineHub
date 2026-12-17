@@ -3,12 +3,14 @@ import { Button } from '../../shared/components/Button/Button.js';
 import { Toast } from '../../shared/components/Toast/Toast.js';
 import { formatVnd } from '../../shared/utils/format.js';
 import {
-  datetimeLocalToVietnamIso,
+  applyPriceQuickDelta,
+  formatPriceInputDisplay,
   formatVietnamDateTime,
   getAdminPricing,
   HISTORY_PAGE_SIZE,
   listAdminPriceHistory,
   parsePricingAdminError,
+  parseValidPriceInput,
   PRICE_STATUS_DISPLAY,
   SEAT_TYPES,
   TICKET_TYPE_ICONS,
@@ -16,6 +18,7 @@ import {
   toVietnamDateTimeLocalInput,
   updateAdminPricingBatch,
   updateAdminSeatTypePrice,
+  validateBatchPriceDrafts,
   validatePriceDraft,
 } from './pricingAdminApi.js';
 import type {
@@ -41,31 +44,21 @@ interface BatchRowDraft {
 
 const QUICK_DELTAS = [-10_000, 10_000, 20_000, 50_000] as const;
 
-function stripNonDigits(raw: string): string {
-  return raw.replace(/\D/g, '');
-}
-
-function formatDigitsWithDots(digits: string): string {
-  const clean = stripNonDigits(digits);
-  if (!clean) return '';
-  return clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-}
-
 function tryFormatPreviewVnd(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = parseValidPriceInput(raw);
+  if (parsed === null) return null;
   try {
-    return formatVnd(trimmed);
+    return formatVnd(String(parsed));
   } catch {
     return null;
   }
 }
 
 function formatPriceDelta(currentRaw: string | null, nextRaw: string): string | null {
-  if (!currentRaw || !/^\d+$/.test(nextRaw.trim())) return null;
-  const cur = Number(currentRaw);
-  const nxt = Number(nextRaw.trim());
-  if (!Number.isFinite(cur) || !Number.isFinite(nxt) || cur === nxt) return null;
+  if (currentRaw === null) return null;
+  const cur = parseValidPriceInput(currentRaw);
+  const nxt = parseValidPriceInput(nextRaw);
+  if (cur === null || nxt === null || cur === nxt) return null;
   const diff = nxt - cur;
   const sign = diff > 0 ? '+' : '-';
   return `${sign}${formatVnd(String(Math.abs(diff)))}`;
@@ -247,7 +240,7 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
   function openSingleEditor(item: TicketPriceItem, mode: EffectiveMode = 'IMMEDIATE') {
     setBatchOpen(false);
     setEditingItem(item);
-    setPriceInput(item.price ?? '');
+    setPriceInput(item.price !== null ? formatPriceInputDisplay(item.price) : '');
     setDescriptionInput(item.description ?? '');
     setEffectiveMode(mode);
     setEffectiveLocal(toVietnamDateTimeLocalInput());
@@ -261,7 +254,7 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
     setBatchDrafts(
       overview.ticketTypes.map((t) => ({
         seatType: t.seatType,
-        priceInput: t.price ?? '',
+        priceInput: t.price !== null ? formatPriceInputDisplay(t.price) : '',
         descriptionInput: t.description ?? '',
       })),
     );
@@ -283,11 +276,7 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
   }
 
   function applyQuickDelta(delta: number) {
-    const base = /^\d+$/.test(priceInput.trim())
-      ? Number(priceInput.trim())
-      : Number(editingItem?.price ?? 0);
-    const next = Math.max(1000, base + delta);
-    setPriceInput(String(next));
+    setPriceInput(applyPriceQuickDelta(priceInput, editingItem?.price, delta));
     if (fieldErrors.price) {
       setFieldErrors((prev) => ({ ...prev, price: undefined }));
     }
@@ -351,61 +340,22 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
 
   async function handleSaveBatch(event: React.FormEvent) {
     event.preventDefault();
-    const nextRowErrors: Partial<Record<SeatTypeCode, { price?: string; description?: string }>> =
-      {};
-    let hasError = false;
-    const payloadPrices: Array<{
-      seatType: SeatTypeCode;
-      price: number;
-      description?: string | null;
-    }> = [];
+    const validation = validateBatchPriceDrafts({
+      drafts: batchDrafts,
+      effectiveMode: batchEffectiveMode,
+      effectiveLocal: batchEffectiveLocal,
+    });
 
-    for (const draft of batchDrafts) {
-      const res = validatePriceDraft({
-        priceInput: draft.priceInput,
-        descriptionInput: draft.descriptionInput,
-        effectiveMode: 'IMMEDIATE',
-        effectiveLocal: '',
-      });
-      if (res.priceError || res.descriptionError) {
-        hasError = true;
-        nextRowErrors[draft.seatType] = {
-          price: res.priceError,
-          description: res.descriptionError,
-        };
-      } else {
-        payloadPrices.push({
-          seatType: draft.seatType,
-          price: res.parsedPrice!,
-          description: res.parsedDescription,
-        });
-      }
-    }
-
-    let nextDateError = '';
-    let effectiveFromIso: string | null = null;
-    if (batchEffectiveMode === 'SCHEDULED') {
-      const iso = datetimeLocalToVietnamIso(batchEffectiveLocal);
-      if (!iso) {
-        nextDateError = 'Vui lòng chọn ngày và giờ áp dụng hợp lệ.';
-        hasError = true;
-      } else if (new Date(iso).getTime() < Date.now() - 60_000) {
-        nextDateError = 'Thời điểm áp dụng giá mới không được nằm trong quá khứ.';
-        hasError = true;
-      } else {
-        effectiveFromIso = iso;
-      }
-    }
-
-    setBatchRowErrors(nextRowErrors);
-    setBatchDateError(nextDateError);
+    setBatchRowErrors(validation.rowErrors);
+    setBatchDateError(validation.effectiveFromError ?? '');
     setBatchSubmitError('');
-    if (hasError) return;
+    if (!validation.valid) return;
 
+    const effectiveFromIso = validation.effectiveFromIso;
     setSavingBatch(true);
     try {
       const updated = await updateAdminPricingBatch({
-        prices: payloadPrices,
+        prices: validation.payloadPrices,
         effectiveFrom: effectiveFromIso,
       });
       setOverview(updated);
@@ -1041,15 +991,17 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
                   className="pricing-price-input-lg"
                   type="text"
                   inputMode="numeric"
-                  value={formatDigitsWithDots(priceInput)}
+                  value={priceInput}
                   aria-invalid={Boolean(fieldErrors.price)}
                   placeholder="Ví dụ: 95.000"
                   onChange={(e) => {
-                    const digits = stripNonDigits(e.target.value);
-                    setPriceInput(digits);
+                    setPriceInput(e.target.value);
                     if (fieldErrors.price) {
                       setFieldErrors((prev) => ({ ...prev, price: undefined }));
                     }
+                  }}
+                  onBlur={() => {
+                    setPriceInput((prev) => formatPriceInputDisplay(prev));
                   }}
                 />
                 <div className="pricing-quick-deltas" role="group" aria-label="Điều chỉnh nhanh">
@@ -1226,14 +1178,31 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
                         id={`batch-price-${row.seatType}`}
                         type="text"
                         inputMode="numeric"
-                        value={formatDigitsWithDots(row.priceInput)}
+                        value={row.priceInput}
                         aria-invalid={Boolean(rowErr?.price)}
                         placeholder="Ví dụ: 95.000"
                         onChange={(e) => {
-                          const val = stripNonDigits(e.target.value);
+                          const val = e.target.value;
                           setBatchDrafts((prev) =>
                             prev.map((d) =>
                               d.seatType === row.seatType ? { ...d, priceInput: val } : d,
+                            ),
+                          );
+                          setBatchRowErrors((prev) =>
+                            prev[row.seatType]?.price
+                              ? {
+                                  ...prev,
+                                  [row.seatType]: { ...prev[row.seatType], price: undefined },
+                                }
+                              : prev,
+                          );
+                        }}
+                        onBlur={() => {
+                          setBatchDrafts((prev) =>
+                            prev.map((d) =>
+                              d.seatType === row.seatType
+                                ? { ...d, priceInput: formatPriceInputDisplay(d.priceInput) }
+                                : d,
                             ),
                           );
                         }}
@@ -1263,6 +1232,17 @@ export function TicketPricingPanel({ onSessionExpired }: Props) {
                             prev.map((d) =>
                               d.seatType === row.seatType ? { ...d, descriptionInput: val } : d,
                             ),
+                          );
+                          setBatchRowErrors((prev) =>
+                            prev[row.seatType]?.description
+                              ? {
+                                  ...prev,
+                                  [row.seatType]: {
+                                    ...prev[row.seatType],
+                                    description: undefined,
+                                  },
+                                }
+                              : prev,
                           );
                         }}
                       />

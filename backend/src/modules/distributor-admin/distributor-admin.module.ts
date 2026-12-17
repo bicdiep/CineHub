@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { createDistributorNotificationsRouter } from './notifications.routes.js';
 import type { ErrorRequestHandler } from 'express';
 import path from 'node:path';
 import type { Pool } from 'pg';
@@ -90,6 +91,7 @@ export function createDistributorAdminModule(
   router.use(approvalRouter);
   router.use(filmSubmissionRouter);
   router.use(showtimeRequestRouter);
+  router.use(createDistributorNotificationsRouter(deps.pool, deps.accounts));
   router.use(createRevenueRouter(bookingSalesRead, deps.accounts));
   router.use(createAdminSalesRouter(bookingSalesRead, deps.accounts));
 

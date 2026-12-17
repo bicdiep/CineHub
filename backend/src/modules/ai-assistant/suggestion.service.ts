@@ -180,6 +180,10 @@ export class AISuggestionService {
       if (stored && stored.items.length >= this.outputPolicy.minSuggestions) {
         return this.aiView(stored);
       }
+      // A5: the inputs changed since the stored list was made. Do not regenerate right away.
+      if (await this.repo.discardOutdatedList(this.pool, userId, inputs.hash)) {
+        return this.fallbackList('INPUTS_CHANGED');
+      }
     } catch (error) {
       this.logger.warn('UC23 A6: failed to read the stored suggestion list', error);
       return this.fallbackList('STORAGE_ERROR'); // no AI call because of a read failure

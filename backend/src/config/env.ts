@@ -62,7 +62,7 @@ const envSchema = z.object({
   AI_MAX_CUSTOMER_CALLS_PER_DAY: z.coerce.number().int().min(1).default(5),
   AI_SUMMARY_MAX_WORDS: z.coerce.number().int().min(10).max(500).default(150),
   AI_SUMMARY_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(64).max(8192).default(1024),
-  AI_FAILURE_COOLDOWN_MS: z.coerce.number().int().min(0).max(3_600_000).default(180_000),
+  AI_FAILURE_COOLDOWN_MS: z.coerce.number().int().min(0).max(3_600_000).default(0),
 });
 
 export const env = envSchema.parse(process.env);

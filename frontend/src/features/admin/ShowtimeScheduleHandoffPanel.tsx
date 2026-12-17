@@ -6,6 +6,7 @@ import { Button } from '../../shared/components/Button/Button.js';
 import { MoviePoster } from '../../shared/components/Card/MoviePoster.js';
 import { formatDuration } from '../../shared/utils/format.js';
 import {
+  buildAdminScheduleUrl,
   extractShowtimeRequestErrorMessage,
   fetchShowtimeRequestHandoff,
   formatAdminDateTimeVi,
@@ -168,12 +169,12 @@ export function ShowtimeScheduleHandoffPanel() {
         <>
           <div className="notice notice-info" role="status">
             <strong>
-              <span aria-hidden="true">i </span>Sẵn sàng bàn giao sang Lập lịch chiếu (UC20)
+              <span aria-hidden="true">i </span>Sẵn sàng lập lịch chiếu (UC20)
             </strong>
             <p>
-              Ngữ cảnh yêu cầu đã chấp nhận và lịch phòng hiện hành đã được tải sẵn từ hệ thống. Màn
-              hình tạo suất chiếu và kiểm tra trùng phòng (UC20) sẽ mở trực tiếp tại đường dẫn này
-              sau khi tích hợp SCRUM-127.
+              Ngữ cảnh yêu cầu đã chấp nhận và lịch phòng hiện hành đã được tải sẵn từ hệ thống. Bạn
+              có thể chuyển trực tiếp sang màn hình Lập lịch chiếu (UC20) để tạo suất chiếu và kiểm
+              tra trùng phòng cho yêu cầu này.
             </p>
           </div>
 
@@ -262,6 +263,13 @@ export function ShowtimeScheduleHandoffPanel() {
               <Button
                 type="button"
                 variant="primary"
+                onClick={() => navigate(buildAdminScheduleUrl(draft.requestId))}
+              >
+                Mở màn hình Lập lịch chiếu (UC20)
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
                 onClick={() => navigate('/admin/showtime-requests')}
               >
                 Quay lại danh sách yêu cầu suất chiếu

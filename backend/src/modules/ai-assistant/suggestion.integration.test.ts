@@ -456,10 +456,18 @@ describePg('UC23 Suggested for You on real PostgreSQL (HTTP)', { concurrency: fa
     await suggestions(cookie);
 
     await prefer(ALICE, DRAMA);
+    const changed = await suggestions(cookie);
+    assert.equal(changed.data.fallbackReason, 'INPUTS_CHANGED');
+    assert.equal(changed.data.isFallback, true);
+    assert.equal(providerCalls, 1); // no immediate regeneration
+    assert.equal(await storedLists(), 0);
     await suggestions(cookie);
     assert.equal(providerCalls, 2);
 
     await pool.query(`UPDATE movies SET status = 'DRAFT' WHERE id = 1`);
+    const unpublished = await suggestions(cookie);
+    assert.equal(unpublished.data.fallbackReason, 'INPUTS_CHANGED');
+    assert.equal(providerCalls, 2);
     const res = await suggestions(cookie);
     assert.equal(providerCalls, 3);
     assert.equal(
