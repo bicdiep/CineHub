@@ -22,6 +22,8 @@ export interface DistributorMovie {
   posterUrl: string | null;
   status: DistributorMovieStatus;
   rejectionReason: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

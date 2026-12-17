@@ -46,9 +46,18 @@ const ticketsErrorCode = (query: unknown) => {
 };
 
 describe('UC21 admin sales query parsing', () => {
-  test('supports WEEK, MONTH, YEAR presets in Vietnam time', () => {
+  test('supports DAY, WEEK, MONTH, YEAR presets in Vietnam time', () => {
     // 2026-12-06 18:00 UTC is 2026-12-07 01:00+07 (Monday)
     const mon = new Date('2026-12-06T18:00:00Z');
+    assert.deepEqual(parseAdminSalesQuery({ period: 'DAY' }, mon), {
+      from: '2026-12-07',
+      to: '2026-12-07',
+      movieId: null,
+      roomId: null,
+      showtimeId: null,
+      distributorId: null,
+      ticketType: null,
+    });
     assert.deepEqual(parseAdminSalesQuery({ period: 'WEEK' }, mon), {
       from: '2026-12-07',
       to: '2026-12-13',
@@ -81,9 +90,15 @@ describe('UC21 admin sales query parsing', () => {
   test('rejects invalid periods and malformed IDs', () => {
     assert.equal(salesErrorCode({ from: '2026-12-01', to: '2026-12-01', roomId: '2' }), 'OK');
     assert.equal(salesErrorCode({ from: '2026-12-08', to: '2026-12-01' }), 'INVALID_PERIOD');
+    assert.equal(
+      salesErrorCode({ period: 'CUSTOM', fromDate: '2026-12-20', toDate: '2026-12-10' }),
+      'INVALID_PERIOD',
+    );
+    assert.equal(salesErrorCode({ period: 'CUSTOM' }), 'VALIDATION_ERROR');
     assert.equal(salesErrorCode({ from: '2026-12-01' }), 'VALIDATION_ERROR');
     assert.equal(salesErrorCode({ roomId: '1 OR 1=1' }), 'VALIDATION_ERROR');
     assert.equal(salesErrorCode({ period: 'DECADE' }), 'VALIDATION_ERROR');
+    assert.equal(salesErrorCode({ unknownKey: 'abc' }), 'VALIDATION_ERROR');
   });
 });
 

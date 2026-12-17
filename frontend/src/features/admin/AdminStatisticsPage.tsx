@@ -14,10 +14,10 @@ import {
   trendPoints,
 } from '../distributor/revenueSlices.js';
 import type { DonutSlice } from '../distributor/revenueSlices.js';
-import { fetchCinemaSales } from './adminSalesApi.js';
+import { extractAdminSalesErrorMessage, fetchCinemaSales } from './adminSalesApi.js';
 import type { CinemaSalesReport } from './adminSalesApi.js';
 
-type PeriodMode = 'week' | 'month' | 'year' | 'custom';
+type PeriodMode = 'day' | 'week' | 'month' | 'year' | 'custom';
 type ReportView = 'overview' | 'movies' | 'rooms' | 'dates' | 'showtimes' | 'types';
 
 const REPORT_VIEWS: { key: ReportView; label: string }[] = [
@@ -30,6 +30,7 @@ const REPORT_VIEWS: { key: ReportView; label: string }[] = [
 ];
 
 const MODES: { key: PeriodMode; label: string }[] = [
+  { key: 'day', label: 'Theo ngày' },
   { key: 'week', label: 'Theo tuần' },
   { key: 'month', label: 'Theo tháng' },
   { key: 'year', label: 'Theo năm' },
@@ -90,6 +91,7 @@ export function AdminStatisticsPage() {
   const { clearSession } = useAuth();
   const [today] = useState(vietnamToday);
   const [mode, setMode] = useState<PeriodMode>('month');
+  const [day, setDay] = useState(today);
   const [weekDay, setWeekDay] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selectedYear, setSelectedYear] = useState(today.slice(0, 4));
@@ -109,15 +111,19 @@ export function AdminStatisticsPage() {
   const [result, setResult] = useState<Result | null>(null);
 
   const { from, to } =
-    mode === 'week'
-      ? weekDay
-        ? weekRange(weekDay)
+    mode === 'day'
+      ? day
+        ? { from: day, to: day }
         : { from: '', to: '' }
-      : mode === 'month'
-        ? monthRange(month)
-        : mode === 'year'
-          ? { from: `${selectedYear}-01-01`, to: `${selectedYear}-12-31` }
-          : { from: customFrom, to: customTo };
+      : mode === 'week'
+        ? weekDay
+          ? weekRange(weekDay)
+          : { from: '', to: '' }
+        : mode === 'month'
+          ? monthRange(month)
+          : mode === 'year'
+            ? { from: `${selectedYear}-01-01`, to: `${selectedYear}-12-31` }
+            : { from: customFrom, to: customTo };
 
   const periodError =
     !from || !to
@@ -151,10 +157,10 @@ export function AdminStatisticsPage() {
           navigate(`/login?next=${encodeURIComponent('/admin/reports')}`, true);
           return;
         }
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : 'Không thể tải báo cáo thống kê. Vui lòng thử lại.';
+        const message = extractAdminSalesErrorMessage(
+          error,
+          'Không thể tải báo cáo thống kê. Vui lòng thử lại.',
+        );
         setResult({ key: requestKey, error: message });
       });
     return () => {
@@ -214,8 +220,8 @@ export function AdminStatisticsPage() {
         <div>
           <h1 className="page-title">Thống kê doanh thu rạp</h1>
           <p className="page-tagline">
-            Báo cáo doanh thu và lượng vé đã bán theo tuần, tháng, năm, theo phim và theo phòng
-            chiếu.
+            Báo cáo doanh thu và lượng vé đã bán theo ngày, tuần, tháng, năm, theo phim và theo
+            phòng chiếu.
           </p>
         </div>
         <Link to={`/admin/tickets?${ticketsLinkParams}`} className="btn btn-outline">
@@ -242,6 +248,16 @@ export function AdminStatisticsPage() {
         </div>
 
         <div className="admin-period-controls">
+          {mode === 'day' && (
+            <label>
+              Ngày
+              <input
+                type="date"
+                value={day}
+                onChange={(e) => changePeriod(() => setDay(e.target.value))}
+              />
+            </label>
+          )}
           {mode === 'week' && (
             <label>
               Ngày trong tuần
@@ -408,9 +424,9 @@ export function AdminStatisticsPage() {
               </select>
             </label>
             <label>
-              Nhà phân phối
+              Nhà phát hành
               <select value={distributorId} onChange={(e) => setDistributorId(e.target.value)}>
-                <option value="">Tất cả nhà phân phối</option>
+                <option value="">Tất cả nhà phát hành</option>
                 {(report?.options.distributors ?? []).map((item) => (
                   <option key={item.distributorId} value={item.distributorId}>
                     {item.distributorName}
@@ -527,15 +543,15 @@ export function AdminStatisticsPage() {
 
           {report.totals.tickets > 0 && (
             <>
-              {(reportView === 'overview' || reportView === 'dates') &&
-                report.from !== report.to && (
-                  <TrendChart
-                    title="Diễn biến doanh thu"
-                    points={trendPoints(report, today)}
-                    kind={trendKind}
-                    onKind={setTrendKind}
-                  />
-                )}
+              {(reportView === 'dates' ||
+                (reportView === 'overview' && report.from !== report.to)) && (
+                <TrendChart
+                  title="Diễn biến doanh thu"
+                  points={trendPoints(report, today)}
+                  kind={trendKind}
+                  onKind={setTrendKind}
+                />
+              )}
 
               {(reportView === 'overview' ||
                 reportView === 'movies' ||
@@ -600,18 +616,18 @@ export function AdminStatisticsPage() {
                 reportView === 'dates' ||
                 reportView === 'showtimes') && (
                 <div className="revenue-grid">
-                  {(reportView === 'overview' || reportView === 'dates') &&
-                    report.from !== report.to && (
-                      <RevenueBreakdown
-                        title="Theo ngày bán"
-                        labelHeading="Ngày"
-                        rows={report.byDate.map((d) => ({
-                          ...d,
-                          key: d.date,
-                          label: displayDate(d.date),
-                        }))}
-                      />
-                    )}
+                  {(reportView === 'dates' ||
+                    (reportView === 'overview' && report.from !== report.to)) && (
+                    <RevenueBreakdown
+                      title="Theo ngày bán"
+                      labelHeading="Ngày"
+                      rows={report.byDate.map((d) => ({
+                        ...d,
+                        key: d.date,
+                        label: displayDate(d.date),
+                      }))}
+                    />
+                  )}
                   {(reportView === 'overview' || reportView === 'showtimes') && !chosenShowtime && (
                     <RevenueBreakdown
                       title="Theo suất chiếu"

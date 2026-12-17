@@ -42,14 +42,22 @@
 .revenue-fields select {
   width: 100%;
   min-width: 0;
+  height: var(--touch-target-min);
   min-height: var(--touch-target-min);
   padding: 0 var(--space-3);
   font: inherit;
   font-size: var(--font-size-body);
   color: var(--color-text-deep);
-  background: var(--color-bg-surface);
+  background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-input);
+}
+
+.revenue-fields select {
+  height: var(--touch-target-min);
+  padding: 10px 32px 10px var(--space-3);
+  line-height: 22px;
+  white-space: nowrap;
 }
 
 .revenue-fields input[aria-invalid='true'] {

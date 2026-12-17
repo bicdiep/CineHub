@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -8,6 +9,7 @@ import { after, before, describe, test } from 'node:test';
 import express from 'express';
 import type { RequestHandler } from 'express';
 import type { Pool, PoolClient } from 'pg';
+import { AccountsError } from '../accounts-permissions/accounts.types.js';
 import type { AuthContext } from '../accounts-permissions/accounts.types.js';
 import { JPEG_BYTES, PNG_BYTES } from '../accounts-permissions/test-fixtures/image-bytes.js';
 import type {
@@ -112,6 +114,8 @@ class StubFilmRepo implements IFilmSubmissionRepository {
       posterUrl: params.posterPath,
       status: params.status,
       rejectionReason: null,
+      reviewedByName: null,
+      reviewedAt: null,
       createdAt: now,
       updatedAt: now,
     });
@@ -130,6 +134,8 @@ class StubFilmRepo implements IFilmSubmissionRepository {
       posterUrl: params.posterPath,
       status: params.status,
       rejectionReason: params.clearReview ? null : existing.rejectionReason,
+      reviewedByName: params.clearReview ? null : existing.reviewedByName,
+      reviewedAt: params.clearReview ? null : existing.reviewedAt,
     });
   }
   async replaceMovieGenres(_tx: unknown, movieId: string, genreIds: string[]) {
@@ -161,11 +167,11 @@ describe('UC11 Film Submission HTTP routes', () => {
     repo = new StubFilmRepo();
     const service = new FilmSubmissionService(createStubPool(), repo, storage);
 
-    const authenticate: RequestHandler = (req, res, next) => {
+    const authenticate: RequestHandler = (req, _res, next) => {
       const token = String(req.headers['x-test-auth'] ?? '');
       const auth = ACCOUNTS_BY_TOKEN[token];
       if (!auth) {
-        res.status(401).json({ error: { code: 'SESSION_INVALID' } });
+        next(new AccountsError(401, 'SESSION_INVALID'));
         return;
       }
       req.auth = auth;
@@ -194,6 +200,13 @@ describe('UC11 Film Submission HTTP routes', () => {
       '/api/v1',
       createFilmSubmissionRouter(service, { authenticate, requireCsrf, requireRole }),
     );
+    app.use(((err, _req, res, next) => {
+      if (err instanceof AccountsError) {
+        res.status(err.status).json({ error: { code: err.code } });
+        return;
+      }
+      next(err);
+    }) as express.ErrorRequestHandler);
     app.use(filmSubmissionErrorHandler);
 
     await new Promise<void>((resolve) => {
@@ -328,5 +341,50 @@ describe('UC11 Film Submission HTTP routes', () => {
     assert.equal(lockedRes.status, 400);
     const lockedBody = (await lockedRes.json()) as { error: { code: string } };
     assert.equal(lockedBody.error.code, 'CANNOT_EDIT_LOCKED_MOVIE');
+  });
+
+  test('CH139-BUG-13: 2 MB poster upload with expired session returns 401 cleanly through proxy', async () => {
+    const targetPort = Number(new URL(baseUrl).port);
+    const proxyServer = http.createServer((clientReq, clientRes) => {
+      const upstream = http.request(
+        {
+          hostname: '127.0.0.1',
+          port: targetPort,
+          path: clientReq.url,
+          method: clientReq.method,
+          headers: clientReq.headers,
+        },
+        (upstreamRes) => {
+          clientRes.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
+          upstreamRes.pipe(clientRes);
+        },
+      );
+      upstream.on('error', (err) => {
+        if (!clientRes.headersSent) clientRes.writeHead(502);
+        clientRes.end(err.message);
+      });
+      clientReq.pipe(upstream);
+    });
+    await new Promise<void>((resolve) => proxyServer.listen(0, '127.0.0.1', () => resolve()));
+    const proxyPort = (proxyServer.address() as AddressInfo).port;
+
+    try {
+      const largePng = Buffer.alloc(2 * 1024 * 1024, 0xaa);
+      PNG_BYTES.copy(largePng, 0);
+      const res = await fetch(`http://127.0.0.1:${proxyPort}/api/v1/distributor/posters`, {
+        method: 'POST',
+        headers: {
+          'x-test-auth': 'expired',
+          'x-csrf-token': 'valid-csrf',
+          'content-type': 'image/png',
+        },
+        body: largePng,
+      });
+      assert.equal(res.status, 401);
+      const body = (await res.json()) as { error: { code: string } };
+      assert.equal(body.error.code, 'SESSION_INVALID');
+    } finally {
+      await new Promise<void>((resolve) => proxyServer.close(() => resolve()));
+    }
   });
 });

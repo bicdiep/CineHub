@@ -1,4 +1,4 @@
-import { apiRequest } from '../../shared/api/http.js';
+import { ApiError, apiRequest } from '../../shared/api/http.js';
 import type { RevenueReport, SalesFigures, ShowtimeOption } from '../distributor/revenueApi.js';
 
 export interface RoomSales extends SalesFigures {
@@ -36,7 +36,6 @@ export interface AdminTicketItem {
   bookingId: string;
   bookingCode: string;
   customerName: string;
-  customerEmail: string;
   movieId: string;
   movieTitle: string;
   showtimeId: string;
@@ -54,6 +53,7 @@ export interface AdminTicketItem {
 }
 
 export interface AdminTicketDetail extends AdminTicketItem {
+  customerEmail: string;
   customerPhone: string | null;
   bookingTotalAmount: string;
   bookingStatus: TicketAuditStatus;
@@ -76,6 +76,8 @@ export interface AdminTicketsPage {
   options: {
     movies: { movieId: string; title: string }[];
     rooms: { roomId: string; roomName: string }[];
+    distributors?: { distributorId: string; distributorName: string }[];
+    showtimes?: ShowtimeOption[];
   };
 }
 
@@ -124,4 +126,33 @@ export function fetchAdminTicketDetail(ticketId: string): Promise<AdminTicketDet
   return apiRequest<{ data: AdminTicketDetail }>(
     `/admin/tickets/${encodeURIComponent(ticketId)}`,
   ).then((res) => res.data);
+}
+
+/** NFR10: translates ApiError codes into clear Vietnamese messages for UC21 & UC25. */
+export function extractAdminSalesErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    if (error.code === 'NETWORK_ERROR') {
+      return 'Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.';
+    }
+    if (
+      error.code === 'SERVICE_UNAVAILABLE' ||
+      error.code === 'INTERNAL_ERROR' ||
+      error.status >= 500
+    ) {
+      return 'Hệ thống tạm thời gián đoạn. Vui lòng thử lại sau.';
+    }
+    if (error.code === 'FORBIDDEN') {
+      return 'Bạn không có quyền truy cập chức năng quản trị này.';
+    }
+    if (error.code === 'TICKET_NOT_FOUND') {
+      return 'Không tìm thấy vé đã bán.';
+    }
+    if (error.code === 'INVALID_PERIOD') {
+      return 'Ngày bắt đầu phải trước hoặc trùng ngày kết thúc. Vui lòng chọn lại.';
+    }
+    if (typeof error.details.message === 'string' && error.details.message.trim()) {
+      return error.details.message;
+    }
+  }
+  return fallback;
 }

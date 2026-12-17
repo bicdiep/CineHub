@@ -25,16 +25,20 @@ const id = z
 
 const day = z.iso.date().refine((v) => v >= '2000-01-01' && v <= '2100-12-31');
 
-const salesQuerySchema = z.object({
-  period: z.enum(['WEEK', 'MONTH', 'YEAR', 'CUSTOM']).optional(),
-  from: day.optional(),
-  to: day.optional(),
-  movieId: id.optional(),
-  roomId: id.optional(),
-  showtimeId: id.optional(),
-  distributorId: id.optional(),
-  ticketType: z.enum(['STANDARD', 'VIP', 'COUPLE']).optional(),
-});
+const salesQuerySchema = z
+  .object({
+    period: z.enum(['DAY', 'WEEK', 'MONTH', 'YEAR', 'CUSTOM']).optional(),
+    from: day.optional(),
+    to: day.optional(),
+    fromDate: day.optional(),
+    toDate: day.optional(),
+    movieId: id.optional(),
+    roomId: id.optional(),
+    showtimeId: id.optional(),
+    distributorId: id.optional(),
+    ticketType: z.enum(['STANDARD', 'VIP', 'COUPLE']).optional(),
+  })
+  .strict();
 
 const ticketsQuerySchema = z.object({
   keyword: z.string().trim().max(100).optional(),
@@ -52,6 +56,12 @@ const ticketsQuerySchema = z.object({
 
 function vietnamToday(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(now);
+}
+
+/** Single calendar day in Vietnam time (UC21 DAY preset). */
+export function currentDay(now: Date): { from: string; to: string } {
+  const today = vietnamToday(now);
+  return { from: today, to: today };
 }
 
 /** Monday..Sunday of the Vietnam calendar week containing `now`. */
@@ -86,28 +96,51 @@ export function parseAdminSalesQuery(raw: unknown, now = new Date()): CinemaSale
     period,
     from,
     to,
+    fromDate,
+    toDate,
     movieId = null,
     roomId = null,
     showtimeId = null,
     distributorId = null,
     ticketType = null,
   } = parsed.data;
-  if ((from === undefined) !== (to === undefined)) {
+  if (
+    (from !== undefined && fromDate !== undefined && from !== fromDate) ||
+    (to !== undefined && toDate !== undefined && to !== toDate)
+  ) {
+    throw new AdminSalesError(400, 'VALIDATION_ERROR', 'Tham số khoảng ngày không nhất quán.', [
+      'from',
+      'to',
+    ]);
+  }
+  const effectiveFrom = from ?? fromDate;
+  const effectiveTo = to ?? toDate;
+  if ((effectiveFrom === undefined) !== (effectiveTo === undefined)) {
     throw new AdminSalesError(
       400,
       'VALIDATION_ERROR',
       'Vui lòng chọn cả ngày bắt đầu và kết thúc.',
-      [from === undefined ? 'from' : 'to'],
+      [effectiveFrom === undefined ? 'from' : 'to'],
+    );
+  }
+  if (period === 'CUSTOM' && (effectiveFrom === undefined || effectiveTo === undefined)) {
+    throw new AdminSalesError(
+      400,
+      'VALIDATION_ERROR',
+      'Vui lòng chọn cả ngày bắt đầu và kết thúc cho kỳ tuỳ chọn.',
+      ['from', 'to'],
     );
   }
   const range =
-    from !== undefined && to !== undefined
-      ? { from, to }
-      : period === 'WEEK'
-        ? currentWeek(now)
-        : period === 'YEAR'
-          ? currentYear(now)
-          : currentMonth(now);
+    effectiveFrom !== undefined && effectiveTo !== undefined
+      ? { from: effectiveFrom, to: effectiveTo }
+      : period === 'DAY'
+        ? currentDay(now)
+        : period === 'WEEK'
+          ? currentWeek(now)
+          : period === 'YEAR'
+            ? currentYear(now)
+            : currentMonth(now);
 
   if (range.from > range.to) {
     throw new AdminSalesError(

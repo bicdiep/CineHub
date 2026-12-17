@@ -1,9 +1,50 @@
 import express, { Router } from 'express';
-import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
+import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from 'express';
 import type { AccountsModule } from '../accounts-permissions/accounts.module.js';
 import type { FilmSubmissionService } from './film-submission.service.js';
 import { FilmSubmissionError } from './film-submission.types.js';
 import { POSTER_MAX_BYTES, POSTER_MIME_TYPES } from './poster.storage.js';
+
+const MAX_AUTH_ERROR_DRAIN_BYTES = POSTER_MAX_BYTES + 64 * 1024;
+
+/**
+ * Drains an unconsumed upload stream (without buffering) before replying with an auth/role error
+ * so reverse proxies (Vite / Nginx) forward the 401/403 JSON instead of resetting the socket.
+ */
+function drainStreamBeforeError(req: Request, maxDrainBytes: number): Promise<void> {
+  if (req.readableEnded || req.complete) return Promise.resolve();
+  return new Promise((resolve) => {
+    let drained = 0;
+    const done = () => {
+      req.off('data', onData);
+      req.off('end', done);
+      req.off('error', done);
+      req.off('close', done);
+      resolve();
+    };
+    const onData = (chunk: Buffer | string) => {
+      drained += typeof chunk === 'string' ? Buffer.byteLength(chunk) : chunk.length;
+      if (drained > maxDrainBytes) done();
+    };
+    req.on('data', onData);
+    req.once('end', done);
+    req.once('error', done);
+    req.once('close', done);
+    req.resume();
+  });
+}
+
+function drainOnGuardError(guard: RequestHandler): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction) => {
+    guard(req, res, (err?: unknown) => {
+      if (!err) {
+        next();
+        return;
+      }
+      void drainStreamBeforeError(req, MAX_AUTH_ERROR_DRAIN_BYTES).then(() => next(err));
+    });
+  };
+}
 
 export type FilmSubmissionAuthGuards = Pick<
   AccountsModule,
@@ -106,9 +147,10 @@ export function createFilmSubmissionRouter(
   });
 
   // Session, CSRF, role and Active distributor status are checked BEFORE buffering up to 5 MB.
+  // Wrap pre-raw guards with stream drain so proxies receive clean 401/403 on <= 5 MB uploads.
   router.post(
     '/distributor/posters',
-    ...distributorWrite,
+    ...distributorWrite.map(drainOnGuardError),
     express.raw({ type: [...POSTER_MIME_TYPES], limit: POSTER_MAX_BYTES }),
     async (req, res, next) => {
       try {

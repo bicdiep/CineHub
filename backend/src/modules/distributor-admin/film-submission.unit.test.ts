@@ -132,6 +132,8 @@ class InMemoryFilmRepo implements IFilmSubmissionRepository {
       posterUrl: params.posterPath,
       status: params.status,
       rejectionReason: null,
+      reviewedByName: null,
+      reviewedAt: null,
       createdAt: now,
       updatedAt: now,
     });
@@ -151,6 +153,8 @@ class InMemoryFilmRepo implements IFilmSubmissionRepository {
       posterUrl: params.posterPath,
       status: params.status,
       rejectionReason: params.clearReview ? null : existing.rejectionReason,
+      reviewedByName: params.clearReview ? null : existing.reviewedByName,
+      reviewedAt: params.clearReview ? null : existing.reviewedAt,
     });
   }
 

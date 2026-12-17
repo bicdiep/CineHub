@@ -5,7 +5,11 @@ import { ApiError } from '../../shared/api/http.js';
 import { QrCode } from '../../shared/components/QrCode/QrCode.js';
 import { formatShowtime, formatVnd, roomLabel, seatTypeLabel } from '../../shared/utils/format.js';
 import { useAuth } from '../auth/AuthContext.js';
-import { fetchAdminTicketDetail, fetchAdminTickets } from './adminSalesApi.js';
+import {
+  extractAdminSalesErrorMessage,
+  fetchAdminTicketDetail,
+  fetchAdminTickets,
+} from './adminSalesApi.js';
 import type {
   AdminTicketDetail,
   AdminTicketsPage as AdminTicketsPageData,
@@ -38,8 +42,10 @@ function paymentMethodLabel(method: string): string {
   const labels: Record<string, string> = {
     SIMULATED: 'Mô phỏng',
     VNPAY: 'VNPay',
-    MOMO: 'MoMo',
+    MOMO: 'Ví MoMo',
     ZALOPAY: 'ZaloPay',
+    ZALOPAY_VNPAY_QR: 'ZaloPay / VNPAY QR',
+    SIMULATED_ATM: 'Thẻ ATM mô phỏng',
     CASH: 'Tiền mặt',
   };
   return labels[method] ?? method;
@@ -63,7 +69,7 @@ function currentMonthDates(): { from: string; to: string } {
 
 const defaultPeriod = currentMonthDates();
 
-/** UC25 Admin Sold Tickets Audit: read-only details with a continuous scroll list. */
+/** UC25 Admin Sold Tickets Audit: read-only details with 20/page pagination. */
 export function AdminTicketsPage() {
   const { clearSession } = useAuth();
   const initialParams = new URLSearchParams(window.location.search);
@@ -83,13 +89,9 @@ export function AdminTicketsPage() {
   const [attempt, setAttempt] = useState(0);
   const [detailAttempt, setDetailAttempt] = useState(0);
   const [listResult, setListResult] = useState<ListResult | null>(null);
-  const [loadMoreFailure, setLoadMoreFailure] = useState<{ key: string; message: string } | null>(
-    null,
-  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailResult, setDetailResult] = useState<DetailResult | null>(null);
   const ticketListRef = useRef<HTMLUListElement>(null);
-  const loadMoreRef = useRef<HTMLLIElement>(null);
 
   const periodError =
     (from && !to) || (!from && to)
@@ -114,9 +116,7 @@ export function AdminTicketsPage() {
   useEffect(() => {
     if (periodError) return;
     let active = true;
-    if (page === 1) {
-      ticketListRef.current?.scrollTo({ top: 0 });
-    }
+    ticketListRef.current?.scrollTo({ top: 0 });
     fetchAdminTickets({
       keyword,
       status,
@@ -131,31 +131,12 @@ export function AdminTicketsPage() {
     })
       .then((data) => {
         if (!active) return;
-        if (page === 1) {
-          setListResult({ key: filterKey, data });
-          setLoadMoreFailure(null);
-          setSelectedId((prev) =>
-            prev && data.items.some((item) => item.ticketId === prev)
-              ? prev
-              : (data.items[0]?.ticketId ?? null),
-          );
-        } else {
-          setListResult((current) => {
-            if (!current || current.key !== filterKey || !('data' in current)) return current;
-            const existingIds = new Set(current.data.items.map((item) => item.ticketId));
-            return {
-              key: filterKey,
-              data: {
-                ...current.data,
-                items: [
-                  ...current.data.items,
-                  ...data.items.filter((item) => !existingIds.has(item.ticketId)),
-                ],
-                page: data.page,
-              },
-            };
-          });
-        }
+        setListResult({ key: requestKey, data });
+        setSelectedId((prev) =>
+          prev && data.items.some((item) => item.ticketId === prev)
+            ? prev
+            : (data.items[0]?.ticketId ?? null),
+        );
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -164,15 +145,13 @@ export function AdminTicketsPage() {
           navigate(`/login?next=${encodeURIComponent('/admin/tickets')}`, true);
           return;
         }
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : 'Không thể tải danh sách vé đã bán. Vui lòng thử lại.';
-        if (page === 1) {
-          setListResult({ key: filterKey, error: message });
-        } else {
-          setLoadMoreFailure({ key: filterKey, message });
-        }
+        setListResult({
+          key: requestKey,
+          error: extractAdminSalesErrorMessage(
+            error,
+            'Không thể tải danh sách vé đã bán. Vui lòng thử lại.',
+          ),
+        });
       });
     return () => {
       active = false;
@@ -180,7 +159,6 @@ export function AdminTicketsPage() {
   }, [
     periodError,
     requestKey,
-    filterKey,
     keyword,
     status,
     from,
@@ -194,29 +172,9 @@ export function AdminTicketsPage() {
     clearSession,
   ]);
 
-  const currentList = listResult?.key === filterKey ? listResult : null;
+  const currentList = listResult?.key === requestKey ? listResult : null;
   const pageData = currentList && 'data' in currentList ? currentList.data : null;
   const totalPages = pageData ? Math.max(1, Math.ceil(pageData.totalItems / pageData.size)) : 1;
-  const isLoadingMore = Boolean(pageData && page > pageData.page);
-  const loadMoreError = loadMoreFailure?.key === filterKey ? loadMoreFailure.message : '';
-
-  useEffect(() => {
-    const root = ticketListRef.current;
-    const target = loadMoreRef.current;
-    if (!root || !target || !pageData || page >= totalPages || isLoadingMore || loadMoreError)
-      return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          setPage((currentPage) => currentPage + 1);
-        }
-      },
-      { root, rootMargin: '160px 0px' },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [pageData, page, totalPages, isLoadingMore, loadMoreError]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -234,10 +192,10 @@ export function AdminTicketsPage() {
         }
         setDetailResult({
           ticketId: selectedId,
-          error:
-            error instanceof ApiError
-              ? error.message
-              : 'Không thể tải chi tiết vé. Vui lòng thử lại.',
+          error: extractAdminSalesErrorMessage(
+            error,
+            'Không thể tải chi tiết vé. Vui lòng thử lại.',
+          ),
         });
       });
     return () => {
@@ -246,6 +204,16 @@ export function AdminTicketsPage() {
   }, [selectedId, detailAttempt, clearSession]);
 
   const filterOptions = listResult && 'data' in listResult ? listResult.data.options : null;
+  const selectedRoomName = filterOptions?.rooms.find((r) => r.roomId === roomId)?.roomName;
+  const availableShowtimes = (filterOptions?.showtimes ?? []).filter(
+    (s) =>
+      (!movieId || s.movieId === movieId) && (!selectedRoomName || s.roomName === selectedRoomName),
+  );
+  const selectedMovieTitle = filterOptions?.movies.find((m) => m.movieId === movieId)?.title;
+  const selectedDistributorName = filterOptions?.distributors?.find(
+    (d) => d.distributorId === distributorId,
+  )?.distributorName;
+  const selectedShowtime = filterOptions?.showtimes?.find((s) => s.showtimeId === showtimeId);
   const lastCounts =
     listResult && 'data' in listResult ? listResult.data.counts : { VALID: 0, CANCELLED: 0 };
   const currentDetail = detailResult?.ticketId === selectedId ? detailResult : null;
@@ -413,6 +381,7 @@ export function AdminTicketsPage() {
                   value={movieId}
                   onChange={(e) => {
                     setMovieId(e.target.value);
+                    setShowtimeId('');
                     setPage(1);
                   }}
                 >
@@ -422,6 +391,9 @@ export function AdminTicketsPage() {
                       {movie.title}
                     </option>
                   ))}
+                  {movieId && !(filterOptions?.movies ?? []).some((m) => m.movieId === movieId) && (
+                    <option value={movieId}>Phim #{movieId}</option>
+                  )}
                 </select>
               </label>
               <label>
@@ -430,6 +402,7 @@ export function AdminTicketsPage() {
                   value={roomId}
                   onChange={(e) => {
                     setRoomId(e.target.value);
+                    setShowtimeId('');
                     setPage(1);
                   }}
                 >
@@ -439,6 +412,50 @@ export function AdminTicketsPage() {
                       {roomLabel(room.roomName)}
                     </option>
                   ))}
+                  {roomId && !(filterOptions?.rooms ?? []).some((r) => r.roomId === roomId) && (
+                    <option value={roomId}>Phòng #{roomId}</option>
+                  )}
+                </select>
+              </label>
+              <label>
+                Nhà phát hành
+                <select
+                  value={distributorId}
+                  onChange={(e) => {
+                    setDistributorId(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả nhà phát hành</option>
+                  {(filterOptions?.distributors ?? []).map((dist) => (
+                    <option key={dist.distributorId} value={dist.distributorId}>
+                      {dist.distributorName}
+                    </option>
+                  ))}
+                  {distributorId &&
+                    !(filterOptions?.distributors ?? []).some(
+                      (d) => d.distributorId === distributorId,
+                    ) && <option value={distributorId}>Nhà phát hành #{distributorId}</option>}
+                </select>
+              </label>
+              <label>
+                Suất chiếu
+                <select
+                  value={showtimeId}
+                  onChange={(e) => {
+                    setShowtimeId(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả suất chiếu</option>
+                  {availableShowtimes.map((s) => (
+                    <option key={s.showtimeId} value={s.showtimeId}>
+                      {showtimeText(s.startTime)}, {roomLabel(s.roomName)}, {s.movieTitle}
+                    </option>
+                  ))}
+                  {showtimeId && !availableShowtimes.some((s) => s.showtimeId === showtimeId) && (
+                    <option value={showtimeId}>Suất chiếu #{showtimeId}</option>
+                  )}
                 </select>
               </label>
               <label>
@@ -483,6 +500,85 @@ export function AdminTicketsPage() {
             </div>
           </details>
         </div>
+        {(movieId || roomId || distributorId || showtimeId || ticketType) && (
+          <div className="admin-active-filters" role="group" aria-label="Bộ lọc đang áp dụng">
+            {movieId && (
+              <button
+                type="button"
+                className="admin-active-filter-chip"
+                aria-label={`Bỏ lọc phim ${selectedMovieTitle ?? `#${movieId}`}`}
+                onClick={() => {
+                  setMovieId('');
+                  setPage(1);
+                }}
+              >
+                <span>Phim: {selectedMovieTitle ?? `#${movieId}`}</span>
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+            {roomId && (
+              <button
+                type="button"
+                className="admin-active-filter-chip"
+                aria-label={`Bỏ lọc phòng ${selectedRoomName ? roomLabel(selectedRoomName) : `#${roomId}`}`}
+                onClick={() => {
+                  setRoomId('');
+                  setPage(1);
+                }}
+              >
+                <span>Phòng: {selectedRoomName ? roomLabel(selectedRoomName) : `#${roomId}`}</span>
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+            {distributorId && (
+              <button
+                type="button"
+                className="admin-active-filter-chip"
+                aria-label={`Bỏ lọc nhà phát hành ${selectedDistributorName ?? `#${distributorId}`}`}
+                onClick={() => {
+                  setDistributorId('');
+                  setPage(1);
+                }}
+              >
+                <span>Nhà phát hành: {selectedDistributorName ?? `#${distributorId}`}</span>
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+            {showtimeId && (
+              <button
+                type="button"
+                className="admin-active-filter-chip"
+                aria-label={`Bỏ lọc suất chiếu ${selectedShowtime ? `${showtimeText(selectedShowtime.startTime)} ${selectedShowtime.movieTitle}` : `#${showtimeId}`}`}
+                onClick={() => {
+                  setShowtimeId('');
+                  setPage(1);
+                }}
+              >
+                <span>
+                  Suất chiếu:{' '}
+                  {selectedShowtime
+                    ? `${showtimeText(selectedShowtime.startTime)}, ${roomLabel(selectedShowtime.roomName)}`
+                    : `#${showtimeId}`}
+                </span>
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+            {ticketType && (
+              <button
+                type="button"
+                className="admin-active-filter-chip"
+                aria-label={`Bỏ lọc loại vé ${seatTypeLabel(ticketType)}`}
+                onClick={() => {
+                  setTicketType('');
+                  setPage(1);
+                }}
+              >
+                <span>Loại vé: {seatTypeLabel(ticketType)}</span>
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {periodError ? (
@@ -518,10 +614,8 @@ export function AdminTicketsPage() {
             <div className="admin-list-heading">
               <strong>{pageData.totalItems} vé</strong>
               <span>
-                {pageData.items.length < pageData.totalItems
-                  ? `Đã tải ${pageData.items.length} / ${pageData.totalItems}`
-                  : 'Đã tải tất cả'}{' '}
-                <span aria-hidden="true">|</span> Mới nhất trước
+                Trang {pageData.page} / {totalPages} <span aria-hidden="true">|</span> Mới nhất
+                trước
               </span>
             </div>
             <ul
@@ -553,39 +647,37 @@ export function AdminTicketsPage() {
                           <span>{roomLabel(item.roomName)}</span>
                           <span>{showtimeText(item.startTime)}</span>
                         </div>
-                        <div className="admin-ticket-customer">
-                          {item.customerName} ({item.customerEmail})
-                        </div>
+                        <div className="admin-ticket-customer">{item.customerName}</div>
                       </div>
                       <div className="admin-ticket-price">{formatVnd(item.unitPrice)}</div>
                     </button>
                   </li>
                 );
               })}
-              {pageData.items.length < pageData.totalItems && (
-                <li ref={loadMoreRef} className="admin-ticket-load-more" aria-live="polite">
-                  {loadMoreError ? (
-                    <>
-                      <span role="alert">Không tải thêm được vé: {loadMoreError}</span>
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        onClick={() => {
-                          setLoadMoreFailure(null);
-                          setAttempt((value) => value + 1);
-                        }}
-                      >
-                        Thử tải lại
-                      </button>
-                    </>
-                  ) : (
-                    <span role="status">
-                      {isLoadingMore ? 'Đang tải thêm vé…' : 'Cuộn xuống để tải thêm vé'}
-                    </span>
-                  )}
-                </li>
-              )}
             </ul>
+            {totalPages > 1 && (
+              <nav className="admin-pagination" aria-label="Phân trang vé đã bán">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Trang trước
+                </button>
+                <span className="admin-pagination-info">
+                  Trang {pageData.page} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Trang sau
+                </button>
+              </nav>
+            )}
           </section>
 
           <aside className="revenue-panel admin-detail-card" aria-label="Chi tiết vé đã bán">

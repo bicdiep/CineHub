@@ -31,6 +31,8 @@ interface DistributorMovieDbRow {
   poster_path: string | null;
   status: DistributorMovieStatus;
   rejection_reason: string | null;
+  reviewed_by_name: string | null;
+  reviewed_at: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -126,9 +128,12 @@ const DISTRIBUTOR_MOVIE_SELECT = `
     m.poster_path,
     m.status,
     m.rejection_reason,
+    rev.full_name AS reviewed_by_name,
+    m.reviewed_at,
     m.created_at,
     m.updated_at
   FROM movies m
+  LEFT JOIN users rev ON rev.id = m.reviewed_by
 `;
 
 function mapMovieRow(row: DistributorMovieDbRow): DistributorMovie {
@@ -145,6 +150,8 @@ function mapMovieRow(row: DistributorMovieDbRow): DistributorMovie {
     posterUrl: row.poster_path,
     status: row.status,
     rejectionReason: row.rejection_reason,
+    reviewedByName: row.reviewed_by_name ?? null,
+    reviewedAt: row.reviewed_at ? formatVietnamIso(row.reviewed_at) : null,
     createdAt: formatVietnamIso(row.created_at),
     updatedAt: formatVietnamIso(row.updated_at),
   };
