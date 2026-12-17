@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import type { Pool } from 'pg';
+import { PgRoomAdminRepository } from './room-admin.repository.js';
 import {
   areSeatLayoutsEqual,
   normalizeRoomUpsertInput,
@@ -250,5 +252,57 @@ describe('SCRUM-122 (UC17): Room & Seat Layout Validation Unit Tests', () => {
         }),
       (err) => err instanceof RoomAdminError && err.code === 'SEAT_GRID_OVERLAP',
     );
+  });
+
+  test('LOW-2: PgRoomAdminRepository formats layout createdAt and upcoming startTime with +07:00 offset (SAD v1.1 §4.0)', async () => {
+    const repo = new PgRoomAdminRepository();
+
+    const layoutDb = {
+      query: async () => ({
+        rows: [
+          {
+            id: '10',
+            version: 1,
+            grid_rows: 5,
+            grid_cols: 8,
+            is_current: true,
+            created_at: new Date('2026-12-01T12:00:00.000Z'),
+            total_seats: '38',
+            blocked_seats: '2',
+          },
+        ],
+      }),
+    } as unknown as Pool;
+    const history = await repo.listLayoutHistory(layoutDb, '1');
+    assert.equal(history.length, 1);
+    assert.equal(history[0]!.createdAt, '2026-12-01T19:00:00.000+07:00');
+    assert.equal(history[0]!.createdAt.endsWith('+07:00'), true);
+
+    const showtimeDb = {
+      query: async () => ({
+        rows: [
+          {
+            id: '501',
+            movie_id: '7',
+            movie_title: 'Dune',
+            start_time: new Date('2026-12-01T12:00:00.000Z'),
+            local_date: '2026-12-01',
+            local_time: '19:00',
+            layout_id: '10',
+            sold_count: '2',
+            held_count: '0',
+            protected_labels: ['A1', 'A2'],
+          },
+        ],
+      }),
+    } as unknown as Pool;
+    const upcoming = await repo.listUpcomingShowtimes(
+      showtimeDb,
+      '1',
+      new Date('2026-12-01T10:00:00.000Z'),
+    );
+    assert.equal(upcoming.length, 1);
+    assert.equal(upcoming[0]!.startTime, '2026-12-01T19:00:00.000+07:00');
+    assert.equal(upcoming[0]!.startTime.endsWith('+07:00'), true);
   });
 });

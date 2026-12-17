@@ -290,9 +290,13 @@ describe(
           assert.ok(err instanceof RoomAdminError);
           assert.equal(err.status, 409);
           assert.equal(err.code, 'ROOM_HAS_PROTECTED_SEATS');
-          const affected = err.details.affectedShowtimes as Array<{ id: string }>;
+          const affected = err.details.affectedShowtimes as Array<{
+            id: string;
+            startTime: string;
+          }>;
           assert.equal(affected.length, 1);
           assert.equal(affected[0]!.id, swId);
+          assert.match(affected[0]!.startTime, /\+07:00$/);
           return true;
         },
       );

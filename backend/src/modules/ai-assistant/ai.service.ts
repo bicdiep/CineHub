@@ -517,6 +517,24 @@ export class AISummaryService {
         );
       }
 
+      // An expired lease must not consume a daily quota unit (matching UC23).
+      const remainingTimeoutMs = lease.deadlineAtMs - Date.now();
+      if (remainingTimeoutMs <= 0) {
+        this.logger.warn('UC22 A1: AI generation deadline expired before provider call', {
+          movieId: movie.id,
+          model: this.provider.modelName,
+          code: 'AI_TIMEOUT',
+          httpStatus: null,
+          reason: 'DEADLINE_EXPIRED_BEFORE_CALL',
+        });
+        await closeLease('TIMED_OUT', 'TIMED_OUT');
+        return this.resolveFallbackView(
+          movie,
+          'AI_TIMEOUT',
+          'Dịch vụ AI phản hồi quá thời gian quy định. Đang hiển thị mô tả gốc từ nhà phát hành.',
+        );
+      }
+
       let quotaResult: QuotaConsumeResult;
       try {
         quotaResult = await this.usagePolicy.tryConsumeQuota(customerId);
@@ -547,25 +565,8 @@ export class AISummaryService {
         );
       }
 
-      const remainingTimeoutMs = lease.deadlineAtMs - Date.now();
-      if (remainingTimeoutMs <= 0) {
-        this.logger.warn('UC22 A1: AI generation deadline expired before provider call', {
-          movieId: movie.id,
-          model: this.provider.modelName,
-          code: 'AI_TIMEOUT',
-          httpStatus: null,
-          reason: 'DEADLINE_EXPIRED_BEFORE_CALL',
-        });
-        await closeLease('TIMED_OUT', 'TIMED_OUT');
-        return this.resolveFallbackView(
-          movie,
-          'AI_TIMEOUT',
-          'Dịch vụ AI phản hồi quá thời gian quy định. Đang hiển thị mô tả gốc từ nhà phát hành.',
-        );
-      }
-
       const timeoutBudgetMs = computeProviderTimeoutBudgetMs(
-        remainingTimeoutMs,
+        Math.max(1, lease.deadlineAtMs - Date.now()),
         this.outputPolicy.responseTimeoutMs,
       );
 

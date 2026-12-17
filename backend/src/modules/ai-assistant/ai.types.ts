@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const CINEMA_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 export const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
-export const DEFAULT_FAILURE_COOLDOWN_MS = 180_000;
+export const DEFAULT_FAILURE_COOLDOWN_MS = 0;
 
 // Zod 4 runs refine() even when regex() fails, so guard regex inside refine() before BigInt().
 export const aiMovieIdParam = z

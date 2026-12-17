@@ -69,6 +69,13 @@
   --color-glass-border: rgba(255, 255, 255, 0.65); /* Frosted glass border */
   --color-bg-subtle: #f8fafc; /* Input background, table header */
   --color-bg-active: #e0f2fe; /* Selected row highlight */
+  --color-modal-backdrop: rgba(2, 11, 56, 0.56); /* Modal dialog overlay */
+  --color-badge-on-primary: rgba(
+    255,
+    255,
+    255,
+    0.22
+  ); /* Translucent counter pill on dark primary */
 
   /* Text & Labels (WCAG AA >= 4.5:1) */
   --color-text-main: #0a5a8c; /* Primary body text (#0A5A8C - Contrast 7.36:1 on #FFFFFF) */
@@ -169,6 +176,8 @@
   --shadow-card-hover: 0 10px 28px rgba(0, 119, 182, 0.16);
   --shadow-glass: 0 8px 32px rgba(0, 169, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --shadow-button: 0 4px 14px rgba(0, 119, 182, 0.24);
+  --shadow-seat-active: 0 2px 8px rgba(0, 119, 182, 0.24);
+  --shadow-sticky-col: 2px 0 6px rgba(2, 11, 56, 0.06);
   --shadow-glow: 0 0 16px rgba(0, 169, 255, 0.28);
   --shadow-modal: 0 20px 48px rgba(2, 11, 56, 0.24);
 

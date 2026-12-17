@@ -487,7 +487,7 @@ describePg('AI Assistant UC22 on real PostgreSQL', { concurrency: false }, () =>
            WHERE id = $1`,
           [approvedMovieId],
         );
-        return 'Tóm tắt hợp lệ nhưng phim đã bị gỡ trong lúc gọi AI.';
+        return 'Ánh Sáng Phương Bắc kể về nhà nghiên cứu khám phá vùng cực bí ẩn.';
       },
     });
     const { service } = makeService(fake.provider);
@@ -642,7 +642,7 @@ describePg('AI Assistant UC22 on real PostgreSQL', { concurrency: false }, () =>
           'Mô tả mới cập nhật giữa chừng.',
           approvedMovieId,
         ]);
-        return 'Tóm tắt dựa trên mô tả cũ.';
+        return 'Nhà nghiên cứu khám phá vùng cực bí ẩn trong Ánh Sáng Phương Bắc.';
       },
     });
     const { service, usagePolicy } = makeService(fake.provider);
@@ -664,7 +664,7 @@ describePg('AI Assistant UC22 on real PostgreSQL', { concurrency: false }, () =>
          WHERE scope_id = $1`,
         [secondMovieId],
       );
-      return 'Kết quả đến trễ.';
+      return 'Cuộc gặp gỡ tình cờ trên chuyến tàu đêm mở ra câu chuyện sâu lắng.';
     });
     const late = await service.getMovieSummary(secondMovieId, customer2Id);
     assert.equal(late.label, 'ORIGINAL_SYNOPSIS');
@@ -719,5 +719,57 @@ describePg('AI Assistant UC22 on real PostgreSQL', { concurrency: false }, () =>
     assert.equal(r2.allowed, true);
     assert.equal(r2.usageDate, '2026-11-18');
     assert.equal(r2.customerCalls, 1);
+  });
+
+  test('CH140-BUG-01 & BUG-M2 on PostgreSQL: wrong-movie summary is rejected, never cached, and does not poison next call', async () => {
+    const phimCSynopsis =
+      'Một phi hành gia tìm cách sinh tồn trên hành tinh băng giá xa xôi sau sự cố tàu vũ trụ.';
+    const phimCId = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO movies (distributor_id, title, synopsis, duration_min, release_date, status)
+         VALUES ($1, 'Phim C', $2, 118, '2026-11-20', 'APPROVED')
+         RETURNING id::text AS id`,
+        [distributorId, phimCSynopsis],
+      )
+    ).rows[0]!.id;
+
+    const fake = createFakeProvider({
+      handler: async () =>
+        'Phim B kể về hai người bạn cùng vượt qua đất nước đầy nắng gió và tìm thấy ý nghĩa cuộc sống.',
+    });
+    const { service } = makeService(fake.provider);
+
+    const rejected = await service.getMovieSummary(phimCId, customer1Id);
+    assert.equal(rejected.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(rejected.isFallback, true);
+    assert.equal(rejected.fallbackReason, 'INVALID_OUTPUT');
+    assert.equal(rejected.summary, phimCSynopsis);
+
+    const summaryCount = (
+      await pool.query<{ n: number }>(
+        'SELECT count(*)::int AS n FROM ai_summaries WHERE movie_id = $1',
+        [phimCId],
+      )
+    ).rows[0]!.n;
+    assert.equal(summaryCount, 0);
+
+    const genRow = (
+      await pool.query<{ state: string; failure_reason: string | null }>(
+        'SELECT state, failure_reason FROM ai_generations WHERE scope_id = $1',
+        [phimCId],
+      )
+    ).rows[0]!;
+    assert.equal(genRow.state, 'FAILED');
+    assert.equal(genRow.failure_reason, 'INVALID_OUTPUT');
+
+    // Default cooldown is 0 (BUG-M2): next valid generation succeeds immediately without 180s lockout.
+    fake.setHandler(
+      async () =>
+        'Phi hành gia kiên cường tìm cách sinh tồn trên hành tinh băng giá xa xôi sau sự cố tàu vũ trụ.',
+    );
+    const recovered = await service.getMovieSummary(phimCId, customer2Id);
+    assert.equal(recovered.label, 'AI');
+    assert.equal(recovered.isFallback, false);
+    assert.equal(fake.getCallCount(), 2);
   });
 });
