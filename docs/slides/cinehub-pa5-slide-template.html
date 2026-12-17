@@ -817,125 +817,125 @@
         subtitle: 'Đóng gói đồng nhất bằng Docker Compose; tách riêng nhánh DB và Google Gemini API ngoài DB transaction'
       },
       {
-        "sectionCode": "Phần 5",
-        "section": "Kiểm thử và tự động hóa",
-        "range": "Slide 15–17",
-        "minutes": "2,5 phút",
-        "presenter": "Triêm",
-        "num": 15,
-        "layout": "three-cards",
-        "title": "Môi trường và kế hoạch kiểm thử",
-        "subtitle": "46 ca UC15–UC19 trong master 211 ca; đối chiếu giao diện, API và dữ liệu",
-        "cards": [
+        sectionCode: "Phần 5",
+        section: "Kiểm thử và tự động hóa",
+        range: "Slide 15–17",
+        minutes: "2,5 phút",
+        presenter: "Triêm",
+        num: 15,
+        layout: "three-cards",
+        title: "Môi trường và kế hoạch kiểm thử",
+        subtitle: "Phạm vi UC15–UC19: 46 ca. Master toàn nhóm: 211 ca, kết quả đang tổng hợp",
+        cards: [
           {
-            "tag": "Môi trường",
-            "heading": "Chrome trên Windows",
-            "body": "Dữ liệu QA riêng trên Supabase. Build-2 b27a2c9 (13/12) và candidate 3905083 (14–15/12) được ghi riêng."
+            tag: "Môi trường",
+            heading: "Chrome trên Windows",
+            body: "Supabase QA riêng. Đối chiếu UI, API và dữ liệu. Chưa kiểm chứng trên Android/iOS thật, macOS và trình duyệt khác."
           },
           {
-            "tag": "Phạm vi của Triêm",
-            "heading": "46 ca UC15–UC19",
-            "body": "UC15: 7 · UC16: 8 · UC17: 13 · UC18: 9 · UC19: 9. Không dùng kết quả cá nhân thay tổng kết toàn nhóm."
+            tag: "Phạm vi",
+            heading: "46 ca cho 5 use case",
+            body: "UC15: 7, UC16: 8, UC17: 13, UC18: 9, UC19: 9. Kiểm tra luồng đúng, dữ liệu biên, phân quyền và xử lý đồng thời."
           },
           {
-            "tag": "Tình huống trọng tâm",
-            "heading": "Trạng thái và phân quyền",
-            "body": "Dữ liệu biên, hai Admin cùng xử lý, ghế giữ/đã bán, phiên hết hạn; kiểm tra phản hồi API và dữ liệu trước/sau."
+            tag: "Kế hoạch",
+            heading: "Điều kiện vào và ra",
+            body: "Vào: cố định commit, seed QA, app hoạt động. Chạy UI và API/DB. Ra: ghi đủ verdict, evidence, bug và người xử lý. Sau sửa: re-test và hồi quy."
           }
         ]
       },
       {
-        "sectionCode": "Phần 5",
-        "section": "Kiểm thử và tự động hóa",
-        "range": "Slide 15–17",
-        "minutes": "2,5 phút",
-        "presenter": "Triêm",
-        "num": 16,
-        "layout": "table",
-        "title": "Kết quả kiểm thử UC15–UC19",
-        "subtitle": "Báo cáo SCRUM-159: build-2 có 45 đạt / 1 lỗi; candidate có 46 đạt / 0 lỗi",
-        "columns": [
+        sectionCode: "Phần 5",
+        section: "Kiểm thử và tự động hóa",
+        range: "Slide 15–17",
+        minutes: "2,5 phút",
+        presenter: "Triêm",
+        num: 16,
+        layout: "table",
+        title: "Kết quả UC15–UC19 theo phiên bản",
+        subtitle: "Build-2: 45/46 đạt, 1 Major. Candidate: 46/46 đạt, chưa re-test build-2.1",
+        columns: [
           "Phạm vi",
           "Số ca",
-          "Build-2 · Đạt / Lỗi",
-          "Candidate · Đạt / Lỗi"
+          "Build-2: đạt / trượt",
+          "Candidate: đạt / trượt"
         ],
-        "rows": [
+        rows: [
           [
-            "UC15 · Duyệt nhà phát hành",
+            "UC15: Duyệt nhà phát hành",
             "7",
             "7 / 0",
             "7 / 0"
           ],
           [
-            "UC16 · Duyệt phim",
+            "UC16: Duyệt phim",
             "8",
             "8 / 0",
             "8 / 0"
           ],
           [
-            "UC17 · Phòng và sơ đồ ghế",
+            "UC17: Phòng và sơ đồ ghế",
             "13",
             "13 / 0",
             "13 / 0"
           ],
           [
-            "UC18 · Giá vé",
+            "UC18: Giá vé",
             "9",
             "8 / 1",
             "9 / 0"
           ],
           [
-            "UC19 · Yêu cầu suất chiếu",
+            "UC19: Yêu cầu suất chiếu",
             "9",
             "9 / 0",
             "9 / 0"
           ],
           [
-            "Tổng phần được giao",
+            "Tổng UC15–UC19",
             "46",
             "45 / 1",
             "46 / 0"
           ]
         ],
-        "notes": [
-          "Giữ riêng lịch sử build-2. QA159-BUG-01 (Major): ô nhập giá bỏ dấu âm; Đạt đã báo sửa tại PR #61 / 518fc88, cần retest trên build-2.1. Câu hỏi suất chiếu trước ngày khởi chiếu thuộc UC20, ngoài mẫu số 46 ca; chờ thống nhất quy tắc. Không suy diễn 46 ca đạt thành toàn dự án hết lỗi."
+        notes: [
+          "Major tại UC18: ô nhập giá bỏ dấu âm. Giữ kết quả từng phiên bản và xác nhận sửa lỗi bằng re-test."
         ]
       },
       {
-        "sectionCode": "Phần 5",
-        "section": "Kiểm thử và tự động hóa",
-        "range": "Slide 15–17",
-        "minutes": "2,5 phút",
-        "presenter": "Triêm",
-        "num": 17,
-        "layout": "metrics",
-        "title": "Katalon và bằng chứng tự động hóa",
-        "subtitle": "UC01 + UC02: 6 kịch bản; kết quả build-2.1 và clip sẽ chốt sau retest",
-        "metrics": [
+        sectionCode: "Phần 5",
+        section: "Kiểm thử và tự động hóa",
+        range: "Slide 15–17",
+        minutes: "2,5 phút",
+        presenter: "Triêm",
+        num: 17,
+        layout: "metrics",
+        title: "Katalon tự chạy đăng ký và đăng nhập",
+        subtitle: "6 kịch bản gốc đã có kết quả trên bản cũ. Demo: Run, trình duyệt thao tác, verify, log",
+        metrics: [
           {
-            "value": "3",
-            "countTo": null,
-            "label": "Kịch bản UC01",
-            "detail": "Đăng ký hợp lệ, email trùng, xác nhận mật khẩu không khớp"
+            value: "3/3",
+            countTo: null,
+            label: "UC01 đạt",
+            detail: "08/12, main d9e2144. Đăng ký hợp lệ, email trùng, xác nhận mật khẩu sai."
           },
           {
-            "value": "3",
-            "countTo": null,
-            "label": "Kịch bản UC02",
-            "detail": "Điều hướng theo vai trò, sai thông tin, bỏ trống trường"
+            value: "3/3",
+            countTo: null,
+            label: "UC02 đạt",
+            detail: "06/12, build-1 c9af18f. Đúng vai trò, sai thông tin, bỏ trống ô bắt buộc."
           },
           {
-            "value": "Chờ retest",
-            "countTo": null,
-            "label": "Build-2.1",
-            "detail": "Chốt tag/commit, chạy hai suite, giữ log và báo cáo kết quả"
+            value: "6 ca",
+            countTo: null,
+            label: "Kiểm tra tự động",
+            detail: "Katalon Studio 11.7.0. Script điều khiển Chrome, đối chiếu kết quả và ghi log/ảnh."
           },
           {
-            "value": "Chờ clip",
-            "countTo": null,
-            "label": "Minh họa ngắn",
-            "detail": "Chưa có kết quả cuối; đối chiếu tổng nhóm tại SCRUM-178"
+            value: "Build-2.1",
+            countTo: null,
+            label: "Chưa có kết quả xác nhận",
+            detail: "Hai lượt chạy cũ dùng baseline riêng. Kết quả chính thức cập nhật sau re-test trên tag."
           }
         ]
       },

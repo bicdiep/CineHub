@@ -1,41 +1,49 @@
-# Lời thuyết trình: Triêm (slide 15–17, khoảng 2,5 phút)
+# Triêm: slide 15–17
 
-SLIDE 15
-Khoảng 45 giây. Tôi trình bày phần kiểm thử UC15 đến UC19, gồm 46 ca trong tổng số 211 định nghĩa của master. Phạm vi này bao gồm duyệt Nhà phát hành, duyệt phim, quản lý phòng và sơ đồ ghế, giá vé và duyệt yêu cầu suất chiếu.
+## Lời nói (khoảng 2,5 phút, gồm thao tác demo ngắn)
 
-Đợt build-2 ngày 13 tháng 12 sử dụng commit b27a2c9. Đợt kiểm tra bổ sung ngày 14 đến 15 tháng 12 sử dụng commit 3905083. Tôi ghi riêng hai mốc để người xem biết kết quả thuộc phiên bản nào.
+### Slide 15 (khoảng 40 giây)
 
-Môi trường thực thi là Chrome trên Windows và dữ liệu QA riêng trong Supabase. Ngoài thao tác giao diện, tôi kiểm tra API và dữ liệu trước sau cho các điều kiện như ghế đang giữ, ghế đã bán, phân quyền và hai Admin xử lý cùng hồ sơ. Phần này chưa có lượt chạy trên Android thật.
+Mình trình bày kiểm thử năm chức năng quản trị, từ duyệt nhà phát hành đến yêu cầu suất chiếu. Phần này có 46 ca trong master 211 ca của nhóm. Môi trường là Chrome trên Windows với Supabase QA riêng. Nhóm kiểm tra luồng đúng, dữ liệu biên, quyền truy cập và xử lý đồng thời. Trước khi chạy cần cố định phiên bản và dữ liệu. Khi kết thúc, mỗi ca phải có kết quả, minh chứng và lỗi được bàn giao. Phần này chưa kiểm chứng trên điện thoại thật hoặc các nền tảng khác.
 
-Sources
-https://nmcnpm-nhom10.atlassian.net/browse/SCRUM-167
-SCRUM159_Execute_UC15-UC19_Triem_20261215_Review.xlsx, Test cases and Execution history
-Build-2 b27a2c9e017e6087472e7871f29b9993fa847c46. Candidate 39050837ada42d8fedd9d244c70db5d4bf6eb7a8
+### Slide 16 (khoảng 45 giây)
 
+Trên build-2, 45 trong 46 ca đạt. Một ca trượt thuộc giá vé, mức Major: ô nhập bỏ dấu âm rồi có thể lưu thành giá dương rất thấp. API trực tiếp vẫn từ chối giá âm. Ở bản kiểm tra bổ sung, cả 46 ca đạt và lỗi này không tái hiện. Mình giữ riêng hai lượt để bảo toàn lịch sử kiểm thử. Số liệu này chỉ thuộc năm chức năng được giao. Kết quả toàn nhóm và kết quả chính thức của build-2.1 cần báo cáo tổng hợp sau re-test.
 
-SLIDE 16
-Khoảng 60 giây. Trên build-2, 45 trong 46 ca đạt và một ca thất bại. Ca đó thuộc UC18: giao diện bỏ dấu âm khi nhập giá rồi lưu thành một giá dương rất thấp. API trực tiếp vẫn từ chối giá âm. Báo cáo giữ nguyên lịch sử thất bại này.
+### Slide 17 (khoảng 40 giây, thêm 20–25 giây demo)
 
-Ở bản candidate 3905083, toàn bộ 46 ca đạt theo kết quả kiểm tra ngày 14 đến 15 tháng 12. Giao diện chặn nhập âm và API trả về 400 khi gửi giá âm. Đạt đã xác nhận bản sửa giá âm trong SCRUM-165, PR #61 tại commit 518fc88. Bug vẫn cần retest trên tag build-2.1; không dùng kết quả candidate thay lượt retest này.
+Tự động hóa gồm ba kịch bản đăng ký và ba kịch bản đăng nhập. Hai bộ đều đã đạt ba trên ba ở các phiên bản cũ được ghi trên slide. Kịch bản đăng nhập còn kiểm tra điều hướng và quyền của từng tài khoản. Khi demo, mình mở một ca rồi bấm Run. Katalon tự mở trình duyệt, nhập dữ liệu, bấm nút và verify kết quả. Sau đó mình chỉ bước kiểm tra trong log. Với mật khẩu sai, test vẫn đạt nếu ứng dụng từ chối đúng. Các kết quả cũ chưa thay thế lượt chạy trên build-2.1.
 
-Ngoài bug giá âm mức Major, báo cáo còn một câu hỏi cần xác nhận: lập lịch và mở sơ đồ ghế trước ngày khởi chiếu hiển thị. Nó thuộc UC20 và nằm ngoài mẫu số 46 ca này. Khang đang xác nhận quy tắc suất chiếu sớm. Vì vậy, 46 ca đạt chưa có nghĩa toàn dự án đã hoàn tất. Số cuối build-2.1 và tổng hợp toàn nhóm sẽ cập nhật sau retest.
+## Ghi chú khi bị hỏi (không đọc trong lời nói)
 
-Sources
-SCRUM159_Execute_UC15-UC19_Triem_20261215_Review.xlsx, Execution history, Summary and Bug report
-review-data.json: QA159-BUG-01 Major, QA159-BUG-02 Major
-https://nmcnpm-nhom10.atlassian.net/browse/SCRUM-159
+- Build-2 trỏ tới b27a2c9e017e6087472e7871f29b9993fa847c46. Bản tag Git annotated ghi 13/12/2026 15:34:03 +07:00, khác lịch kế hoạch 10/12 trong SDP/slide 8. 13/12 cũng là ngày ghi nhận đợt execute đầu. Slide 15–17 không tự đổi lịch phần của thành viên khác. Khi hỏi ngày, phân biệt lịch kế hoạch với metadata tag và ngày chạy thực tế.
+- Candidate là main 39050837ada42d8fedd9d244c70db5d4bf6eb7a8, chạy 14–15/12/2026. Candidate này chưa phải tag build-2.1.
+- Mẫu số 46 = 7 + 8 + 13 + 9 + 9. Đây là kết quả của UC15–UC19. Không cộng kết quả khác baseline hoặc tự suy ra số tổng 211 ca đã đạt.
+- Mức độ trong mẫu 46 ca: 1 defect xác nhận Major (QA159-BUG-01). Không có defect Critical/Minor được ghi nhận trong mẫu này. Không tái hiện trên candidate không đồng nghĩa đã Closed trên build-2.1. Bản sửa liên quan SCRUM-165/PR #61, 518fc88.
+- Việc suất chiếu sớm hơn ngày khởi chiếu là quan sát cần xác nhận quy tắc thuộc UC20, ngoài 46 verdict này. Không tính nó thành defect Major đã xác nhận trong biểu đồ/tổng kết này. Bản báo cáo gốc có ghi Major kèm yêu cầu xác nhận, nên phải lưu lịch sử và làm rõ trạng thái trước tổng hợp SCRUM-178. Không khẳng định quy tắc cấm suất chiếu sớm nếu chưa có căn cứ yêu cầu.
+- 211 là số ca trong master. Kết quả toàn nhóm và phân bố severity cuối lấy từ SCRUM-178/CH-160. Bản này chưa có kết quả tổng hợp cuối, không gộp các báo cáo không cùng baseline.
+- Katalon 6 ca gốc: UC01 gồm thành công, email trùng, xác nhận mật khẩu sai. UC02 gồm đăng nhập đúng theo ba vai trò, sai mật khẩu/email không tồn tại, bỏ trống từng ô/cả hai. Bộ tự record của Triêm chia UC02 thành 8 test case UI để thao tác, không đổi mẫu số 3 ca gốc.
+- Log do Katalon sinh trong Reports hoặc Temp theo từng lần chạy. Helper dùng WebUI.takeScreenshot cho ảnh minh chứng. JUnit ghi các verdict. Record Web là một cách tạo script, không bắt buộc xuất hiện trong demo.
 
+## Kịch bản demo trực tiếp (chuẩn bị trước giờ trình bày)
 
-SLIDE 17
-Khoảng 45 giây. Phần tự động hóa có ba kịch bản đăng ký UC01 và ba kịch bản đăng nhập UC02. Các script thao tác trên trình duyệt rồi kiểm tra kết quả mong đợi, thay vì chỉ kiểm tra ứng dụng có build thành công hay không.
+1. Chạy app và API trên baseline đã ghi nhận, dùng localhost:5173; mở Katalon và chọn profile đúng.
+2. Chọn ca đăng nhập sai mật khẩu. Cho xem expected: thông báo sai thông tin và không có phiên đăng nhập.
+3. Bấm Run/Chrome. Trình duyệt tự nhập và gửi form, script verify lỗi.
+4. Mở Log Viewer để chỉ assertion và Passed. Demo chỉ thể hiện ca đã chạy. Chuẩn bị ảnh log gốc nếu trình duyệt/mạng gặp trục trặc.
+5. Chỉ dùng clip thực sự quay từ lượt chạy đã ghi baseline. Chưa có clip xác minh trong bản sửa này nên không gắn nút video rỗng hoặc gọi ảnh tĩnh là clip.
 
-UC01 kiểm tra đăng ký thành công, email trùng và xác nhận mật khẩu không khớp. UC02 kiểm tra chuyển trang theo vai trò, sai thông tin đăng nhập và bỏ trống trường bắt buộc. Chạy từng ca và chạy suite là hai cách chạy cùng các kịch bản, nên không cộng thành mười hai ca.
+## Hai phương án slide 17
 
-Bằng chứng cũ được giữ riêng theo phiên bản. Với build-2.1, tôi sẽ chốt commit, chạy lại hai suite và ghi clip ngắn thể hiện kết quả, sau đó đối chiếu số liệu cuối với báo cáo SCRUM-178. Tại thời điểm bản slide này, kết quả chạy lại và clip build-2.1 vẫn đang chờ.
+- B (đang dùng): 3/3 UC01 ngày 08/12 trên main d9e2144 và 3/3 UC02 ngày 06/12 trên build-1. Hiển thị rõ chưa có kết quả xác nhận build-2.1. Có thể demo trực tiếp ca hiện tại nhưng phải nói baseline thực tế.
+- A (sau re-test): thay dữ liệu slide 17 bằng số Passed/Failed thực tế của hai suite trên đúng tag build-2.1, ghi ngày chạy và commit, gắn clip đã quay. Giữ nguyên các kịch bản, đối chiếu với báo cáo SCRUM-176 và tổng hợp SCRUM-178. Không dùng số lịch sử để điền phương án A. Bản A chưa được phát hành do chưa có evidence re-test chính thức.
 
-Sources
-tests/katalon/UC01_README.md and tests/katalon/evidence/README.md in SCRUM-146 canonical-check
-https://nmcnpm-nhom10.atlassian.net/browse/SCRUM-167
-https://nmcnpm-nhom10.atlassian.net/browse/SCRUM-176
+## Nguồn đối chiếu
 
-Phạm vi PR: chỉ thay dữ liệu slide 15–17 trong template chung, giữ slide 1–14 và 18–20. Các số liệu là lịch sử báo cáo SCRUM-159, chưa phải tổng nghiệm thu nhóm hoặc kết quả build-2.1.
+- SCRUM-167/CH-149 và review của Khang: https://nmcnpm-nhom10.atlassian.net/browse/SCRUM-167
+- SCRUM-159, workbook SCRUM159_Execute_UC15-UC19_Triem_20261215_Review.xlsx: Summary, Test cases và Execution history. Kết quả build-2 45/1, candidate 46/0.
+- Git tag build-2 annotated: 3f3d9895fb0d89569dbe2001fbd335cf659cb869, peeled b27a2c9e017e6087472e7871f29b9993fa847c46.
+- UC01: tests/katalon/evidence/uc01-supabase-20261208/README.md và suite-junit-summary.xml, run 20261208_220747, 3 Passed/0 Failed/0 Error.
+- UC02: tests/katalon/evidence/2026-12-06-evening/README.md và UC02_Build1-suite/JUnit_Report.xml.redacted.txt, 3 Passed/0 Failed/0 Error, 55.348 s.
+- Định nghĩa script gốc: SCRUM-142 (UC01), SCRUM-124 (UC02). SCRUM-146 thuộc UC26, không dùng làm nguồn script Katalon.
+- Cập nhật kết quả chính thức: SCRUM-175 (UC15–UC19), SCRUM-176 (Katalon), SCRUM-178 (tổng hợp). Đây là các bước còn phải có evidence riêng.
