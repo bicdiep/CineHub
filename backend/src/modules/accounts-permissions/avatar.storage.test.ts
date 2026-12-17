@@ -3,7 +3,9 @@ import { access, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { AccountsError } from './accounts.types.js';
 import { AvatarStorage, avatarVersion, detectAvatarKind } from './avatar.storage.js';
+import type { FileStore } from '../../storage/file-store.js';
 import { JPEG_BYTES, PNG_BYTES, WEBP_BYTES } from './test-fixtures/image-bytes.js';
 
 const exists = (file: string) =>
@@ -77,5 +79,31 @@ describe('Avatar storage (UC03)', () => {
     assert.equal(avatarVersion(`15-${uuid}.png`), uuid);
     assert.equal(avatarVersion(null), null);
     assert.equal(avatarVersion('garbage'), null);
+  });
+  // B002: the user must get a clear error (502/504), not a generic 500, when the file store fails.
+  test('a file store that fails or times out gives AVATAR_STORAGE_* errors', async () => {
+    const failing = (error: Error): FileStore => ({
+      put: () => Promise.reject(error),
+      get: () => Promise.resolve(null),
+      exists: () => Promise.resolve(false),
+      remove: () => Promise.resolve(),
+    });
+    const log = console.error;
+    console.error = () => undefined;
+    try {
+      const timeout = new DOMException('The operation timed out.', 'TimeoutError');
+      await assert.rejects(
+        new AvatarStorage(failing(timeout as unknown as Error)).save('1', PNG_BYTES, 'png'),
+        (e: unknown) =>
+          e instanceof AccountsError && e.status === 504 && e.code === 'AVATAR_STORAGE_TIMEOUT',
+      );
+      await assert.rejects(
+        new AvatarStorage(failing(new Error('boom'))).save('1', PNG_BYTES, 'png'),
+        (e: unknown) =>
+          e instanceof AccountsError && e.status === 502 && e.code === 'AVATAR_STORAGE_UNAVAILABLE',
+      );
+    } finally {
+      console.error = log;
+    }
   });
 });

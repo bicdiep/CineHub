@@ -1,4 +1,4 @@
-import { apiRequest, setCsrfToken } from '../../shared/api/http.js';
+import { ApiError, apiRequest, setCsrfToken } from '../../shared/api/http.js';
 
 export type Role = 'CUSTOMER' | 'DISTRIBUTOR' | 'ADMIN';
 export type DistributorStatus = 'PENDING_APPROVAL' | 'ACTIVE' | 'REJECTED';
@@ -11,6 +11,8 @@ export interface Session {
   avatarVersion: string | null;
   role: Role;
   distributorStatus: DistributorStatus | null;
+  /** UC02 A2: why a REJECTED Distributor was rejected; null otherwise. */
+  distributorRejectionReason: string | null;
 }
 
 export interface CustomerForm {
@@ -63,6 +65,7 @@ export async function login(
     user: { id: string; email: string; role: Role };
     csrfToken: string;
     distributorStatus: DistributorStatus | null;
+    distributorRejectionReason?: string | null;
   }>('/auth/login', { method: 'POST', body: { email, password, rememberMe } });
   setCsrfToken(r.csrfToken);
   const own = await readOwnProfile();
@@ -73,6 +76,7 @@ export async function login(
     avatarVersion: own?.avatarVersion ?? null,
     role: r.user.role,
     distributorStatus: r.distributorStatus,
+    distributorRejectionReason: r.distributorRejectionReason ?? null,
   };
 }
 
@@ -83,6 +87,7 @@ export async function fetchSession(): Promise<Session | null> {
       userId: string;
       role: Role;
       distributorStatus: DistributorStatus | null;
+      distributorRejectionReason?: string | null;
       csrfToken: string;
     }>('/auth/me');
     setCsrfToken(r.csrfToken);
@@ -95,16 +100,25 @@ export async function fetchSession(): Promise<Session | null> {
       avatarVersion: own?.avatarVersion ?? null,
       role: r.role,
       distributorStatus: r.distributorStatus,
+      distributorRejectionReason: r.distributorRejectionReason ?? null,
     };
   } catch {
     return null;
   }
 }
 
+/**
+ * UC24. Resolves when the session is gone: revoked now, or already revoked/expired (A1: the API
+ * answers 401 before it checks CSRF, so a 401 means there is no live session any more). Any other
+ * failure rejects and the user stays signed in (A2): offline, server error, and also 403
+ * CSRF_INVALID, which only happens while the session is still alive in the database.
+ */
 export async function logout(): Promise<void> {
   try {
     await apiRequest('/auth/logout', { method: 'POST' });
-  } finally {
-    setCsrfToken(null);
+  } catch (error) {
+    const alreadyEnded = error instanceof ApiError && error.status === 401;
+    if (!alreadyEnded) throw error;
   }
+  setCsrfToken(null);
 }

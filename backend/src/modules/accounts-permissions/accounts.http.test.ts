@@ -14,7 +14,7 @@ import { createTestDb, TEST_DATABASE_URL } from './test-fixtures/accounts-test-d
 import type { TestDb } from './test-fixtures/accounts-test-db.js';
 
 const ORIGIN = 'http://localhost:5173';
-const PASSWORD = 'CorrectHorse1';
+const PASSWORD = 'CorrectHorse1!'; // satisfies the UC01 A2 strength rule
 const config: AccountsConfig = {
   jwtSecret: 'j'.repeat(40),
   jwtIssuer: 'cinehub-test',
@@ -222,6 +222,31 @@ describe(
         assert.notEqual(after.rows[0].last_login_at, null);
       });
 
+      // B001 (TC-UC01-08): UC01 A2 needs 8+ characters, 1 uppercase, 1 number and 1 special character.
+      test('a password that breaks one strength rule at a time -> 400 on both register routes', async () => {
+        for (const [n, weak] of ['Test@12', 'test@1234', 'Test@abcd', 'Test1234'].entries()) {
+          const customer = await registerCustomer(`weak${n}@example.com`, weak);
+          assert.equal(customer.status, 400, `customer: ${weak}`);
+          assert.deepEqual(customer.body.error.fields, ['password'], `customer: ${weak}`);
+          const distributor = await call('POST', '/api/v1/auth/register/distributor', {
+            body: {
+              email: `weak-d${n}@example.com`,
+              password: weak,
+              confirmPassword: weak,
+              fullName: 'Weak Distributor',
+              phone: '0912345678',
+              companyName: 'Weak Films',
+              representativeName: 'Weak Rep',
+              taxCode: '0400000009-001',
+            },
+          });
+          assert.equal(distributor.status, 400, `distributor: ${weak}`);
+        }
+        const users = await db.pool.query('SELECT count(*)::int AS n FROM users');
+        assert.equal(users.rows[0].n, 0);
+        assert.equal((await registerCustomer('strong@example.com', 'Test@1234')).status, 201);
+      });
+
       test('weak, over-long (>72 bytes) and malformed credentials -> 400', async () => {
         assert.equal((await registerCustomer('a@example.com', 'short')).status, 400);
         assert.equal((await registerCustomer('b@example.com', 'x'.repeat(73))).status, 400);
@@ -280,6 +305,47 @@ describe(
 
         const me = await call('GET', '/api/v1/auth/me', { cookie });
         assert.equal(me.body.distributorStatus, 'ACTIVE');
+      });
+
+      // PA4-B001 (TC-UC02-05, UC02 A2): a rejected Distributor must be able to read the reason.
+      test('login and /auth/me return the rejection reason only while the account is REJECTED', async () => {
+        const reg = await registerDistributor();
+        const distId = String(reg.body.user.id);
+        await seedAdmin('reviewer2@example.com');
+        const reviewerId = (
+          await db.pool.query<{ id: string }>(
+            `SELECT id::text AS id FROM users WHERE lower(email) = 'reviewer2@example.com'`,
+          )
+        ).rows[0]!.id;
+
+        const pending = await login('dist@example.com');
+        assert.equal(pending.res.body.distributorRejectionReason, null);
+
+        const tx = await db.pool.connect();
+        try {
+          await tx.query('BEGIN');
+          await mod.distributorStatusService.setDistributorStatus(
+            distId,
+            'REJECT',
+            reviewerId,
+            'Tax code could not be verified',
+            tx,
+          );
+          await tx.query('COMMIT');
+        } finally {
+          tx.release();
+        }
+
+        const rejected = await login('dist@example.com');
+        assert.equal(rejected.res.body.distributorStatus, 'REJECTED');
+        assert.equal(
+          rejected.res.body.distributorRejectionReason,
+          'Tax code could not be verified',
+        );
+        // Same session as before the review: /auth/me reads the live database state.
+        const me = await call('GET', '/api/v1/auth/me', { cookie: pending.cookie });
+        assert.equal(me.body.distributorStatus, 'REJECTED');
+        assert.equal(me.body.distributorRejectionReason, 'Tax code could not be verified');
       });
 
       test('stores the profile fields required by the schema', async () => {

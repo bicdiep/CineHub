@@ -10,6 +10,8 @@ const MESSAGES: Record<string, string> = {
   INVALID_IMAGE: PROFILE_MSG.avatarInvalid,
   UNSUPPORTED_MEDIA_TYPE: PROFILE_MSG.avatarInvalid,
   PAYLOAD_TOO_LARGE: PROFILE_MSG.avatarInvalid,
+  AVATAR_STORAGE_TIMEOUT: 'Tải ảnh đại diện lên quá lâu. Vui lòng thử lại hoặc chọn ảnh nhẹ hơn.',
+  AVATAR_STORAGE_UNAVAILABLE: 'Không thể lưu ảnh đại diện lúc này. Vui lòng thử lại sau.',
   CURRENT_PASSWORD_INCORRECT: PROFILE_MSG.currentPasswordWrong,
   PASSWORD_UNCHANGED: PROFILE_MSG.passwordUnchanged,
 };

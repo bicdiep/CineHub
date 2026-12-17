@@ -5,6 +5,9 @@ export const MSG = {
   phone: 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.',
   passwordShort: 'Mật khẩu phải có ít nhất 8 ký tự.',
   passwordLong: 'Mật khẩu không được vượt quá 72 byte.',
+  // UC01 A2 (also used by UC03 change password): the whole rule, so the user sees what is missing.
+  passwordWeak:
+    'Mật khẩu phải có ít nhất 8 ký tự, gồm ít nhất 1 chữ hoa, 1 chữ số và 1 ký tự đặc biệt.',
   confirm: 'Mật khẩu xác nhận không khớp.',
   taxCode: 'Mã số thuế chỉ gồm chữ số và dấu gạch ngang.',
 } as const;
@@ -16,6 +19,10 @@ const PHONE = /^0[0-9]{9}$/; // matches users.phone CHECK in db/migrations/001
 const TAX = /^[0-9-]+$/; // matches distributor_profiles.tax_code CHECK
 
 const required = (v: string) => v.trim().length === 0;
+
+/** UC01 A2: 8+ characters, an uppercase letter, a number and a special character (same as the API). */
+export const isStrongPassword = (v: string) =>
+  v.length >= 8 && /\p{Lu}/u.test(v) && /[0-9]/.test(v) && /[^\p{L}\p{N}\s]/u.test(v);
 
 /** Keeps digits only (max 10); a pasted "+84…" / "84…" prefix becomes the leading 0. */
 export const phoneDigits = (v: string) => {
@@ -51,6 +58,7 @@ export function validateRegister(
   if (f.password.length === 0) e.password = MSG.required;
   else if (f.password.length < 8) e.password = MSG.passwordShort;
   else if (new TextEncoder().encode(f.password).length > 72) e.password = MSG.passwordLong;
+  else if (!isStrongPassword(f.password)) e.password = MSG.passwordWeak;
   if (f.confirmPassword.length === 0) e.confirmPassword = MSG.required;
   else if (f.confirmPassword !== f.password) e.confirmPassword = MSG.confirm;
   if (distributor) {

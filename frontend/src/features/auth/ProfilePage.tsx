@@ -102,12 +102,7 @@ export function ProfilePage() {
 
       {status && status !== 'ACTIVE' && (
         <>
-          <DistributorStatusNotice status={status} />
-          {status === 'REJECTED' && profile.distributor?.rejectionReason && (
-            <p className="notice notice-warning">
-              Lý do từ chối: {profile.distributor.rejectionReason}
-            </p>
-          )}
+          <DistributorStatusNotice status={status} reason={profile.distributor?.rejectionReason} />
           <p className="notice notice-info" role="status">
             Bạn vẫn có thể cập nhật thông tin hồ sơ của mình trong khi chờ xử lý.
           </p>

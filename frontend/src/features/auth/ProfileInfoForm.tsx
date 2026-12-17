@@ -19,6 +19,7 @@ import {
 import type { Notify } from './profileErrors.js';
 import { PROFILE_MSG, validateInfo } from './profileValidation.js';
 import type { InfoForm } from './profileValidation.js';
+import { useUnsavedChanges } from './unsavedChanges.js';
 import { formatPhone, phoneDigits } from './validation.js';
 import type { Errors } from './validation.js';
 
@@ -91,6 +92,7 @@ export function ProfileInfoForm({
     form.representativeName !== saved.representativeName ||
     (customer && !sameSet(genres, profile.preferredGenreIds));
   const dirty = fieldsDirty || avatar.kind !== 'keep';
+  useUnsavedChanges('profile-info', dirty); // UC24 A3: log out warns while this is true
 
   function toggleGenre(id: string) {
     setGenres((current) =>
