@@ -7,6 +7,7 @@ import {
   AIProviderError,
   DEFAULT_AI_OUTPUT_POLICY,
   type AIGenerateTextRequest,
+  type AIOutputPolicy,
   type AIProvider,
   type GenerationFailureReason,
   type GenerationState,
@@ -306,6 +307,7 @@ class FakeRepo implements SuggestionRepository {
   };
   saveCalls = 0;
   storedReads = 0;
+  outdated = false; // the stored list was made for other inputs
 
   async getSignals(): Promise<UserSignals> {
     const next = this.signalsQueue.shift();
@@ -322,6 +324,11 @@ class FakeRepo implements SuggestionRepository {
     if (this.stored instanceof Error) throw this.stored;
     const index = Math.min(this.storedReads++, this.stored.length - 1);
     return this.stored[index]!;
+  }
+  async discardOutdatedList(): Promise<boolean> {
+    const had = this.outdated;
+    this.outdated = false;
+    return had;
   }
   async saveSuggestions() {
     this.saveCalls += 1;
@@ -381,7 +388,7 @@ class FakeCoordinator implements SuggestionCoordinator {
   }
 }
 
-function setup() {
+function setup(policyOverrides: Partial<AIOutputPolicy> = {}) {
   const repo = new FakeRepo();
   const coordinator = new FakeCoordinator();
   const sql: string[] = [];
@@ -439,7 +446,7 @@ function setup() {
     coordinator,
     usagePolicy: usage,
     provider: provider as unknown as AIProvider,
-    outputPolicy: DEFAULT_AI_OUTPUT_POLICY,
+    outputPolicy: { ...DEFAULT_AI_OUTPUT_POLICY, ...policyOverrides },
     logger: { warn: (...a: unknown[]) => void warnings.push(a), error: () => undefined },
   });
   return { service, repo, coordinator, usage, provider, requests, sql, warnings, db };
@@ -684,7 +691,7 @@ describe('AISuggestionService: the general list (fallback, never called personal
       ['INVALID_OUTPUT', 'INVALID_OUTPUT'],
       ['PROVIDER_ERROR', 'AI_UNAVAILABLE'],
     ] as const) {
-      const t = setup();
+      const t = setup({ failureCooldownMs: 60_000 });
       t.coordinator.failure = { failureReason, finishedAt: new Date() };
       const view = await fallbackOf(t);
       assert.equal(view.fallbackReason, expected);
@@ -742,6 +749,17 @@ describe('AISuggestionService: the general list (fallback, never called personal
     t.provider.handler = async () => 'Đây là các phim tôi gợi ý: phim 1, phim 2.';
     const view = await fallbackOf(t);
     assert.equal(view.fallbackReason, 'INVALID_OUTPUT');
+  });
+
+  test('A5: a list made for other inputs -> general list without an AI call, only once', async () => {
+    const t = setup();
+    t.repo.outdated = true;
+    const view = await t.service.getSuggestions('1');
+    assert.equal(view.fallbackReason, 'INPUTS_CHANGED');
+    assert.equal(view.isFallback, true);
+    assert.equal(t.repo.saveCalls, 0);
+    const next = await t.service.getSuggestions('1');
+    assert.equal(next.label, 'AI');
   });
 
   test('A5: inputs changed while the AI was working -> not saved, general list, lease SUPERSEDED', async () => {

@@ -126,8 +126,7 @@ export class CatalogService {
   }
 
   private parseId(raw: string): string {
-    // A malformed id cannot match any movie, so it is reported the same way as a missing one.
-    if (!movieIdParam.safeParse(raw).success) throw new CatalogError(404, 'MOVIE_NOT_FOUND');
+    if (!movieIdParam.safeParse(raw).success) throw new CatalogError(400, 'VALIDATION_FAILED');
     return raw;
   }
 }

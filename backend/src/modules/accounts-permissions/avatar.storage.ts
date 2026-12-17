@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { LocalFileStore } from '../../storage/file-store.js';
+import { isStorageTimeout, LocalFileStore } from '../../storage/file-store.js';
 import type { FileStore } from '../../storage/file-store.js';
+import { AccountsError } from './accounts.types.js';
 
 /** UC03 step 4: JPG/JPEG, PNG or WEBP, under 5 MB (a file of exactly 5 MB is refused). */
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
@@ -57,7 +58,15 @@ export class AvatarStorage {
 
   async save(userId: string, buffer: Buffer, kind: AvatarKind): Promise<string> {
     const name = `${userId}-${randomUUID()}.${kind}`;
-    await this.store.put(name, buffer, MIME_BY_KIND[kind]);
+    try {
+      await this.store.put(name, buffer, MIME_BY_KIND[kind]);
+    } catch (error) {
+      // B002: a slow or unreachable file store is not an "internal error" for the user: say so.
+      console.error('Avatar upload to the file store failed', error);
+      throw isStorageTimeout(error)
+        ? new AccountsError(504, 'AVATAR_STORAGE_TIMEOUT')
+        : new AccountsError(502, 'AVATAR_STORAGE_UNAVAILABLE');
+    }
     return name;
   }
 

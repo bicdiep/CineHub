@@ -13,10 +13,10 @@ add `fields` and never echo submitted values.
 
 - `GET /` → 200 `{ profile }`
 - `PATCH /` → 200 `{ profile }` · 400 `VALIDATION_FAILED` / `INVALID_GENRE`
-- `PUT /avatar` (raw image body: jpeg, png or webp) → 200 `{ avatarVersion }` · 400 `INVALID_IMAGE` · 413 `PAYLOAD_TOO_LARGE` · 415 `UNSUPPORTED_MEDIA_TYPE`
+- `PUT /avatar` (raw image body: jpeg, png or webp) → 200 `{ avatarVersion }` · 400 `INVALID_IMAGE` · 413 `PAYLOAD_TOO_LARGE` · 415 `UNSUPPORTED_MEDIA_TYPE` · 502 `AVATAR_STORAGE_UNAVAILABLE` · 504 `AVATAR_STORAGE_TIMEOUT` (file store failed or timed out; the web app also scales the image down to 512 px before upload)
 - `DELETE /avatar` → 204 (idempotent)
 - `GET /avatar` → the caller's own image, or 404 `AVATAR_NOT_FOUND`
-- `POST /password` → 204 · 400 `CURRENT_PASSWORD_INCORRECT` / `PASSWORD_UNCHANGED` / `VALIDATION_FAILED`
+- `POST /password` → 204 · 400 `CURRENT_PASSWORD_INCORRECT` / `PASSWORD_UNCHANGED` / `VALIDATION_FAILED` (new password must follow the UC01 A2 rule, the same as registration)
 
 `profile` = `{ id, role, email, fullName, phone, avatarVersion, createdAt, distributor, preferredGenreIds, genreOptions }`.
 `distributor` is `{ companyName, representativeName, taxCode, approvalStatus, rejectionReason }` for a

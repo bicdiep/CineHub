@@ -178,7 +178,7 @@ describe('SCRUM-122 (UC17): Room Admin HTTP Routes & RBAC/CSRF Guard Tests', () 
                 id: '501',
                 movieId: '7',
                 movieTitle: 'Dune',
-                startTime: '2026-12-01T12:00:00.000Z',
+                startTime: '2026-12-01T19:00:00.000+07:00',
                 localDate: '2026-12-01',
                 localTime: '19:00',
                 layoutId: '10',

@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { CINEMA_TIME_ZONE } from '../movie-catalog/catalog.types.js';
+import { formatVietnamIso } from './approval.repository.js';
 import { RoomAdminError } from './room-admin.types.js';
 import type {
   AffectedShowtimeView,
@@ -452,7 +453,7 @@ export class PgRoomAdminRepository {
       isCurrent: r.is_current,
       totalSeats: Number(r.total_seats),
       blockedSeats: Number(r.blocked_seats),
-      createdAt: r.created_at.toISOString(),
+      createdAt: formatVietnamIso(r.created_at),
     }));
   }
 
@@ -514,7 +515,7 @@ export class PgRoomAdminRepository {
       id: r.id,
       movieId: r.movie_id,
       movieTitle: r.movie_title,
-      startTime: r.start_time.toISOString(),
+      startTime: formatVietnamIso(r.start_time),
       localDate: r.local_date,
       localTime: r.local_time,
       layoutId: r.layout_id,

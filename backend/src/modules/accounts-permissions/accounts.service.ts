@@ -9,6 +9,7 @@ import {
   loginInput,
   registerCustomerInput,
   registerDistributorInput,
+  rejectionReasonFor,
 } from './accounts.types.js';
 import type {
   AccountsConfig,
@@ -127,6 +128,10 @@ export class AccountsService {
       csrfToken: this.csrfTokenFor(jti),
       user: this.publicUser(found),
       distributorStatus: found.role === 'DISTRIBUTOR' ? found.distributor_status : null,
+      distributorRejectionReason:
+        found.role === 'DISTRIBUTOR'
+          ? rejectionReasonFor(found.distributor_status, found.distributor_rejection_reason)
+          : null,
     };
   }
 
@@ -180,6 +185,10 @@ export class AccountsService {
       jti: session.jti,
       role: session.role,
       distributorStatus: session.distributor_status,
+      distributorRejectionReason: rejectionReasonFor(
+        session.distributor_status,
+        session.distributor_rejection_reason,
+      ),
     };
   }
 

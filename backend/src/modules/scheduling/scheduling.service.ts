@@ -1,3 +1,4 @@
+import { showtimeNotificationMessage } from './showtime-notification.js';
 import type { Pool, PoolClient } from 'pg';
 import { safeHttpUrl } from '../movie-catalog/catalog.service.js';
 import { emptyConflict, hasOverlap, nearestFreeStarts } from './conflict.policy.js';
@@ -214,14 +215,22 @@ export class SchedulingService {
         );
       }
       const updated = await showtimeView(tx, showtimeId);
-      await recordChange(tx, showtimeId, actorId, editing ? 'UPDATE' : 'CANCEL', oldValue, {
-        ...updated,
-        updatedBy: actorId,
-        updatedAt: vietnamIso(now),
-        ...(editing
-          ? {}
-          : { cancelReason: body.reason, cancelledBy: actorId, cancelledAt: vietnamIso(now) }),
-      });
+      await recordChange(
+        tx,
+        showtimeId,
+        actorId,
+        editing ? 'UPDATE' : 'CANCEL',
+        oldValue,
+        {
+          ...updated,
+          updatedBy: actorId,
+          updatedAt: vietnamIso(now),
+          ...(editing
+            ? {}
+            : { cancelReason: body.reason, cancelledBy: actorId, cancelledAt: vietnamIso(now) }),
+        },
+        editing ? null : body.reason,
+      );
       if (request) {
         const complete =
           editing &&
@@ -263,9 +272,11 @@ export class SchedulingService {
           [
             owner.distributor_id,
             editing ? 'SHOWTIME_UPDATED' : 'SHOWTIME_CANCELLED',
-            editing
-              ? `Suất chiếu #${showtimeId} đã đổi sang ${updated.startTime}, phòng ${updated.roomName}.`
-              : `Suất chiếu #${showtimeId} đã bị hủy: ${body.reason}. Yêu cầu đã trở về trạng thái đã chấp nhận.`,
+            showtimeNotificationMessage(
+              updated,
+              editing ? 'UPDATE' : 'CANCEL',
+              editing ? undefined : body.reason,
+            ),
             request.id,
           ],
         );

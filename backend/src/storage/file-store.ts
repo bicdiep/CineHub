@@ -50,6 +50,13 @@ export class LocalFileStore implements FileStore {
   }
 }
 
+/** Extra time granted per MiB of an upload, on top of `timeoutMs` (bug B002). */
+export const UPLOAD_MS_PER_MIB = 6_000;
+
+/** True when a store call failed because its time limit ran out (not because of the response). */
+export const isStorageTimeout = (error: unknown): boolean =>
+  error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+
 export interface SupabaseStorageConfig {
   /** Project URL, e.g. https://<project-ref>.supabase.co */
   url: string;
@@ -78,20 +85,28 @@ export class SupabaseFileStore implements FileStore {
     return `${this.base}/${encodeURIComponent(this.config.bucket)}/${encodeURIComponent(name)}`;
   }
 
-  private request(url: string, init: RequestInit): Promise<Response> {
+  private request(url: string, init: RequestInit, timeoutMs = this.timeoutMs): Promise<Response> {
     return fetch(url, {
       ...init,
       headers: { ...this.headers, ...(init.headers as Record<string, string>) },
-      signal: AbortSignal.timeout(this.timeoutMs),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   }
 
   async put(name: string, data: Buffer, mimeType: string): Promise<void> {
-    const response = await this.request(this.objectUrl(name), {
-      method: 'POST',
-      headers: { 'content-type': mimeType, 'x-upsert': 'false', 'cache-control': '3600' },
-      body: new Uint8Array(data),
-    });
+    // A fixed limit made a 4.9 MB avatar fail with a 500 while a small one passed (B002): the limit
+    // grows with the size of the file, so only a truly stuck upload runs out of time.
+    const uploadTimeoutMs =
+      this.timeoutMs + Math.round((data.length / (1024 * 1024)) * UPLOAD_MS_PER_MIB);
+    const response = await this.request(
+      this.objectUrl(name),
+      {
+        method: 'POST',
+        headers: { 'content-type': mimeType, 'x-upsert': 'false', 'cache-control': '3600' },
+        body: new Uint8Array(data),
+      },
+      uploadTimeoutMs,
+    );
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
       throw new Error(

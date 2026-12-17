@@ -22,6 +22,7 @@ export interface SuggestionRepository {
   getSignals(db: Db, userId: string): Promise<UserSignals>;
   listCandidates(db: Db, signals: UserSignals): Promise<CandidateMovie[]>;
   findStoredList(db: Db, userId: string, inputHash: string): Promise<StoredSuggestionList | null>;
+  discardOutdatedList(db: Db, userId: string, inputHash: string): Promise<boolean>;
   saveSuggestions(
     db: PoolClient,
     params: { userId: string; inputHash: string; items: ValidSuggestion[]; ttlHours: number },
@@ -194,6 +195,19 @@ export class PgSuggestionRepository implements SuggestionRepository {
       expiresAt: rows[0]!.expires_at,
       items: rows.map((r) => ({ rank: r.rank, movie: toSuggestedMovie(r), reason: r.reason })),
     };
+  }
+
+  /**
+   * A5: removes the customer's unexpired list when it was made for other inputs. Returns true when
+   * there was one, so this request shows the general list and only a later one asks the AI again.
+   */
+  async discardOutdatedList(db: Db, userId: string, inputHash: string): Promise<boolean> {
+    const { rowCount } = await db.query(
+      `DELETE FROM ai_suggestions
+        WHERE user_id = $1 AND input_hash <> $2 AND expires_at > clock_timestamp()`,
+      [userId, inputHash],
+    );
+    return (rowCount ?? 0) > 0;
   }
 
   /**

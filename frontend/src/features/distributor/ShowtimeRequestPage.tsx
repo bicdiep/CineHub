@@ -12,6 +12,7 @@ import {
   isSessionExpiredError,
 } from './distributorApi.js';
 import type { DistributorMovie } from './distributorApi.js';
+import { TimeInput24h } from './TimeInput24h.js';
 
 const DEFAULT_TIME_SLOTS = ['09:30', '12:00', '14:30', '17:00', '18:00', '19:30', '20:30', '21:30'];
 
@@ -500,18 +501,11 @@ export function ShowtimeRequestPage() {
                   <label htmlFor={customTimeId} className="sr-only">
                     Thêm khung giờ tùy chỉnh (HH:mm)
                   </label>
-                  <input
+                  <TimeInput24h
                     id={customTimeId}
                     className="distributor-select sr-custom-time-input"
-                    type="time"
                     value={customTime}
-                    onChange={(e) => setCustomTime(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        addCustomTime();
-                      }
-                    }}
+                    onChange={setCustomTime}
                     disabled={submitting}
                   />
                   <button

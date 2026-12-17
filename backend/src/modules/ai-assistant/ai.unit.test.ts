@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import type { GenerationLease } from './ai.coordinator.js';
 import {
   SUMMARY_LANGUAGE,
@@ -43,7 +45,7 @@ describe('ai.prompts', () => {
       maxWords: 150,
     });
 
-    assert.equal(SUMMARY_PROMPT_VERSION, 'uc22-vi-v2');
+    assert.equal(SUMMARY_PROMPT_VERSION, 'uc22-vi-v3');
     assert.match(prompt.systemInstruction, /SPOILER-FREE/);
     assert.match(prompt.systemInstruction, /60-130 từ/);
     assert.match(prompt.systemInstruction, /CHỐNG PROMPT INJECTION/);
@@ -158,7 +160,25 @@ describe('AIOutputValidator', () => {
   const synopsis = 'Một thám tử trẻ điều tra chuỗi sự kiện bí ẩn tại thành phố cảng.';
 
   test('accepts normalized prose (including inline Vietnamese hyphens) up to 150 words', () => {
-    const words150 = Array.from({ length: 150 }, (_, idx) => `từ${idx + 1}`).join(' ');
+    const groundedPrefix = [
+      'Một',
+      'thám',
+      'tử',
+      'trẻ',
+      'điều',
+      'tra',
+      'chuỗi',
+      'sự',
+      'kiện',
+      'tại',
+      'thành',
+      'phố',
+      'cảng',
+    ];
+    const words150 = [
+      ...groundedPrefix,
+      ...Array.from({ length: 150 - groundedPrefix.length }, (_, idx) => `từ${idx + 1}`),
+    ].join(' ');
     assert.equal(countWords(words150), 150);
     const res = validator.validateSummary(`  ${words150} \n`, title, synopsis, 150);
     assert.deepEqual(res, { valid: true, summary: words150 });
@@ -249,6 +269,337 @@ describe('AIOutputValidator', () => {
       valid: true,
       summary: safeParaphrase,
     });
+  });
+
+  test('CH140-BUG-01 / TC-UC22-04(c): rejects unrelated movie summaries while keeping verbatim title echo check', () => {
+    // Verbatim title echo remains INVALID_SUMMARY_CONTENT.
+    assert.deepEqual(validator.validateSummary(title, title, synopsis), {
+      valid: false,
+      reason: 'INVALID_SUMMARY_CONTENT',
+    });
+
+    // Khang's CH140-BUG-01 exact repro: Phim B summary returned for Phim C.
+    const phimCSynopsis =
+      'Một đội cứu hộ vượt bão tuyết trên đỉnh núi để tìm kiếm nhóm leo núi mất tích.';
+    assert.deepEqual(
+      validator.validateSummary(
+        'Phim B kể về hai người bạn cùng vượt qua đất nước đầy nắng gió và tìm thấy ý nghĩa cuộc sống.',
+        'Phim C',
+        phimCSynopsis,
+      ),
+      { valid: false, reason: 'MOVIE_MISMATCH' },
+    );
+
+    // Unrelated summary even WITHOUT mentioning "Phim B".
+    assert.deepEqual(
+      validator.validateSummary(
+        'Hai người bạn thân quyết định đạp xe xuyên đất nước để theo đuổi ước mơ âm nhạc.',
+        'Phim C',
+        phimCSynopsis,
+      ),
+      { valid: false, reason: 'MOVIE_MISMATCH' },
+    );
+
+    // Generic Vietnamese movie boilerplate sharing only non-distinctive words.
+    assert.deepEqual(
+      validator.validateSummary(
+        'Bộ phim kể câu chuyện hấp dẫn về nhân vật chính vượt qua hành trình đầy thử thách và biến cố bất ngờ.',
+        'Phim C',
+        phimCSynopsis,
+      ),
+      { valid: false, reason: 'MOVIE_MISMATCH' },
+    );
+
+    // Explicit wrong title framing & explicit sequel part mismatch.
+    assert.deepEqual(
+      validator.validateSummary(
+        'Phim Titanic kể về chuyện tình trên con tàu vượt đại dương đầy hiểm nguy.',
+        'Dune: Hành Tinh Cát – Phần Một',
+        'Paul Atreides phải đến hành tinh hiểm nguy nhất vũ trụ để bảo vệ gia đình và thần dân.',
+      ),
+      { valid: false, reason: 'MOVIE_MISMATCH' },
+    );
+    assert.deepEqual(
+      validator.validateSummary(
+        'Dune Phần Một theo chân Paul Atreides tới hành tinh sa mạc bảo vệ gia tộc trước cuộc tranh giành nhiên liệu.',
+        'Dune: Hành Tinh Cát - Phần Hai',
+        'Paul Atreides đồng hành cùng Chani và người Fremen trên hành tinh Arrakis chống lại thế lực thù địch.',
+      ),
+      { valid: false, reason: 'MOVIE_MISMATCH' },
+    );
+
+    // English titles with Vietnamese paraphrases (without echoing English title) & short synopses.
+    const darkKnightSummary =
+      'Bộ phim hành động gay cấn theo chân người hùng bóng đêm tại thành phố Gotham trong cuộc đối đầu căng thẳng với gã tội phạm Joker.';
+    assert.deepEqual(
+      validator.validateSummary(
+        darkKnightSummary,
+        'The Dark Knight',
+        'Người Dơi phải đối đầu với tên tội phạm hỗn loạn Joker để bảo vệ thành phố Gotham trước bóng tối.',
+      ),
+      { valid: true, summary: darkKnightSummary },
+    );
+
+    const inceptionSummary =
+      'Một tay trộm bậc thầy xâm nhập sâu vào giấc mơ của mục tiêu nhằm đánh cắp bí mật và thực hiện nhiệm vụ cấy ghép ý tưởng vào tiềm thức.';
+    assert.deepEqual(
+      validator.validateSummary(
+        inceptionSummary,
+        'Inception',
+        'Một đạo chích chuyên xâm nhập vào giấc mơ để đánh cắp bí mật doanh nghiệp nhận nhiệm vụ cấy một ý tưởng vào tiềm thức mục tiêu.',
+      ),
+      { valid: true, summary: inceptionSummary },
+    );
+
+    const shortValidSummary =
+      'Một cuộc gặp gỡ tình cờ giữa hai người xa lạ trên chuyến tàu đêm đã mở ra nhiều cảm xúc sâu lắng.';
+    assert.deepEqual(
+      validator.validateSummary(
+        shortValidSummary,
+        'Chuyến Tàu Đêm',
+        'Cuộc gặp gỡ tình cờ trên chuyến tàu đêm.',
+      ),
+      { valid: true, summary: shortValidSummary },
+    );
+    assert.deepEqual(
+      validator.validateSummary(
+        'Đội đặc nhiệm vũ trụ chiến đấu chống lại quái vật ngoài hành tinh để cứu Trái Đất.',
+        'Chuyến Tàu Đêm',
+        'Cuộc gặp gỡ tình cờ trên chuyến tàu đêm.',
+      ),
+      { valid: false, reason: 'MOVIE_MISMATCH' },
+    );
+  });
+
+  test('CH140-BUG-01 regression: accepts title-less Vietnamese paraphrases for all 25 seeded movies and rejects cross-movie swaps', () => {
+    interface SeedMovie {
+      title: string;
+      synopsis: string;
+    }
+    const baseSeeds = JSON.parse(
+      readFileSync(
+        fileURLToPath(new URL('../../../../database/seeds/movies-source.json', import.meta.url)),
+        'utf8',
+      ),
+    ) as SeedMovie[];
+    const build2Seeds = JSON.parse(
+      readFileSync(
+        fileURLToPath(
+          new URL('../../../../database/seeds/build2-movies-source.json', import.meta.url),
+        ),
+        'utf8',
+      ),
+    ) as SeedMovie[];
+    const allSeeded = [...baseSeeds, ...build2Seeds];
+    assert.equal(allSeeded.length, 25);
+
+    const titlelessParaphrases: Record<string, string> = {
+      'Ebenezer Phép Màu Đêm Giáng Sinh':
+        'Tài tử Johnny Depp vào vai lão Scrooge keo kiệt trong câu chuyện mùa Giáng sinh được kể lại theo góc nhìn mới mẻ và giàu cảm xúc.',
+      'Thám Tử Siêu Mông: Ngôi Sao Và Mặt Trăng':
+        'Vị thám tử lém lỉnh lên đường đến Đảo Bụi Sao truy tìm tung tích người mất tích, đối mặt kế hoạch DARK AGE của Học Viện Đạo Tặc và bất đắc dĩ bắt tay cùng Đạo tặc U.',
+      'Dune: Hành Tinh Cát – Phần Một':
+        'Chàng trai trẻ Paul Atreides đặt chân tới hành tinh sa mạc khắc nghiệt nhất vũ trụ để che chở cho gia tộc và dân chúng giữa cuộc tranh chấp nguồn nhiên liệu quý hiếm.',
+      'Đấu Trường Sinh Tử: Bình Minh Ngày Chiêu Quân':
+        'Lấy bối cảnh vùng đất Panem hơn hai thập kỷ trước sự kiện đầu tiên, câu chuyện mở ra vào buổi sáng của Lễ Chiêu Quân lần thứ 50 tại Huyết trường Tứ phân.',
+      Amrum:
+        'Vào mùa xuân năm 1945 trên một hòn đảo nhỏ vùng biển Bắc, cậu nhóc Nanning 12 tuổi trải qua những ngày cuối của Thế chiến 2 trong nỗi ngóng trông cha mình trở về.',
+      'Mẹ Mìn: Giao Kèo Với Quỷ':
+        'Một nhân vật đầy ma mị nắm giữ khả năng ban tặng điều ước cho bất kỳ ai, nhưng mỗi ước nguyện được toại nguyện đều đi kèm cái giá và điều kiện khắc nghiệt.',
+      'Godzilla Trừ Không':
+        'Lấy bối cảnh năm 1949 sau những tàn phá kinh hoàng trước đó, gia đình Shikishima vừa ổn định cuộc sống thì một hiểm họa khổng lồ mới lại đe dọa đất nước Nhật Bản.',
+      'Wildwood: Lời Tiên Tri Của Khu Rừng':
+        'Sau khi em trai bị một đàn quạ bí ẩn bắt vào khu rừng phép thuật, cô bé Prue McKeel cùng người bạn Curtis dấn thân vào chuyến giải cứu đầy chông gai.',
+      'Phi Vụ Bông Tuyết Vàng':
+        'Vào đúng đêm Giáng sinh, buổi đấu giá món cổ vật quý giá trên du thuyền hạng sang bất ngờ bị một băng cướp khống chế và phong tỏa mọi đường thoát.',
+      'Pororo: Giải Cứu Lâu Đài Bánh Kẹo':
+        'Khi Ông già Noel bị mụ phù thủy thỏ Bunny biến hóa thành búp bê, chú chim cánh cụt cùng nhóm bạn nhỏ mang kẹo phép tới vương quốc ngọt ngào để kịp cứu mùa lễ hội.',
+      'Đơn Hàng Ma Ám':
+        'Một nhóm sinh viên bất ngờ nhận được những kiện hàng kỳ lạ không rõ người gửi, và mỗi lần bóc mở một gói hàng là một cái chết rùng rợn lại ập đến.',
+      'Lô Tô':
+        'Lệ Liễu tìm được mái nhà tinh thần bên gánh hát Phù Hoa rày đây mai đó, nơi cuộc mưu sinh lênh đênh hòa quyện cùng khát khao sống thật với bản ngã.',
+      Mai: 'Một người phụ nữ mang nhiều vết sẹo quá khứ tình cờ quen biết chàng trai tên Dương, mở ra mối tình sóng gió trước định kiến xã hội và sự ngăn cản từ gia đình.',
+      'Bố Già':
+        'Giữa con hẻm lao động nghèo tại Sài Gòn, ông Ba Sang và con trai tên Quắn thường xuyên bất đồng quan điểm sống, để rồi tình phụ tử được thử lửa qua những biến cố.',
+      'Dune: Hành Tinh Cát - Phần Hai':
+        'Sát cánh cùng Chani và bộ tộc Fremen trên hoang mạc Arrakis, chàng Paul Atreides đứng lên chống lại thế lực từng tàn phá gia tộc, giằng xé giữa tình yêu và định mệnh.',
+      'Phim Điện Ảnh Ma Pháp Thiếu Nữ Madoka ☆ Magica - Đêm Walpurgis Xoay Chuyển':
+        'Cô gái Homura nỗ lực che chở cho người bạn Madoka giữa một thế giới tưởng chừng êm đềm, nhưng sự xuất hiện của các pháp sư mới cùng Walpurgisnacht đẩy cô vào lựa chọn khó khăn.',
+      'Khởi Nguyên Giáng Sinh':
+        'Hai vợ chồng Maria và Giuse phải đưa Hài Nhi Giêsu chạy trốn khỏi cuộc truy sát gắt gao của vua Hêrôđê, vượt qua gian nan bằng đức tin kiên định.',
+      'URANUS 2324 - PHIÊN BẢN ĐẶC BIỆT':
+        'Nữ phi hành gia Lin và vận động viên lặn tự do Kath bị chia cắt giữa không gian vũ trụ bao la và đáy đại dương sâu thẳm, nhưng sợi dây gắn kết vẫn đưa họ vượt qua khoảng cách.',
+      'INTERSTELLAR (CHIẾU LẠI)':
+        'Trước nguy cơ Trái Đất không còn thích hợp để sinh tồn, phi công Cooper nhận nhiệm vụ du hành qua lỗ sâu vũ trụ tìm hành tinh mới cho nhân loại dù phải rời xa gia đình.',
+      'Con Mắt Thứ Ba':
+        'Sự xuất hiện kỳ dị của một con mắt trên trán kẻ cuồng tín giữa hàng loạt vụ án mạng buộc nhóm nhân vật lần theo dấu vết siêu nhiên và nỗi ám ảnh quá khứ.',
+      'HEXE: THẾ GIỚI PHÉP THUẬT':
+        'Khi khám phá khả năng ma thuật của bản thân, cô bé Billie cùng mẹ bước vào vùng đất phù thủy kỳ bí, nơi cả hai học cách gắn kết và đối đầu mối nguy rình rập.',
+      'KUMANTHONG: QUỶ THẮP NHANG':
+        'Praew cùng hai người bạn dọn tới ngôi nhà gỗ cổ kèm quy định kỳ quái là phải thắp nhang đúng nửa đêm, mở đầu cho hàng loạt hiện tượng ma quái.',
+      'Look Back: Liệu Ta Có Dám Nhìn Lại?':
+        'Cô bé Fujino vốn tự hào về tài năng vẽ truyện tranh đã thay đổi khi gặp gỡ Kyomoto, mở ra hành trình trưởng thành gắn liền với đam mê sáng tác và tình bạn.',
+      'Bố Già Trở Lại':
+        'Cựu trinh sát ngầm tên Đằng buộc phải tái xuất khi con gái rơi vào tay bọn bắt cóc, và cuộc giải cứu khốc liệt cũng giúp ông đối diện vết rạn trong gia đình.',
+      'Bà Chúa Tuyết':
+        'Cô bé Gerda một mình băng qua vùng băng giá cực Bắc nhằm tìm lại cậu bạn Kai bị mất tích bởi thế lực băng giá, kiên cường vượt qua thử thách bằng lòng dũng cảm.',
+    };
+
+    for (const movie of allSeeded) {
+      const paraphrase = titlelessParaphrases[movie.title];
+      assert.ok(paraphrase, `Missing paraphrase fixture for ${movie.title}`);
+      const res = validator.validateSummary(paraphrase, movie.title, movie.synopsis, 150);
+      assert.equal(
+        res.valid,
+        true,
+        `Valid title-less paraphrase for "${movie.title}" was falsely rejected: ${JSON.stringify(res)}`,
+      );
+    }
+
+    // Cross-movie swap matrix (25 x 24 = 600 pairs): reject every unrelated movie swap.
+    let rejectedCrossPairs = 0;
+    for (let i = 0; i < allSeeded.length; i += 1) {
+      for (let j = 0; j < allSeeded.length; j += 1) {
+        if (i === j) continue;
+        const from = allSeeded[i]!;
+        const to = allSeeded[j]!;
+        const crossRes = validator.validateSummary(
+          titlelessParaphrases[from.title]!,
+          to.title,
+          to.synopsis,
+          150,
+        );
+        if (!crossRes.valid && crossRes.reason === 'MOVIE_MISMATCH') {
+          rejectedCrossPairs += 1;
+        }
+      }
+    }
+    assert.ok(
+      rejectedCrossPairs >= 599,
+      `Expected >= 599/600 cross-movie pairs rejected as MOVIE_MISMATCH, got ${rejectedCrossPairs}`,
+    );
+
+    // Adversarial regressions: multi-verb openers, unquoted lowercase clauses, short-code word
+    // boundaries ("phim thu hút", "phim ma", "phim ghi lại", "phim 3D"), and <=8-token movies
+    // with harmless setting proper nouns or natural paraphrases (Mai, Mẹ Mìn).
+    const byTitle = (movieTitle: string): SeedMovie => {
+      const found = allSeeded.find((m) => m.title === movieTitle);
+      assert.ok(found, `Missing seeded movie ${movieTitle}`);
+      return found;
+    };
+
+    const adversarialAccepts: Array<{
+      label: string;
+      title: string;
+      synopsis: string;
+      summary: string;
+    }> = [
+      {
+        label: 'multi-verb opener (Dune 2)',
+        ...byTitle('Dune: Hành Tinh Cát - Phần Hai'),
+        summary:
+          'Bộ phim kể về Paul Atreides cùng Chani và là câu chuyện sử thi trên hành tinh Arrakis của người Fremen.',
+      },
+      {
+        label: 'multi-verb opener (Amrum)',
+        ...byTitle('Amrum'),
+        summary:
+          'Phim lấy bối cảnh năm 1945 kể về cậu bé Nanning 12 tuổi trên đảo Amrum mong người cha sĩ quan trở về.',
+      },
+      {
+        label: 'unquoted lowercase modifier (Con Mắt Thứ Ba)',
+        ...byTitle('Con Mắt Thứ Ba'),
+        summary:
+          'Bộ phim có tiết tấu kịch tính kể về con mắt bí ẩn trên trán kẻ cuồng tín giữa hàng loạt vụ sát nhân siêu nhiên.',
+      },
+      {
+        label: 'unquoted clause (Mai)',
+        ...byTitle('Mai'),
+        summary:
+          'Bộ phim không chỉ là câu chuyện tình cảm mà còn khắc họa người phụ nữ tổn thương gặp Dương và đối diện định kiến.',
+      },
+      {
+        label: 'unquoted topic modifier (Interstellar)',
+        ...byTitle('INTERSTELLAR (CHIẾU LẠI)'),
+        summary:
+          'Phim về du hành vũ trụ kể về Cooper vượt qua lỗ sâu để tìm ngôi nhà mới cho nhân loại khi Trái Đất suy tàn.',
+      },
+      {
+        label: 'unquoted nationality modifier (Amrum)',
+        ...byTitle('Amrum'),
+        summary:
+          'Phim điện ảnh Đức kể về cậu bé Nanning 12 tuổi trên đảo Amrum mùa xuân năm 1945 chờ cha sĩ quan trở về.',
+      },
+      {
+        label: 'Phim C natural Vietnamese word "phim thu hút"',
+        title: 'Phim C',
+        synopsis:
+          'Một phi hành gia tìm cách sinh tồn trên hành tinh băng giá sau sự cố tàu vũ trụ.',
+        summary:
+          'Bộ phim thu hút khán giả nhờ hành trình sinh tồn của phi hành gia trên hành tinh băng giá sau sự cố tàu vũ trụ.',
+      },
+      {
+        label: 'Phim C natural genre word "phim ma"',
+        title: 'Phim C',
+        synopsis: 'Nhóm sinh viên điều tra một ngôi nhà hoang đầy hiện tượng tâm linh kỳ quái.',
+        summary:
+          'Đây là bộ phim ma hồi hộp xoay quanh nhóm sinh viên điều tra ngôi nhà hoang đầy hiện tượng tâm linh kỳ quái.',
+      },
+      {
+        label: 'Phim C natural verb "phim ghi lại"',
+        title: 'Phim C',
+        synopsis: 'Đội thám hiểm băng qua sa mạc Sahara nhằm tìm kiếm thành phố cổ bị chôn vùi.',
+        summary:
+          'Bộ phim ghi lại hành trình đội thám hiểm băng qua sa mạc Sahara nhằm tìm kiếm thành phố cổ bị chôn vùi.',
+      },
+      {
+        label: 'Phim C format tag "phim 3D"',
+        title: 'Phim C',
+        synopsis:
+          'Một phi hành gia tìm cách sinh tồn trên hành tinh băng giá sau sự cố tàu vũ trụ.',
+        summary:
+          'Tác phẩm phim 3D này đưa khán giả theo chân phi hành gia sinh tồn trên hành tinh băng giá sau sự cố tàu vũ trụ.',
+      },
+      {
+        label: 'Mẹ Mìn with harmless setting proper noun (Việt Nam)',
+        ...byTitle('Mẹ Mìn: Giao Kèo Với Quỷ'),
+        summary:
+          'Một nhân vật bí ẩn tên Mẹ Mìn tại Việt Nam có thể ban phát điều ước nhưng mọi giao kèo với quỷ đều kèm điều kiện nghiệt ngã.',
+      },
+      {
+        label: 'Mai with harmless setting proper noun (Sài Gòn)',
+        ...byTitle('Mai'),
+        summary:
+          'Tại Sài Gòn, một người phụ nữ mang nhiều tổn thương quá khứ gặp Dương và cùng anh đối diện định kiến gia đình.',
+      },
+      {
+        label: 'Mẹ Mìn natural title-less paraphrase using "điều kiện"',
+        ...byTitle('Mẹ Mìn: Giao Kèo Với Quỷ'),
+        summary:
+          'Một thực thể bí ẩn có khả năng biến ước muốn của con người thành hiện thực, nhưng đằng sau mỗi lời cầu xin đều ẩn chứa điều kiện nghiệt ngã phải đánh đổi.',
+      },
+    ];
+
+    for (const tc of adversarialAccepts) {
+      assert.deepEqual(
+        validator.validateSummary(tc.summary, tc.title, tc.synopsis, 150),
+        { valid: true, summary: tc.summary },
+        `False positive rejection on "${tc.label}"`,
+      );
+    }
+
+    // Wrong short-code mentions ("phim b", "Phim 2") still reject for "Phim C".
+    const phimCSyn =
+      'Một phi hành gia tìm cách sinh tồn trên hành tinh băng giá sau sự cố tàu vũ trụ.';
+    for (const wrongCodeSummary of [
+      'Trong phim b, phi hành gia tìm cách sinh tồn trên hành tinh băng giá sau sự cố tàu vũ trụ.',
+      'Nội dung Phim 2 xoay quanh phi hành gia tìm cách sinh tồn trên hành tinh băng giá sau sự cố tàu vũ trụ.',
+    ]) {
+      assert.deepEqual(validator.validateSummary(wrongCodeSummary, 'Phim C', phimCSyn, 150), {
+        valid: false,
+        reason: 'MOVIE_MISMATCH',
+      });
+    }
   });
 });
 
@@ -785,15 +1136,17 @@ describe('AIUsagePolicy, AISummaryService & SQL schema parity guards', () => {
       generateText: async () => 'ok',
       generateMovieSummary: async () => {
         providerCalls += 1;
-        return 'Tóm tắt mới hợp lệ không lộ kết thúc cho khán giả.';
+        return 'Tóm tắt mới hợp lệ cho Phim Cooldown không lộ kết thúc cho khán giả.';
       },
     };
 
+    // Opt-in failure cooldown keeps explicit cooldown behavior covered even though default is 0.
     const service = new AISummaryService({
       catalogRepo,
       coordinator,
       usagePolicy,
       provider,
+      outputPolicy: { ...DEFAULT_AI_OUTPUT_POLICY, failureCooldownMs: 60_000 },
       logger: { warn: () => undefined, error: () => undefined },
     });
 
@@ -820,6 +1173,148 @@ describe('AIUsagePolicy, AISummaryService & SQL schema parity guards', () => {
     assert.equal(claimCalls, 2);
     assert.equal(quotaConsumed, 1);
     assert.equal(providerCalls, 1);
+  });
+
+  test('CH140-BUG-01, BUG-M2, and LOW-1: rejects wrong-movie output uncached, disables cooldown by default, and avoids quota burn on expired lease', async () => {
+    assert.equal(DEFAULT_AI_OUTPUT_POLICY.failureCooldownMs, 0);
+
+    let findRecentFailureCalls = 0;
+    let quotaConsumed = 0;
+    let finalizeCalls = 0;
+    let providerCalls = 0;
+    const warnings: Array<{ event: string; meta: unknown }> = [];
+    const recordedFailures: Array<{
+      state?: string;
+      failureReason?: GenerationFailureReason | null;
+    }> = [];
+
+    const phimCSynopsis =
+      'Một đội cứu hộ vượt bão tuyết trên đỉnh núi để tìm kiếm nhóm leo núi mất tích.';
+    const catalogRepo: AICatalogRepository = {
+      async findMovieForSummary() {
+        return {
+          id: '30',
+          title: 'Phim C',
+          synopsis: phimCSynopsis,
+          genres: ['Phiêu Lưu'],
+          durationMin: 112,
+        };
+      },
+    };
+
+    let nextDeadlineOffsetMs = 9_000;
+    const coordinator: AISummaryCoordinator = {
+      async getCachedSummary() {
+        return null;
+      },
+      async findRecentFailure() {
+        findRecentFailureCalls += 1;
+        return { failureReason: 'INVALID_OUTPUT', finishedAt: new Date() };
+      },
+      async claimOrJoin() {
+        return {
+          isLeader: true,
+          generationId: '301',
+          generationToken: '00000000-0000-4000-8000-000000000301',
+          deadlineAtMs: Date.now() + nextDeadlineOffsetMs,
+          kind: 'SUMMARY',
+          scopeId: '30',
+          contextHash: 'hash-30',
+        };
+      },
+      async awaitSharedResult() {
+        throw new Error('Unexpected follower path');
+      },
+      async finalizeAndSaveSummary() {
+        finalizeCalls += 1;
+        return { accepted: true, saved: true };
+      },
+      async markFailed(_id, _token, state, failureReason) {
+        recordedFailures.push({ state, failureReason });
+      },
+    };
+
+    const usagePolicy = new AIUsagePolicy({
+      async getDailyUsage() {
+        return { usageDate: '2026-12-13', systemCalls: 0, customerCalls: 0 };
+      },
+      async tryConsumeDailyQuota() {
+        quotaConsumed += 1;
+        return {
+          allowed: true,
+          usageDate: '2026-12-13',
+          systemCalls: quotaConsumed,
+          customerCalls: quotaConsumed,
+        };
+      },
+    });
+
+    let nextOutput =
+      'Phim B kể về hai người bạn cùng vượt qua đất nước đầy nắng gió và tìm thấy ý nghĩa cuộc sống.';
+    const provider: AIProvider = {
+      modelName: 'gemini-2.5-flash',
+      isConfigured: () => true,
+      generateText: async () => 'unused',
+      generateMovieSummary: async () => {
+        providerCalls += 1;
+        return nextOutput;
+      },
+    };
+
+    const service = new AISummaryService({
+      catalogRepo,
+      coordinator,
+      usagePolicy,
+      provider,
+      logger: {
+        warn: (event: string, meta?: unknown) => {
+          warnings.push({ event, meta });
+        },
+        error: () => undefined,
+      },
+    });
+
+    // 1) CH140-BUG-01: wrong-movie output -> INVALID_OUTPUT fallback, never finalized/cached.
+    const wrongMovieRes = await service.getMovieSummary('30', '1');
+    assert.equal(wrongMovieRes.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(wrongMovieRes.isFallback, true);
+    assert.equal(wrongMovieRes.fallbackReason, 'INVALID_OUTPUT');
+    assert.equal(wrongMovieRes.summary, phimCSynopsis);
+    assert.equal(finalizeCalls, 0);
+    assert.equal(findRecentFailureCalls, 0);
+    assert.deepEqual(recordedFailures[0], { state: 'FAILED', failureReason: 'INVALID_OUTPUT' });
+    assert.deepEqual(warnings[0]?.meta, {
+      movieId: '30',
+      model: 'gemini-2.5-flash',
+      code: 'INVALID_OUTPUT',
+      httpStatus: null,
+      reason: 'MOVIE_MISMATCH',
+    });
+
+    // 2) BUG-M2: immediate subsequent call is NOT poisoned by 180s cooldown by default.
+    nextOutput =
+      'Đội cứu hộ dũng cảm vượt qua bão tuyết trên đỉnh núi để tìm kiếm nhóm leo núi bị mất tích.';
+    const recoveryRes = await service.getMovieSummary('30', '1');
+    assert.equal(recoveryRes.label, 'AI');
+    assert.equal(recoveryRes.isFallback, false);
+    assert.equal(finalizeCalls, 1);
+    assert.equal(findRecentFailureCalls, 0);
+    assert.equal(providerCalls, 2);
+
+    // 3) LOW-1: already-expired leader lease must return AI_TIMEOUT WITHOUT consuming quota.
+    const quotaBeforeExpired = quotaConsumed;
+    const providerBeforeExpired = providerCalls;
+    nextDeadlineOffsetMs = -50;
+    const expiredRes = await service.getMovieSummary('30', '1');
+    assert.equal(expiredRes.label, 'ORIGINAL_SYNOPSIS');
+    assert.equal(expiredRes.isFallback, true);
+    assert.equal(expiredRes.fallbackReason, 'AI_TIMEOUT');
+    assert.equal(quotaConsumed, quotaBeforeExpired);
+    assert.equal(providerCalls, providerBeforeExpired);
+    assert.deepEqual(recordedFailures[recordedFailures.length - 1], {
+      state: 'TIMED_OUT',
+      failureReason: 'TIMED_OUT',
+    });
   });
 
   test('real SQL migration loader resolves 001/002/005/008, guards 008 idempotency, and matches schema.sql', async () => {

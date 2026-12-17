@@ -1,5 +1,6 @@
 import { apiRequest, apiUrl } from '../../shared/api/http.js';
 import type { DistributorStatus, Role } from './authApi.js';
+import { prepareAvatarUpload } from './avatarImage.js';
 
 export interface GenreOption {
   id: string;
@@ -48,9 +49,15 @@ export const updateProfile = (changes: ProfileChanges) =>
     (r) => r.profile,
   );
 
-/** Sends the file itself (JPG, PNG or WEBP); the server checks the real content, not the name. */
-export const uploadAvatar = (file: File) =>
-  apiRequest<{ avatarVersion: string }>('/profile/avatar', { method: 'PUT', body: file });
+/**
+ * Sends the image (JPG, PNG or WEBP), scaled down first so the upload is quick (B002); the server
+ * checks the real content, not the name.
+ */
+export const uploadAvatar = async (file: File) =>
+  apiRequest<{ avatarVersion: string }>('/profile/avatar', {
+    method: 'PUT',
+    body: await prepareAvatarUpload(file),
+  });
 
 export const removeAvatar = () => apiRequest<void>('/profile/avatar', { method: 'DELETE' });
 

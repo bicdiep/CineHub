@@ -166,6 +166,8 @@ Order of the flow (UCS UC23 steps 2-7); a general list means the labelled Popula
 3. Hash the inputs (genres, history, candidate ids and groups, language, rules). A stored list of the customer
    with the same hash and not expired is returned: no AI call, no quota, even at the limits or with
    the AI down. A read failure is a general list `STORAGE_ERROR` without an AI call (A6).
+   An unexpired list made for other inputs is deleted and this request returns the general list
+   `INPUTS_CHANGED` without calling the AI; the next request goes on from step 4 (A5).
 4. Gates that never touch the AI: provider not configured, daily limits (A7), failure cooldown.
 5. `claimOrJoin('SUGGESTIONS', userId, hash)`: followers wait for the leader; the leader checks the
    stored list again, consumes one quota unit, calls Gemini with JSON output and no open transaction.

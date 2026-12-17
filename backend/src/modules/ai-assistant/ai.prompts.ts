@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { SummaryPromptInput } from './ai.types.js';
 
-export const SUMMARY_PROMPT_VERSION = 'uc22-vi-v2';
+export const SUMMARY_PROMPT_VERSION = 'uc22-vi-v3';
 export const SUMMARY_LANGUAGE = 'vi';
 
 export interface SummaryContextHashInput {

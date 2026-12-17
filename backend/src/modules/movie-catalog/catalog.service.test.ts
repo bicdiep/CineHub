@@ -84,15 +84,21 @@ test('listMovies rejects an unknown group or an oversized page', async () => {
   }
 });
 
-test('getMovie returns details and 404 for missing or malformed ids (UC06 A1)', async () => {
+test('getMovie returns details, 404 for a missing id and 400 for a malformed one (UC06 A1)', async () => {
   const service = new CatalogService(fakeRepo().repo, () => NOW);
   const details = await service.getMovie('7');
   assert.equal(details.synopsis, 'Sa mạc.');
   assert.equal(details.trailerUrl, 'https://www.youtube.com/watch?v=abc');
-  for (const id of ['8', 'abc', '0', '1; DROP TABLE movies']) {
+  await assert.rejects(service.getMovie('8'), (e: unknown) => {
+    assert.ok(e instanceof CatalogError);
+    assert.equal(e.code, 'MOVIE_NOT_FOUND');
+    return true;
+  });
+  for (const id of ['abc', '0', '1; DROP TABLE movies']) {
     await assert.rejects(service.getMovie(id), (e: unknown) => {
       assert.ok(e instanceof CatalogError);
-      assert.equal(e.code, 'MOVIE_NOT_FOUND');
+      assert.equal(e.status, 400);
+      assert.equal(e.code, 'VALIDATION_FAILED');
       return true;
     });
   }

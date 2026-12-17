@@ -19,6 +19,7 @@ export interface UserRow {
 export interface CredentialRow extends UserRow {
   password_hash: string;
   distributor_status: DistributorApprovalStatus | null;
+  distributor_rejection_reason: string | null;
 }
 
 export interface ActiveSessionRow {
@@ -27,6 +28,7 @@ export interface ActiveSessionRow {
   role: UserRole;
   status: string;
   distributor_status: DistributorApprovalStatus | null;
+  distributor_rejection_reason: string | null;
 }
 
 /** SQL only: transaction ownership remains in AccountsService. Columns are always explicit. */
@@ -69,7 +71,8 @@ export class PgAccountsRepository {
     return (
       await db.query<CredentialRow>(
         `SELECT u.id::text AS id,u.email,u.role,u.status,u.password_hash,
-                dp.approval_status AS distributor_status
+                dp.approval_status AS distributor_status,
+                dp.rejection_reason AS distributor_rejection_reason
          FROM users u LEFT JOIN distributor_profiles dp ON dp.user_id=u.id
          WHERE lower(u.email)=$1`,
         [email],
@@ -101,7 +104,8 @@ export class PgAccountsRepository {
     return (
       await db.query<ActiveSessionRow>(
         `SELECT s.jti,s.user_id::text AS user_id,u.role,u.status,
-                dp.approval_status AS distributor_status
+                dp.approval_status AS distributor_status,
+                dp.rejection_reason AS distributor_rejection_reason
          FROM sessions s JOIN users u ON u.id=s.user_id
          LEFT JOIN distributor_profiles dp ON dp.user_id=u.id
          WHERE s.jti=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()`,

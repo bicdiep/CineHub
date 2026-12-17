@@ -2,9 +2,9 @@ import { z } from 'zod';
 import {
   databaseId,
   fullName,
-  password,
   phoneSchema,
   representativeName,
+  strongPassword,
 } from './accounts.types.js';
 import type { DistributorApprovalStatus, UserRole } from './accounts.types.js';
 
@@ -39,12 +39,8 @@ export const adminProfileInput = z
   .strict()
   .refine(nonEmptyBody, EMPTY_BODY);
 
-// UC03 A2 "validates New Password strength" with the rule of UC01 A2: at least 8 characters, 1
-// uppercase letter, 1 number and 1 special character.
-export const strongPassword = password.refine(
-  (v) => /\p{Lu}/u.test(v) && /[0-9]/.test(v) && /[^\p{L}\p{N}\s]/u.test(v),
-  'password too weak',
-);
+// UC03 A2 "validates New Password strength" uses the rule of UC01 A2 (`strongPassword`, accounts.types.ts).
+export { strongPassword };
 
 export const changePasswordInput = z
   .object({
