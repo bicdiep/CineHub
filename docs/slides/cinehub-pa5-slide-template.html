@@ -817,54 +817,126 @@
         subtitle: 'Đóng gói đồng nhất bằng Docker Compose; tách riêng nhánh DB và Google Gemini API ngoài DB transaction'
       },
       {
+        sectionCode: "Phần 5",
+        section: "Kiểm thử và tự động hóa",
+        range: "Slide 15–17",
+        minutes: "2,5 phút",
+        presenter: "Triêm",
         num: 15,
-        sectionCode: 'Phần 5',
-        section: 'Kiểm thử và tự động hóa',
-        range: 'Slide 15–17',
-        minutes: '2,5 phút',
-        presenter: 'Triêm',
-        layout: 'three-cards',
-        title: 'Test Environment & Verification Matrix',
-        subtitle: 'Multi-layer verification across viewports and edge-case scenarios',
+        layout: "three-cards",
+        title: "Môi trường và kế hoạch kiểm thử",
+        subtitle: "Phạm vi UC15–UC19: 46 ca. Master toàn nhóm: 211 ca, kết quả đang tổng hợp",
         cards: [
-          { tag: 'Environment', heading: 'Isolated Seeded Data', body: 'Deterministic seed database with movies, rooms, showtimes, and simulated payment gateways for repeatable runs.' },
-          { tag: 'Responsive', heading: 'Mobile to Desktop', body: 'Verified at 360px (Android), 393px (iPhone 15), 768px (Tablet), and 1280px (Desktop) with zero horizontal scroll.' },
-          { tag: 'W3C Standard', heading: 'WCAG 2.1 AA Compliance', body: 'Full Tab/Enter/Escape keyboard navigation, ARIA seat grid labels, and role="alert" Toast notifications.' }
+          {
+            tag: "Môi trường",
+            heading: "Chrome trên Windows",
+            body: "Supabase QA riêng. Đối chiếu UI, API và dữ liệu. Chưa kiểm chứng trên Android/iOS thật, macOS và trình duyệt khác."
+          },
+          {
+            tag: "Phạm vi",
+            heading: "46 ca cho 5 use case",
+            body: "UC15: 7, UC16: 8, UC17: 13, UC18: 9, UC19: 9. Kiểm tra luồng đúng, dữ liệu biên, phân quyền và xử lý đồng thời."
+          },
+          {
+            tag: "Kế hoạch",
+            heading: "Điều kiện vào và ra",
+            body: "Vào: cố định commit, seed QA, app hoạt động. Chạy UI và API/DB. Ra: ghi đủ verdict, evidence, bug và người xử lý. Sau sửa: re-test và hồi quy."
+          }
         ]
       },
       {
+        sectionCode: "Phần 5",
+        section: "Kiểm thử và tự động hóa",
+        range: "Slide 15–17",
+        minutes: "2,5 phút",
+        presenter: "Triêm",
         num: 16,
-        sectionCode: 'Phần 5',
-        section: 'Kiểm thử và tự động hóa',
-        range: 'Slide 15–17',
-        minutes: '2,5 phút',
-        presenter: 'Triêm',
-        layout: 'table',
-        title: 'Test Plan & Scenario Coverage',
-        subtitle: 'Covering happy paths, error handling, and boundary values for UC01–UC27',
-        columns: ['Test Layer', 'Target Scope', 'Key Scenarios & Boundary Cases', 'Status'],
+        layout: "table",
+        title: "Kết quả UC15–UC19 theo phiên bản",
+        subtitle: "Build-2: 45/46 đạt, 1 Major. Candidate: 46/46 đạt, chưa re-test build-2.1",
+        columns: [
+          "Phạm vi",
+          "Số ca",
+          "Build-2: đạt / trượt",
+          "Candidate: đạt / trượt"
+        ],
         rows: [
-          ['Unit Tests', 'Pricing, timers, validators', '8-seat cap, Couple seat count, 2-hour cancel rule, VND formatting', '[Fill %]'],
-          ['Integration', 'APIs & state sync', '10-min seat-hold expiry, concurrent lock conflicts, voucher validation', '[Fill %]'],
-          ['E2E Flow', 'Customer, Distributor, Admin', 'Full booking flow, film approval, showtime edit lock after ticket sale', '[Fill %]'],
-          ['UI / W3C', 'All application screens', '4.5:1 contrast ratio, 44px touch targets, Toast alerts, zero text clipping', '[Fill %]']
+          [
+            "UC15: Duyệt nhà phát hành",
+            "7",
+            "7 / 0",
+            "7 / 0"
+          ],
+          [
+            "UC16: Duyệt phim",
+            "8",
+            "8 / 0",
+            "8 / 0"
+          ],
+          [
+            "UC17: Phòng và sơ đồ ghế",
+            "13",
+            "13 / 0",
+            "13 / 0"
+          ],
+          [
+            "UC18: Giá vé",
+            "9",
+            "8 / 1",
+            "9 / 0"
+          ],
+          [
+            "UC19: Yêu cầu suất chiếu",
+            "9",
+            "9 / 0",
+            "9 / 0"
+          ],
+          [
+            "Tổng UC15–UC19",
+            "46",
+            "45 / 1",
+            "46 / 0"
+          ]
+        ],
+        notes: [
+          "Major tại UC18: ô nhập giá bỏ dấu âm. Giữ kết quả từng phiên bản và xác nhận sửa lỗi bằng re-test."
         ]
       },
       {
+        sectionCode: "Phần 5",
+        section: "Kiểm thử và tự động hóa",
+        range: "Slide 15–17",
+        minutes: "2,5 phút",
+        presenter: "Triêm",
         num: 17,
-        sectionCode: 'Phần 5',
-        section: 'Kiểm thử và tự động hóa',
-        range: 'Slide 15–17',
-        minutes: '2,5 phút',
-        presenter: 'Triêm',
-        layout: 'metrics',
-        title: 'Test Results & CI Automation',
-        subtitle: 'Sprint 5 test execution summary and pre-release defect control',
+        layout: "metrics",
+        title: "Katalon tự chạy đăng ký và đăng nhập",
+        subtitle: "6 kịch bản gốc đã có kết quả trên bản cũ. Demo: Run, trình duyệt thao tác, verify, log",
         metrics: [
-          { value: '[XX / XX]', countTo: null, label: 'Test Cases Passed', detail: 'Update with final Sprint 5 execution numbers' },
-          { value: '[XX%]', countTo: null, label: 'Use-Case Coverage', detail: 'Covers ticketing, auth, distributor, and admin flows' },
-          { value: 'Auto CI', countTo: null, label: 'Verification Pipeline', detail: 'Automated lint, typecheck, and test suites on every PR' },
-          { value: '0', countTo: 0, suffix: ' P0/P1', label: 'Open Critical Bugs', detail: 'All blocking functional and W3C issues resolved' }
+          {
+            value: "3/3",
+            countTo: null,
+            label: "UC01 đạt",
+            detail: "08/12, main d9e2144. Đăng ký hợp lệ, email trùng, xác nhận mật khẩu sai."
+          },
+          {
+            value: "3/3",
+            countTo: null,
+            label: "UC02 đạt",
+            detail: "06/12, build-1 c9af18f. Đúng vai trò, sai thông tin, bỏ trống ô bắt buộc."
+          },
+          {
+            value: "6 ca",
+            countTo: null,
+            label: "Kiểm tra tự động",
+            detail: "Katalon Studio 11.7.0. Script điều khiển Chrome, đối chiếu kết quả và ghi log/ảnh."
+          },
+          {
+            value: "Build-2.1",
+            countTo: null,
+            label: "Chưa có kết quả xác nhận",
+            detail: "Hai lượt chạy cũ dùng baseline riêng. Kết quả chính thức cập nhật sau re-test trên tag."
+          }
         ]
       },
       {
