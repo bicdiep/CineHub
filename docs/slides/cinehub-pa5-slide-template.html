@@ -660,8 +660,8 @@
         minutes: '0,25 phút',
         presenter: 'Uyên',
         layout: 'agenda',
-        title: 'Nội dung, người trình bày và thời lượng',
-        subtitle: '20 slide, 6 phần của PA5, tổng thời lượng 15 phút'
+        title: 'Mục lục bài thuyết trình',
+        subtitle: ''
       },
       {
         num: 3,
@@ -708,7 +708,7 @@
         presenter: 'Uyên',
         layout: 'three-cards',
         title: 'Các bên liên quan và người dùng',
-        subtitle: 'Ba vai trò người dùng; giảng viên, nhóm phát triển và nhà cung cấp AI cũng là bên liên quan',
+        subtitle: '',
         cards: [
           { tag: 'Khách hàng', heading: 'Người xem phim', body: 'Khoảng 500 tài khoản (dữ liệu demo), tối đa 100 người cùng lúc. Chủ yếu dùng điện thoại; một lần đặt vé mất 3–5 phút.' },
           { tag: 'Nhà phát hành', heading: 'Hãng phim, đơn vị phát hành', body: '5–10 tài khoản. Đăng ký bằng mã số thuế; gửi phim, đề xuất suất chiếu, theo dõi trạng thái duyệt và doanh thu.' },
@@ -725,15 +725,15 @@
         layout: 'table',
         title: 'Giải pháp thay thế và cạnh tranh',
         subtitle: 'Cách làm hiện nay so với CineHub',
-        columns: ['Khả năng', 'Mua tại quầy', 'Ứng dụng chuỗi rạp', 'Ví điện tử / trang tổng hợp', 'Làm thủ công', 'CineHub'],
+        columns: ['Khả năng', 'Mua tại quầy', 'Ứng dụng chuỗi rạp', 'Ví điện tử / trang tổng hợp', 'CineHub'],
         rows: [
-          ['Đặt vé không xếp hàng', 'Không', 'Có', 'Có', 'Không', 'Có'],
-          ['Chọn ghế trên sơ đồ', 'Không', 'Có', 'Tùy nơi', 'Không', 'Có'],
-          ['Nhà phát hành gửi phim, đề xuất', 'Không', 'Không', 'Không', 'Một phần (email, gọi)', 'Có'],
-          ['Tự kiểm tra trùng phòng', 'Không', 'Không rõ (nội bộ)', 'Không', 'Không', 'Có'],
-          ['Nhà phát hành xem trạng thái, doanh thu', 'Không', 'Không', 'Không', 'Một phần (báo cáo)', 'Có'],
-          ['Tóm tắt, gợi ý AI không lộ nội dung', 'Không', 'Không chú trọng', 'Không chú trọng', 'Không', 'Có'],
-          ['Thanh toán thật', 'Có (tại quầy)', 'Có', 'Có', 'Không', 'Không (mô phỏng)']
+          ['Đặt vé không xếp hàng', 'Không', 'Có', 'Có', 'Có'],
+          ['Chọn ghế trên sơ đồ', 'Không', 'Có', 'Tùy nơi', 'Có'],
+          ['Nhà phát hành gửi phim, đề xuất', 'Không', 'Không', 'Không', 'Có'],
+          ['Tự kiểm tra trùng phòng', 'Không', 'Không rõ (nội bộ)', 'Không', 'Có'],
+          ['Nhà phát hành xem trạng thái, doanh thu', 'Không', 'Không', 'Không', 'Có'],
+          ['Tóm tắt, gợi ý AI không lộ nội dung', 'Không', 'Không chú trọng', 'Không chú trọng', 'Có'],
+          ['Thanh toán thật', 'Có (tại quầy)', 'Có', 'Có', 'Không (mô phỏng)']
         ]
       },
       {
@@ -744,35 +744,30 @@
         minutes: '2 phút',
         presenter: 'Uyên',
         layout: 'table',
-        title: 'Nhóm, vai trò và công sức',
-        subtitle: 'Nhóm 10: ai cũng làm cả front-end và back-end; quyết định theo đồng thuận, khi cần trưởng nhóm chốt',
-        columns: ['Thành viên', 'Vai trò (kiêm lập trình)', 'Trách nhiệm chính', 'Sprint 2', 'Sprint 4', 'Sprint 5'],
+        title: 'Nhóm, vai trò và thời gian',
+        subtitle: '',
+        nowrapFirstCol: true,
+        columns: ['Thành viên', 'Vai trò (kiêm lập trình)', 'Trách nhiệm chính', 'Trung bình mỗi sprint'],
         rows: [
           [
             'Nguyễn Thanh Hạ Uyên',
             'Trưởng nhóm, PM',
             'Kế hoạch, Vision, backlog Jira, liên hệ giảng viên',
-            '19,5 h',
-            '26,75 h',
-            '≈&nbsp;42,5&nbsp;h'
+            '32,75 h'
           ],
-          ['Dương Thị Bích Diệp', 'Cấu hình & Build', 'Quy tắc Git, review code, tạo bản build', '18 h', '30 h', '≈&nbsp;42,5&nbsp;h'],
+          ['Dương Thị Bích Diệp', 'Cấu hình & Build', 'Quy tắc Git, review code, tạo bản build', '31,5 h'],
           [
             'Ngô Thành Khang',
             'Yêu cầu & Tài liệu',
             'Đặc tả use case, chất lượng tài liệu',
-            '17,5 h',
-            '26,75 h',
-            '≈&nbsp;42,5&nbsp;h'
+            '30,42 h'
           ],
-          ['Đoàn Hàm Triêm', 'Trưởng nhóm kiểm thử', 'Test plan, test case, theo dõi lỗi', '16,5 h', '27,5 h', '≈&nbsp;42,5&nbsp;h'],
+          ['Đoàn Hàm Triêm', 'Trưởng nhóm kiểm thử', 'Test plan, test case, theo dõi lỗi', '29,92 h'],
           [
             'Nguyễn Quốc Đạt',
             'Trưởng kỹ thuật & AI',
             'Kiến trúc, cơ sở dữ liệu, tích hợp AI',
-            '16 h',
-            '26,5 h',
-            '≈&nbsp;42,5&nbsp;h'
+            '30,33 h'
           ]
         ]
       },
@@ -1153,12 +1148,11 @@
         minutes: '2,5–3 phút',
         presenter: 'Đạt',
         layout: 'demo-closing',
-        badge: 'Kết thúc thuyết trình · Nhóm 10 (CQ2024/4)',
         title: 'Cảm ơn Thầy/Cô và các bạn đã lắng nghe',
-        subtitle: 'CineHub — Phiên bản Sprint 5 (Build 2 / Build 2.1) · Sẵn sàng Demo trực tiếp & Hỏi đáp (Q&A)',
+        subtitle: 'CineHub, phiên bản Sprint 5 (Build 2 / Build 2.1), sẵn sàng demo trực tiếp và hỏi đáp (Q&A)',
         highlights: [
           { num: '27 UC', label: '3 cổng vai trò tích hợp đầy đủ' },
-          { num: '10:00 · +15p', label: 'Khóa ghế nguyên tử & Chống trùng phòng' },
+          { num: '10 phút + 15 phút', label: 'Khóa ghế nguyên tử & Chống trùng phòng' },
           { num: 'AI Fallback', label: 'Tóm tắt & Gợi ý AI không chặn đặt vé' }
         ],
         portals: ['Cổng Khách hàng', 'Cổng Nhà phân phối', 'Cổng Quản trị', 'Sẵn sàng Hỏi đáp (Q&A)']
@@ -1199,8 +1193,6 @@
           </div>
           <div class="flex items-center gap-2.5 shrink-0">
             <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-[#EFF6FF]/90 text-[#0077B6] border border-[#BAE6FD]/70">Trình bày: ${s.presenter}</span>
-            <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-white/75 text-[#334155] border border-white/80 tabular-nums">${s.range}</span>
-            <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-[#ECFDF5]/90 text-[#166534] border border-[#BBF7D0]/70 tabular-nums">${s.minutes}</span>
           </div>
         </header>
       `;
@@ -1211,7 +1203,7 @@
       return `
         <footer class="mt-auto shrink-0 relative z-10">
           <div class="px-10 py-2.5 bg-white/55 backdrop-blur-xl border-t border-white/75 flex items-center justify-between text-sm font-semibold text-[#475569]">
-            <span>CineHub — Thuyết trình PA5 (Sprint 5)</span>
+            <span></span>
             <span class="tabular-nums">Slide ${s.num} / ${SLIDES.length}</span>
           </div>
           <div class="w-full h-1 bg-white/60">
@@ -1355,12 +1347,9 @@
             <!-- Top Corner Metadata (Matched to Web Navbar Glass Pills) -->
             <div class="w-full px-6 sm:px-10 flex flex-wrap items-center justify-between gap-3 fx-subtitle">
               <div class="web-glass-pill rounded-full px-5 py-2 text-xs sm:text-sm font-bold text-[#334155]">
-                Môn học: Nhập môn Công nghệ Phần mềm (CQ2024/4)
+                Nhập môn Công nghệ Phần mềm (CQ2024/4)
               </div>
               <div class="flex items-center gap-2.5">
-                <div class="web-glass-pill rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-[#334155] tabular-nums">
-                  13/12/2026
-                </div>
                 <div class="web-glass-pill rounded-full pl-2 pr-4 py-1.5 inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#020B38]">
                   <span class="w-7 h-7 rounded-full bg-gradient-to-br from-[#60A5FA] to-[#3B82F6] text-white flex items-center justify-center text-xs font-black">10</span>
                   <span>Nhóm 10 — CineHub</span>
@@ -1382,10 +1371,6 @@
               <p class="mt-2 mb-0 px-4 py-1.5 rounded-full web-glass-pill text-xs sm:text-[13px] font-bold text-[#334155] fx-subtitle">
                 Thành viên: Nguyễn Thanh Hạ Uyên, Dương Thị Bích Diệp, Ngô Thành Khang, Đoàn Hàm Triêm, Nguyễn Quốc Đạt
               </p>
-              <button type="button" data-goto="1" class="web-glass-btn pl-6 pr-2 py-2 mt-3 inline-flex items-center gap-4 text-sm font-bold text-[#475569] cursor-pointer fx-subtitle">
-                <span>Xem lộ trình thuyết trình</span>
-                <span class="w-8 h-8 rounded-full bg-gradient-to-br from-[#38BDF8] to-[#2596FF] text-white shadow-[0_4px_12px_rgba(37,150,255,0.35)] flex items-center justify-center text-sm font-black">→</span>
-              </button>
             </div>
 
             <!-- Full-Width Draggable Circular Concave Poster Arc (9 Pure Posters + Left/Right Chevron Controls) -->
@@ -1420,13 +1405,13 @@
 
       if (s.layout === 'agenda') {
         const rows = [
-          ['Mở đầu', 'Trang bìa và nội dung trình bày', 'Slide 1–2 (2)', 'Uyên', '0,5 phút'],
-          ['1', 'Vấn đề, định vị sản phẩm và người dùng', 'Slide 3–6 (4)', 'Uyên', '2,5 phút'],
-          ['2', 'Quản lý dự án: nhóm và lộ trình sprint', 'Slide 7–8 (2)', 'Uyên', '2 phút'],
-          ['3', 'Đặc tả yêu cầu: use case và yêu cầu phi chức năng', 'Slide 9–11 (3)', 'Khang', '2,5 phút'],
-          ['4', 'Phân tích và thiết kế: kiến trúc, triển khai và công nghệ', 'Slide 12–14 (3)', 'Diệp', '2,5 phút'],
-          ['5', 'Kiểm thử: môi trường, độ phủ và CI', 'Slide 15–17 (3)', 'Triêm', '2,5 phút'],
-          ['6', 'Demo kịch bản chính và tổng kết', 'Slide 18–20 (3)', 'Đạt', '2,5 phút']
+          ['Mở đầu', 'Trang bìa và nội dung trình bày', 'Slide 1–2'],
+          ['1', 'Vấn đề, định vị sản phẩm và người dùng', 'Slide 3–6'],
+          ['2', 'Quản lý dự án: nhóm và lộ trình sprint', 'Slide 7–8'],
+          ['3', 'Đặc tả yêu cầu: use case và yêu cầu phi chức năng', 'Slide 9–11'],
+          ['4', 'Phân tích và thiết kế: kiến trúc, triển khai và công nghệ', 'Slide 12–14'],
+          ['5', 'Kiểm thử: môi trường, độ phủ và CI', 'Slide 15–17'],
+          ['6', 'Demo kịch bản chính và tổng kết', 'Slide 18–20']
         ];
         return `
           ${headerBar(s)}
@@ -1440,8 +1425,6 @@
                     <th class="py-3 px-5 font-extrabold">Phần</th>
                     <th class="py-3 px-5 font-extrabold">Nội dung (PA5)</th>
                     <th class="py-3 px-5 font-extrabold">Slide</th>
-                    <th class="py-3 px-5 font-extrabold">Người trình bày</th>
-                    <th class="py-3 px-5 font-extrabold text-right">Thời lượng</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E2E8F0]/80 fx-stagger">
@@ -1450,8 +1433,6 @@
                       <td class="py-3 px-5 font-black text-[#0284C7] tabular-nums">${r[0]}</td>
                       <td class="py-3 px-5 font-bold text-[#020B38]">${r[1]}</td>
                       <td class="py-3 px-5 font-semibold text-[#334155] tabular-nums">${r[2]}</td>
-                      <td class="py-3 px-5 font-extrabold text-[#0077B6]">${r[3]}</td>
-                      <td class="py-3 px-5 font-extrabold text-[#020B38] text-right tabular-nums">${r[4]}</td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -1635,7 +1616,7 @@
                 <tbody class="divide-y divide-[#E2E8F0]/80 fx-stagger">
                   ${s.rows.map(row => `
                     <tr class="hover:bg-white/60 transition-colors">
-                      ${row.map((cell, ci) => `<td class="py-3.5 px-5 ${ci === 0 ? 'font-extrabold text-[#020B38]' : 'font-semibold text-[#334155]'}">${cell}</td>`).join('')}
+                      ${row.map((cell, ci) => `<td class="py-3.5 px-5 ${ci === 0 ? 'font-extrabold text-[#020B38]' + (s.nowrapFirstCol ? ' whitespace-nowrap' : '') : 'font-semibold text-[#334155]'}">${cell}</td>`).join('')}
                     </tr>
                   `).join('')}
                 </tbody>
@@ -2134,7 +2115,6 @@
         return `
           ${headerBar(s)}
           <div class="flex-1 px-10 py-6 flex flex-col items-center justify-center text-center max-w-5xl w-full mx-auto fx-stage s6-stage min-h-0">
-            <span class="web-glass-pill px-5 py-1.5 rounded-full text-sm font-extrabold s6-text-primary-hover mb-4">${s.badge}</span>
             <h2 class="text-4xl sm:text-5xl ch-hero-title m-0 fx-title">${s.title}</h2>
             <p class="text-lg sm:text-xl ch-subtitle mt-3 mb-6 fx-subtitle">${s.subtitle}</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-4xl mb-6 fx-stagger">

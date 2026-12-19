@@ -14,11 +14,11 @@ Hệ thống có ba vai trò: khách hàng, chủ yếu dùng điện thoại; n
 
 ## Slide 6: Giải pháp thay thế và cạnh tranh (25 giây)
 
-Khoảng trống lớn nhất nằm ở phía vận hành: gửi phim, kiểm tra trùng phòng và cho nhà phát hành xem trạng thái, doanh thu. Giới hạn của CineHub là thanh toán mới ở mức mô phỏng, trong khi chuỗi rạp và ví điện tử thanh toán thật.
+So với mua vé tại quầy, ứng dụng chuỗi rạp và ví điện tử, CineHub khác ở phía vận hành: nhà phát hành gửi phim và đề xuất trực tiếp trên hệ thống, hệ thống tự kiểm tra trùng phòng, và nhà phát hành xem được trạng thái, doanh thu. Các ứng dụng hiện có chủ yếu chỉ bán vé. Giới hạn của CineHub là thanh toán mới ở mức mô phỏng, trong khi chuỗi rạp và ví điện tử thanh toán thật.
 
-## Slide 7: Nhóm, vai trò và công sức (25 giây)
+## Slide 7: Nhóm, vai trò và thời gian (25 giây)
 
-Nhóm có năm người, ai cũng lập trình và kiêm một vai trò: mình là trưởng nhóm, Diệp phụ trách cấu hình và build, Khang phụ trách yêu cầu và tài liệu, Triêm phụ trách kiểm thử, Đạt phụ trách kiến trúc và AI. Giờ làm được chia đều; Sprint 5 mỗi người khoảng 42 giờ rưỡi.
+Nhóm có năm người, ai cũng lập trình và kiêm một vai trò: mình là trưởng nhóm, Diệp phụ trách cấu hình và build, Khang phụ trách yêu cầu và tài liệu, Triêm phụ trách kiểm thử, Đạt phụ trách kiến trúc và AI. Giờ làm tính theo backlog, gồm cả giờ review: trung bình mỗi người khoảng 30 đến 33 giờ một sprint.
 
 ## Slide 8: Sprint, bản build và quy trình (30 giây)
 
