@@ -109,6 +109,20 @@ async function main() {
   const client = new Client({ connectionString });
   try {
     await client.connect();
+    // Presentation identities replace historical fixture emails. Do not silently
+    // recreate legacy accounts if someone reruns the old seed on that database.
+    const presentationAccounts = JSON.parse(
+      await readFile(new URL('./presentation-accounts.json', import.meta.url), 'utf8'),
+    );
+    const presentationExists = await client.query(
+      'SELECT 1 FROM users WHERE lower(email)=ANY($1::text[]) LIMIT 1',
+      [presentationAccounts.map((a) => a.email)],
+    );
+    if (presentationExists.rowCount) {
+      throw new Error(
+        'Presentation account identities already exist. Do not rerun the historical seed; use presentation-accounts.mjs for this database.',
+      );
+    }
     await client.query('BEGIN');
     if (adminOnly) {
       const { rowCount } = await client.query(

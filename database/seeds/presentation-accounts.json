@@ -1,0 +1,206 @@
+[
+  {
+    "key": "customer-01",
+    "role": "CUSTOMER",
+    "name": "Trần Ngọc Cẩm Giang",
+    "email": "camgiang.tran2106@gmail.com",
+    "legacyEmail": "customer-a@scrum84.example.test"
+  },
+  {
+    "key": "customer-02",
+    "role": "CUSTOMER",
+    "name": "Lê Hoàng Anh Tú",
+    "email": "hoanganhtu.le06@gmail.com",
+    "legacyEmail": "customer-b@scrum84.example.test"
+  },
+  {
+    "key": "customer-03",
+    "role": "CUSTOMER",
+    "name": "Phạm Thị Phương Thùy",
+    "email": "phuongthuy.pham1809@gmail.com",
+    "legacyEmail": "customer-c@scrum84.example.test"
+  },
+  {
+    "key": "customer-04",
+    "role": "CUSTOMER",
+    "name": "Võ Nhật Bảo Long",
+    "email": "nhatbaolong.vo09@gmail.com",
+    "legacyEmail": "customer-d@scrum84.example.test"
+  },
+  {
+    "key": "customer-05",
+    "role": "CUSTOMER",
+    "name": "Huỳnh Thanh Thư",
+    "email": "thanhthu.huynh2408@gmail.com",
+    "legacyEmail": "customer-e@scrum84.example.test"
+  },
+  {
+    "key": "customer-06",
+    "role": "CUSTOMER",
+    "name": "Đặng Ngọc Thanh Nhã",
+    "email": "ngocthanhnha.dang12@gmail.com",
+    "legacyEmail": "customer-f@scrum84.example.test"
+  },
+  {
+    "key": "customer-07",
+    "role": "CUSTOMER",
+    "name": "Nguyễn Minh Phúc",
+    "email": "minhphuc.nguyen2703@gmail.com",
+    "legacyEmail": "customer@cinehub.vn"
+  },
+  {
+    "key": "customer-08",
+    "role": "CUSTOMER",
+    "name": "Lý Gia Hân",
+    "email": "giahan.ly1507@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "customer-09",
+    "role": "CUSTOMER",
+    "name": "Phan Đức Huy",
+    "email": "duchuy.phan0211@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "customer-10",
+    "role": "CUSTOMER",
+    "name": "Đỗ Khánh Linh",
+    "email": "khanhlinh.do1905@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "customer-11",
+    "role": "CUSTOMER",
+    "name": "Bùi Hải Đăng",
+    "email": "haidang.bui0804@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "customer-12",
+    "role": "CUSTOMER",
+    "name": "Hồ Ngọc Mai",
+    "email": "ngocmai.ho2210@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "customer-13",
+    "role": "CUSTOMER",
+    "name": "Vũ Quang Khải",
+    "email": "quangkhai.vu1602@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "customer-14",
+    "role": "CUSTOMER",
+    "name": "Trương Bảo Ngọc",
+    "email": "baongoc.truong3008@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "customer-15",
+    "role": "CUSTOMER",
+    "name": "Dương Tuấn Kiệt",
+    "email": "tuankiet.duong1106@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "customer-16",
+    "role": "CUSTOMER",
+    "name": "Mai Thu Nguyệt",
+    "email": "thunguyet.mai2512@gmail.com",
+    "legacyEmail": null
+  },
+  {
+    "key": "distributor-01",
+    "role": "DISTRIBUTOR",
+    "name": "Nguyễn Gia Bảo",
+    "email": "giabao.nguyen@anhsaofilm.vn",
+    "company": "Ánh Sao Film",
+    "legacyEmail": "distributor@scrum84.example.test"
+  },
+  {
+    "key": "distributor-02",
+    "role": "DISTRIBUTOR",
+    "name": "Lê Minh Quân",
+    "email": "minhquan.le@binhminhpictures.vn",
+    "company": "Bình Minh Pictures",
+    "legacyEmail": "distributor-pending@scrum84.example.test"
+  },
+  {
+    "key": "distributor-03",
+    "role": "DISTRIBUTOR",
+    "name": "Trần Hoài Nam",
+    "email": "hoainam.tran@nganhacinema.vn",
+    "company": "Ngân Hà Cinema",
+    "legacyEmail": "distributor-rejected@scrum84.example.test"
+  },
+  {
+    "key": "distributor-04",
+    "role": "DISTRIBUTOR",
+    "name": "Phạm Khánh Duy",
+    "email": "khanhduy.pham@daiduongfilm.vn",
+    "company": "Đại Dương Film",
+    "legacyEmail": "distributor-b@scrum84.example.test"
+  },
+  {
+    "key": "distributor-05",
+    "role": "DISTRIBUTOR",
+    "name": "Võ Thanh Tâm",
+    "email": "thanhtam.vo@thienhaentertainment.vn",
+    "company": "Thiên Hà Entertainment",
+    "legacyEmail": "distributor-empty@scrum84.example.test"
+  },
+  {
+    "key": "distributor-06",
+    "role": "DISTRIBUTOR",
+    "name": "Đặng Phương Anh",
+    "email": "phuonganh.dang@hungdongpictures.vn",
+    "company": "Hừng Đông Pictures",
+    "legacyEmail": "distributor@cinehub.vn"
+  },
+  {
+    "key": "distributor-07",
+    "role": "DISTRIBUTOR",
+    "name": "Hồ Nhật Minh",
+    "email": "nhatminh.ho@saovietmedia.vn",
+    "company": "Sao Việt Media",
+    "legacyEmail": "pending_dist@cinehub.vn"
+  },
+  {
+    "key": "distributor-08",
+    "role": "DISTRIBUTOR",
+    "name": "Bùi Thảo Vy",
+    "email": "thaovy.bui@lamsonfilm.vn",
+    "company": "Lam Sơn Film",
+    "legacyEmail": "rejected_dist@cinehub.vn"
+  },
+  {
+    "key": "admin-01",
+    "role": "ADMIN",
+    "name": "Nguyễn Minh Khoa",
+    "email": "minhkhoa.nguyen@cinehub.vn",
+    "legacyEmail": "admin@scrum84.example.test"
+  },
+  {
+    "key": "admin-02",
+    "role": "ADMIN",
+    "name": "Trần Quốc Hưng",
+    "email": "quochung.tran@cinehub.vn",
+    "legacyEmail": "admin@cinehub.vn"
+  },
+  {
+    "key": "admin-03",
+    "role": "ADMIN",
+    "name": "Lê Thùy Dương",
+    "email": "thuyduong.le@cinehub.vn",
+    "legacyEmail": null
+  },
+  {
+    "key": "admin-04",
+    "role": "ADMIN",
+    "name": "Phạm Đức Thành",
+    "email": "ducthanh.pham@cinehub.vn",
+    "legacyEmail": null
+  }
+]

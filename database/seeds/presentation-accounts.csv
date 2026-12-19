@@ -1,0 +1,29 @@
+﻿Key,Role,Name,Email,Company,Legacy email
+customer-01,CUSTOMER,Trần Ngọc Cẩm Giang,camgiang.tran2106@gmail.com,,customer-a@scrum84.example.test
+customer-02,CUSTOMER,Lê Hoàng Anh Tú,hoanganhtu.le06@gmail.com,,customer-b@scrum84.example.test
+customer-03,CUSTOMER,Phạm Thị Phương Thùy,phuongthuy.pham1809@gmail.com,,customer-c@scrum84.example.test
+customer-04,CUSTOMER,Võ Nhật Bảo Long,nhatbaolong.vo09@gmail.com,,customer-d@scrum84.example.test
+customer-05,CUSTOMER,Huỳnh Thanh Thư,thanhthu.huynh2408@gmail.com,,customer-e@scrum84.example.test
+customer-06,CUSTOMER,Đặng Ngọc Thanh Nhã,ngocthanhnha.dang12@gmail.com,,customer-f@scrum84.example.test
+customer-07,CUSTOMER,Nguyễn Minh Phúc,minhphuc.nguyen2703@gmail.com,,customer@cinehub.vn
+customer-08,CUSTOMER,Lý Gia Hân,giahan.ly1507@gmail.com,,NEW
+customer-09,CUSTOMER,Phan Đức Huy,duchuy.phan0211@gmail.com,,NEW
+customer-10,CUSTOMER,Đỗ Khánh Linh,khanhlinh.do1905@gmail.com,,NEW
+customer-11,CUSTOMER,Bùi Hải Đăng,haidang.bui0804@gmail.com,,NEW
+customer-12,CUSTOMER,Hồ Ngọc Mai,ngocmai.ho2210@gmail.com,,NEW
+customer-13,CUSTOMER,Vũ Quang Khải,quangkhai.vu1602@gmail.com,,NEW
+customer-14,CUSTOMER,Trương Bảo Ngọc,baongoc.truong3008@gmail.com,,NEW
+customer-15,CUSTOMER,Dương Tuấn Kiệt,tuankiet.duong1106@gmail.com,,NEW
+customer-16,CUSTOMER,Mai Thu Nguyệt,thunguyet.mai2512@gmail.com,,NEW
+distributor-01,DISTRIBUTOR,Nguyễn Gia Bảo,giabao.nguyen@anhsaofilm.vn,Ánh Sao Film,distributor@scrum84.example.test
+distributor-02,DISTRIBUTOR,Lê Minh Quân,minhquan.le@binhminhpictures.vn,Bình Minh Pictures,distributor-pending@scrum84.example.test
+distributor-03,DISTRIBUTOR,Trần Hoài Nam,hoainam.tran@nganhacinema.vn,Ngân Hà Cinema,distributor-rejected@scrum84.example.test
+distributor-04,DISTRIBUTOR,Phạm Khánh Duy,khanhduy.pham@daiduongfilm.vn,Đại Dương Film,distributor-b@scrum84.example.test
+distributor-05,DISTRIBUTOR,Võ Thanh Tâm,thanhtam.vo@thienhaentertainment.vn,Thiên Hà Entertainment,distributor-empty@scrum84.example.test
+distributor-06,DISTRIBUTOR,Đặng Phương Anh,phuonganh.dang@hungdongpictures.vn,Hừng Đông Pictures,distributor@cinehub.vn
+distributor-07,DISTRIBUTOR,Hồ Nhật Minh,nhatminh.ho@saovietmedia.vn,Sao Việt Media,pending_dist@cinehub.vn
+distributor-08,DISTRIBUTOR,Bùi Thảo Vy,thaovy.bui@lamsonfilm.vn,Lam Sơn Film,rejected_dist@cinehub.vn
+admin-01,ADMIN,Nguyễn Minh Khoa,minhkhoa.nguyen@cinehub.vn,,admin@scrum84.example.test
+admin-02,ADMIN,Trần Quốc Hưng,quochung.tran@cinehub.vn,,admin@cinehub.vn
+admin-03,ADMIN,Lê Thùy Dương,thuyduong.le@cinehub.vn,,NEW
+admin-04,ADMIN,Phạm Đức Thành,ducthanh.pham@cinehub.vn,,NEW

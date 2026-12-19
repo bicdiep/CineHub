@@ -16,7 +16,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces",
-    "seed:build2": "node --env-file=.env database/seeds/demo.mjs --build-2"
+    "seed:build2": "node --env-file=.env database/seeds/demo.mjs --build-2",
+    "seed:presentation": "node --env-file=.env database/seeds/presentation-accounts.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

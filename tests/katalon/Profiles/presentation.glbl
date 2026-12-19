@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<GlobalVariableEntities>
+  <description>Opt-in presentation emails. Configure baseline, tester and passwords locally; historical build guards remain unchanged.</description>
+  <name>presentation</name>
+  <tag>SCRUM-124</tag>
+  <defaultProfile>false</defaultProfile>
+  <GlobalVariableEntity>
+    <description>CINEHUB_BASE_URL overrides this profile.</description>
+    <initValue>'http://localhost:5173'</initValue>
+    <name>baseUrl</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>CINEHUB_AUT_ROOT overrides this profile.</description>
+    <initValue>''</initValue>
+    <name>autRoot</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>CINEHUB_TESTER overrides this profile.</description>
+    <initValue>''</initValue>
+    <name>tester</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>CINEHUB_CUSTOMER_EMAIL overrides this profile.</description>
+    <initValue>'camgiang.tran2106@gmail.com'</initValue>
+    <name>customerEmail</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>Required secret; never commit its value.</description>
+    <initValue>''</initValue>
+    <name>customerPassword</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>CINEHUB_ADMIN_EMAIL overrides this profile.</description>
+    <initValue>'minhkhoa.nguyen@cinehub.vn'</initValue>
+    <name>adminEmail</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>Required secret; never commit its value.</description>
+    <initValue>''</initValue>
+    <name>adminPassword</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>CINEHUB_DISTRIBUTOR_EMAIL overrides this profile.</description>
+    <initValue>'giabao.nguyen@anhsaofilm.vn'</initValue>
+    <name>distributorEmail</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>Required secret; never commit its value.</description>
+    <initValue>''</initValue>
+    <name>distributorPassword</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>CINEHUB_WRONG_PASSWORD overrides this profile.</description>
+    <initValue>'IntentionallyWrong!UC02-2026'</initValue>
+    <name>wrongPassword</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>CINEHUB_GENERIC_MESSAGE overrides this profile.</description>
+    <initValue>'Email hoặc mật khẩu không đúng.'</initValue>
+    <name>genericMessage</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+  <GlobalVariableEntity>
+    <description>CINEHUB_REQUIRED_MESSAGE overrides this profile.</description>
+    <initValue>'Vui lòng nhập thông tin bắt buộc.'</initValue>
+    <name>requiredMessage</name>
+    <protected>false</protected>
+  </GlobalVariableEntity>
+</GlobalVariableEntities>
